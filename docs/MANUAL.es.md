@@ -1,0 +1,125 @@
+# Metcha Gemina: Manual
+
+[English](MANUAL.md) · [Volver al README](../README.md)
+
+Metcha Gemina es un oscilador digital doble de wavetables para VCV Rack 2 (28 HP). El
+oscilador 1 y el oscilador 2 leen bancos de wavetables, y un **modo join** los une en
+MAIN. El oscilador 2 sale también por OSC 2. Alrededor hay FM, inclinación (tilt),
+acordes, percusión, eco, vocoder, plegador, una salida de pulsos lógicos y 64 presets.
+
+## 1. Primeros pasos
+
+1. Conecta un CV de 1 V/oct a **V/OCT 1** y **MAIN** a tu mezclador.
+2. Gira **SHAPE 1** para recorrer las 8 ondas del banco.
+3. Pulsa **TABLE** y gira el encoder para elegir otro banco.
+4. Pulsa **JOIN** y gira el encoder para oír cómo el oscilador 2 cambia MAIN.
+   Mueve **RATIO** para cambiar la afinación del oscilador 2.
+
+Abre `patches/Gemina Basic.vcv` para tener un ejemplo listo.
+
+## 2. Pantalla y encoder
+
+La pantalla tiene dos líneas de 8 caracteres:
+
+- **Línea 1**: el último ajuste elegido con un botón de la **izquierda** (banco, CYCLE,
+  tipo de acorde, sync, fuente de pulso, AUX).
+- **Línea 2**: el último ajuste elegido con un botón de la **derecha** (join, tilt o
+  drive, eco, detune o decay).
+
+Un bloque parpadeante marca la línea que cambia el encoder. Gira el encoder para cambiar
+el valor y púlsalo para entrar o salir del **modo preset** (luz naranja encima).
+
+## 3. Botones de la izquierda
+
+| Botón | Pulsación | Ajuste |
+|---|---|---|
+| TABLE | 1ª / 2ª | Banco del oscilador 1 (`1:Basic1`) / del oscilador 2 (`2:FM1`) |
+| SYNC (+ PULSE) | 1ª / 2ª | Modo de sync / fuente de la salida PULSE |
+| AUX | 1 | Qué hace la entrada AUX |
+| CYCLE | 1ª / 2ª / 3ª | CYCLE del osc 1 / CYCLE del osc 2 / tipo de acorde |
+
+**Bancos** (18 familias × 4 variantes, todas hechas por este plugin): Basic, Harm,
+Formt, PWM, FM, Sync, Fold, Grain, Bits, Chip, Organ, Metal, Reso, Noise, Phase, Vox,
+Strng (cuerda frotada), LFO (formas para modulación).
+
+**CYCLE** (1, 2, 4, 8): el oscilador encadena 1, 2, 4 u 8 ondas en un ciclo, así que el
+tono baja ese número de veces y el timbre se vuelve una secuencia de ondas.
+
+**Modos de sync**: Sy:Reset (reinicia los dos), Sy:Half (divide las fases a la mitad),
+Sy:Rvrse (invierte el sentido), Sy:Wait (toca un ciclo y espera), Sy:Kick (empuja las
+fases), Sy:1>2 (el osc 1 reinicia al osc 2), Sy:2>1 (el osc 2 reinicia al osc 1),
+Sy:Off. La fuente es el jack SYNC, o el oscilador 1 si **SYNC 1** está encendido.
+
+**Fuentes de PULSE**: p1+ (osc 1 positivo), cyc (fin de ciclo del osc 1, por defecto),
+p2+, p2-, or, and, xor, bits (bit de glitch).
+
+**AUX**: Aux:Phs (modulación de fase del osc 2), Aux:Join (AUX sustituye al osc 2 en
+el join), Aux:Shap (AUX recorre la wavetable del osc 2), Aux:Voc (AUX modula, MAIN
+es la portadora).
+
+## 4. Botones de la derecha y MACRO
+
+| Botón | Ajuste | Rango |
+|---|---|---|
+| JOIN | Cómo se unen los osciladores | solo, mult, low, flip, weav, and, xor, bits |
+| TILT (CHORD DRIVE con acordes) | Realimentación de fase del osc 1 / saturación del acorde | 0–99 |
+| ECHO | Cantidad de eco (99 = repetición infinita) | 0–99 |
+| DETUNE / DECAY | Desafinación de las voces / caída de la percusión | 0–99 |
+
+Pulsa un botón de la derecha una vez para ver su ajuste; púlsalo **otra vez** para
+activar o quitar **MACRO** en él. Con MACRO activo la pantalla muestra el valor base y el
+desplazamiento de MACRO, por ejemplo `ti:03-00`, y el knob y el CV de MACRO lo suben y bajan.
+
+**Modos join**: *solo* (solo el osc 1), *mult* (multiplicación), *low* (el menor de los
+dos), *flip* (mitad positiva del osc 1, negativa del osc 2), *weav* (bits intercalados),
+*and*, *xor* (operaciones de bits en 16 bits), *bits* (un patrón de bits que además empuja
+las fases).
+
+**Eco**: el tiempo es el periodo del oscilador 2 (lo fijan RATIO / TIME y V/OCT 2), desde
+un comb corto hasta 8 segundos en modo LFO, con deslizamiento al cambiar.
+
+## 5. Botones de conmutación
+
+| Botón | Luz | Función |
+|---|---|---|
+| SYNC 1 | verde | El osc 1 sincroniza al osc 2 con el modo de sync elegido |
+| CHORD | naranja | El osc 1 pasa a 8 voces con el tipo de acorde; TILT pasa a DRIVE |
+| QUANT | verde | RATIO salta entre 16 razones: 1/8, 3/16, 1/4, 5/16, 3/8, 1/2, 5/8, 3/4, 1, 5/4, 3/2, 2, 3, 4, 6, 8 |
+| LFO | 1 / 2 | Va pasando: LFO en osc 2 → en osc 1 → en los dos → apagado (128 veces más lento) |
+| PERC | verde | MAIN pasa por una envolvente de caída disparada por SYNC |
+
+## 6. Modo preset
+
+Pulsa el encoder: se enciende la luz naranja y la pantalla muestra la posición del preset.
+Gira el encoder para elegir una de las 64.
+
+- **SAVE**: pulsa, gira el encoder a la derecha hasta `Save?` sí y pulsa otra vez para guardar.
+- **LOAD**: carga la posición.
+- **MORPH**: MACRO pasa del panel (`Pnl`) al preset elegido (`Prs`).
+- **STEP**: pulsa varias veces para modo (apagado, adelante, atrás, ida y vuelta,
+  aleatorio, MACRO), primera posición, última y divisor. Cada disparo en SYNC avanza preset.
+
+Pulsa el encoder otra vez para volver. Los presets se guardan en el patch. Clic derecho →
+*Reset presets to factory* recupera los 19 presets de fábrica (Init, GlassFM, RingBell,
+PongBass, XorGrit, Chord7, MinPad, PercKick, SyncLead, Glitch, EchoComb, FoldSaw, TiltFb,
+VoxTalk, ChipArp, LFOwob, Cello, StrChord, LFOramp).
+
+## 7. Entradas y salidas
+
+- Entradas de CV (RATIO, FM 2>1, FOLD CV, SHAPE 1, SHAPE 2): 10 V = recorrido completo
+  del knob, escalado por el atenuador de encima de cada jack. MACRO: ±5 V = recorrido completo.
+- FM 1 y AUX: entradas de audio de ±5 V. La luz amarilla de arriba del bloque OUT avisa cuando pasan de 5 V.
+- V/OCT 1 / V/OCT 2: 1 V/oct; V/OCT 2 sigue a V/OCT 1 si no está conectada.
+- SYNC: flanco de subida por encima de unos 0,3 V.
+- Entrada FOLD: fuente del plegador, normalizada a MAIN.
+- Salidas: MAIN, OSC 2 y FOLD son audio de ±6 V; PULSE es 0 / 5 V.
+
+## 8. Luces
+
+- Luz naranja sobre el encoder: modo preset.
+- Las dos luces amarillas del bloque OUT: pico de entrada y salida de pulsos; en modo LFO siguen a los LFO.
+- Luces de los botones de conmutación, como arriba.
+
+## 9. Panel
+
+Gemina tiene un solo panel oscuro (#1D1F23) con bloques naranjas. Al añadir el módulo, la pantalla muestra una breve intro con GEMINA (unos 2,6 s).

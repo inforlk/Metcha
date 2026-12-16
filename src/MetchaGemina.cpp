@@ -1,0 +1,615 @@
+// Metcha Gemina: oscilador wavetable doble con pantalla, menús y presets.
+#include "plugin.hpp"
+#include "GeminaEngine.hpp"
+#include "LcdFont.hpp"
+#include "layout.hpp"
+#include <atomic>
+
+using namespace gemina;
+
+static const int NKNOB = 8;   // COARSE..MODB (lo que guarda un preset)
+
+struct Preset {
+	char name[9] = "Init";
+	float knob[NKNOB] = {0, 0, 0, 0.5f, 0, 0, 0, 0};
+	Settings s;
+};
+
+// Presets de fábrica (diseño propio)
+static std::vector<Preset> factoryPresets() {
+	std::vector<Preset> v(64);
+	auto P = [&](int i, const char* n) -> Preset& { Preset& p = v[i]; std::snprintf(p.name, 9, "%s", n); return p; };
+	for (int i = 0; i < 64; i++) std::snprintf(v[i].name, 9, "Preset%02d", i + 1);
+	P(0, "Init");
+	{ Preset& p = P(1, "GlassFM"); p.s.bank[0] = 0; p.s.bank[1] = 4; p.s.quant = true; p.knob[2] = 0.3f; p.knob[3] = 11 / 15.f; p.knob[4] = 0.15f; }
+	{ Preset& p = P(2, "RingBell"); p.s.combo = CB_RING; p.s.bank[0] = 44; p.s.bank[1] = 5; p.knob[3] = 0.62f; p.knob[4] = 0.4f; p.knob[5] = 0.3f; }
+	{ Preset& p = P(3, "PongBass"); p.knob[0] = -2; p.s.combo = CB_PONG; p.s.bank[0] = 2; p.s.bank[1] = 20; p.s.quant = true; p.knob[3] = 8 / 15.f; p.knob[5] = 0.5f; }
+	{ Preset& p = P(4, "XorGrit"); p.s.combo = CB_XOR; p.s.bank[0] = 32; p.s.bank[1] = 0; p.knob[3] = 0.53f; p.knob[4] = 0.3f; }
+	{ Preset& p = P(5, "Chord7"); p.s.chord = true; p.s.chordType = 25; p.s.detune = 30; p.s.drive = 40; p.s.bank[0] = 8; p.knob[4] = 0.35f; }
+	{ Preset& p = P(6, "MinPad"); p.knob[0] = -1; p.s.chord = true; p.s.chordType = 55; p.s.detune = 50; p.s.echo = 40; p.s.bank[0] = 60; p.knob[4] = 0.6f; }
+	{ Preset& p = P(7, "PercKick"); p.knob[0] = -3; p.s.perc = true; p.s.decay = 62; p.s.bank[0] = 0; p.s.bank[1] = 0; p.knob[2] = 0.45f; p.s.quant = true; p.knob[3] = 8 / 15.f; }
+	{ Preset& p = P(8, "SyncLead"); p.s.intSync = true; p.s.sync = SY_HARD; p.s.combo = CB_PONG; p.s.bank[1] = 21; p.knob[3] = 0.72f; p.knob[5] = 0.4f; }
+	{ Preset& p = P(9, "Glitch"); p.s.combo = CB_GLCH; p.s.bank[0] = 28; p.s.bank[1] = 52; p.knob[3] = 0.55f; p.s.pulse = PU_GLCH; }
+	{ Preset& p = P(10, "EchoComb"); p.s.combo = CB_MIN; p.s.echo = 85; p.s.bank[0] = 48; p.s.bank[1] = 12; p.knob[3] = 0.4f; }
+	{ Preset& p = P(11, "FoldSaw"); p.s.bank[0] = 0; p.knob[4] = 0.45f; p.knob[6] = 0.55f; }
+	{ Preset& p = P(12, "TiltFb"); p.s.tilt = 60; p.s.tiltB = true; p.s.bank[0] = 0; p.knob[4] = 0.1f; }
+	{ Preset& p = P(13, "VoxTalk"); p.s.bank[0] = 61; p.s.bank[1] = 9; p.s.combo = CB_OSC1; p.knob[4] = 0.5f; p.s.multi[0] = 1; }
+	{ Preset& p = P(14, "ChipArp"); p.s.bank[0] = 36; p.s.bank[1] = 37; p.s.combo = CB_AND; p.s.quant = true; p.knob[3] = 11 / 15.f; }
+	{ Preset& p = P(15, "LFOwob"); p.s.lfo = LFO_BOTH; p.s.bank[0] = 0; p.s.bank[1] = 1; p.knob[3] = 0.6f; }
+	{ Preset& p = P(16, "Cello"); p.knob[0] = -1.3f; p.s.bank[0] = 64; p.knob[4] = 0.35f; }
+	{ Preset& p = P(17, "StrChord"); p.knob[0] = -1; p.s.chord = true; p.s.chordType = 18; p.s.detune = 25; p.s.drive = 25; p.s.bank[0] = 65; p.knob[4] = 0.5f; }
+	{ Preset& p = P(18, "LFOramp"); p.s.lfo = LFO_BOTH; p.s.bank[0] = 68; p.s.bank[1] = 69; p.knob[3] = 0.6f; }
+	return v;
+}
+
+struct MetchaGemina : Module {
+	enum ParamId {
+		COARSE_PARAM, FINE_PARAM, INTFM_PARAM, RATIO_PARAM, SHAPE1_PARAM, SHAPE2_PARAM, FOLD_PARAM, MODB_PARAM,
+		RATIO_ATT_PARAM, INTFM_ATT_PARAM, FM1_ATT_PARAM, FOLDCV_ATT_PARAM, MODA_ATT_PARAM, SHAPE1_ATT_PARAM, SHAPE2_ATT_PARAM, MODB_ATT_PARAM,
+		WAVEBANK_PARAM, SYNCPULSE_PARAM, MODA_PARAM, MULTI_PARAM, COMBO_PARAM, TILT_PARAM, DELAY_PARAM, PERCDECAY_PARAM,
+		INTSYNC_PARAM, CHORD_PARAM, QUANT_PARAM, LFO_PARAM, PERC_PARAM,
+		PARAMS_LEN
+	};
+	enum InputId {
+		RATIO_INPUT, INTFM_INPUT, FM1_INPUT, FOLDCV_INPUT, MODA_INPUT, SHAPE1_INPUT, SHAPE2_INPUT, MODB_INPUT,
+		PITCH1_INPUT, PITCH2_INPUT, SYNC_INPUT, FOLD_INPUT,
+		INPUTS_LEN
+	};
+	enum OutputId { OUT1_OUTPUT, OUT2_OUTPUT, PULSE_OUTPUT, FOLD_OUTPUT, OUTPUTS_LEN };
+	enum LightId {
+		RED_LIGHT, INTSYNC_LIGHT, CHORD_LIGHT, QUANT_LIGHT, LFO1_LIGHT, LFO2_LIGHT, PERC_LIGHT, PEAK_LIGHT, PULSE_LIGHT,
+		LIGHTS_LEN
+	};
+	enum Focus {
+		F_BANK1, F_BANK2, F_MULTI1, F_MULTI2, F_CHORDTYPE, F_SYNC, F_PULSE, F_MODA, F_COMBO, F_TILT, F_DRIVE,
+		F_ECHO, F_DETUNE, F_DECAY,
+		P_SLOT, P_SAVE, P_STEPMODE, P_STEPBEGIN, P_STEPEND, P_STEPDIV
+	};
+	enum StepMode { ST_OFF, ST_FWD, ST_REV, ST_FWRV, ST_RAND, ST_MODB };
+
+	gemina::Engine eng;
+	Settings set;
+	std::vector<Preset> presets = factoryPresets();
+	int focus = F_COMBO, normalFocus = F_COMBO;
+	int left = F_BANK1, right = F_COMBO;   // lo que muestra cada línea del LCD
+	static bool isLeft(int f) { return f <= F_MODA; }
+	int lcdOsc = 0;               // banco que muestra la línea 1
+	bool presetMode = false, morph = false, saveYes = false;
+	int slot = 0, stepMode = ST_OFF, stepBegin = 0, stepEnd = 15, stepDiv = 1, stepCount = 0, stepDir = 1;
+	char msg[9] = {}; float msgTime = 0;
+	std::atomic<int> encDelta{0}, encPress{0};
+	dsp::BooleanTrigger btn[13];
+	dsp::SchmittTrigger syncTrig;
+	float peakHold = 0, pulseLed = 0;
+	bool syncHigh = false;
+	float morphT = 0, modBNow = 0;
+	int comboNow = 0;
+
+	MetchaGemina() {
+		config(PARAMS_LEN, INPUTS_LEN, OUTPUTS_LEN, LIGHTS_LEN);
+		tables();   // genera las wavetables aquí, no en el hilo de audio
+		configParam(COARSE_PARAM, -4.f, 4.f, 0.f, "Pitch (coarse)", " oct");
+		configParam(FINE_PARAM, -1.f, 1.f, 0.f, "Fine", " semitones");
+		configParam(INTFM_PARAM, 0.f, 1.f, 0.f, "FM 2>1 (osc 2 -> osc 1)", "%", 0, 100);
+		configParam(RATIO_PARAM, 0.f, 1.f, 0.5f, "Ratio osc 2 / osc 1 (echo time)");
+		configParam(SHAPE1_PARAM, 0.f, 1.f, 0.f, "Shape 1 (wave in bank)", "%", 0, 100);
+		configParam(SHAPE2_PARAM, 0.f, 1.f, 0.f, "Shape 2 (wave in bank)", "%", 0, 100);
+		configParam(FOLD_PARAM, 0.f, 1.f, 0.f, "Fold", "%", 0, 100);
+		configParam(MODB_PARAM, -1.f, 1.f, 0.f, "Macro", "%", 0, 100);
+		const char* att[8] = {"Ratio", "FM 2>1", "FM 1", "Fold CV", "Aux", "Shape 1", "Shape 2", "Macro"};
+		for (int i = 0; i < 8; i++) configParam(RATIO_ATT_PARAM + i, 0.f, 1.f, 1.f, std::string(att[i]) + " CV attenuator", "%", 0, 100);
+		const char* bn[13] = {"Table / Save", "Sync + pulse / Step", "Aux / Morph", "Cycle / Load / Chord type", "Join mode",
+		                      "Tilt / Chord drive", "Echo", "Chord detune / Perc. decay", "Sync 1 (osc 1 syncs osc 2)", "Chord mode",
+		                      "Quantize ratio", "LFO mode", "Percussion mode"};
+		for (int i = 0; i < 13; i++) configButton(WAVEBANK_PARAM + i, bn[i]);
+		const char* in[12] = {"Ratio CV", "FM 2>1 CV", "FM 1 (linear, audio)", "Fold CV", "Aux (audio)", "Shape 1 CV", "Shape 2 CV",
+		                      "Macro CV", "V/oct 1", "V/oct 2 (normalled to V/oct 1)", "Sync / trigger", "Fold in (normalled to Main)"};
+		for (int i = 0; i < 12; i++) configInput(i, in[i]);
+		configOutput(OUT1_OUTPUT, "Main (joined)");
+		configOutput(OUT2_OUTPUT, "Osc 2");
+		configOutput(PULSE_OUTPUT, "Pulse");
+		configOutput(FOLD_OUTPUT, "Fold");
+		configBypass(PITCH1_INPUT, OUT1_OUTPUT);
+	}
+
+	void onSampleRateChange(const SampleRateChangeEvent& e) override { eng.setSampleRate(e.sampleRate); }
+
+	void onReset() override {
+		set = Settings(); presets = factoryPresets();
+		focus = normalFocus = F_COMBO; left = F_BANK1; right = F_COMBO; presetMode = morph = false; slot = 0; stepMode = ST_OFF; lcdOsc = 0;
+	}
+
+	// --------------------------------------------------------------- presets
+	void capture(Preset& p) {
+		for (int i = 0; i < NKNOB; i++) p.knob[i] = params[COARSE_PARAM + i].getValue();
+		p.s = set;
+	}
+	void apply(const Preset& p) {
+		for (int i = 0; i < NKNOB; i++) params[COARSE_PARAM + i].setValue(p.knob[i]);
+		set = p.s;
+	}
+	void message(const char* m) { std::snprintf(msg, 9, "%s", m); msgTime = 1.2f; }
+
+	// --------------------------------------------------------------- botones
+	void press(int b) {
+		if (presetMode) {
+			switch (b) {
+			case 0:   // SAVE
+				if (focus != P_SAVE) { focus = P_SAVE; saveYes = false; }
+				else { if (saveYes) { capture(presets[slot]); message("Saved!"); } focus = P_SLOT; }
+				return;
+			case 1:   // STEP
+				focus = focus == P_STEPMODE ? P_STEPBEGIN : focus == P_STEPBEGIN ? P_STEPEND : focus == P_STEPEND ? P_STEPDIV : P_STEPMODE;
+				return;
+			case 2: morph = !morph; focus = P_SLOT; message(morph ? "Morph on" : "Morphoff"); return;
+			case 3: apply(presets[slot]); morph = false; focus = P_SLOT; message("Loaded"); return;
+			default: break;
+			}
+		}
+		auto toggleOrFocus = [&](int f, bool& flag) {
+			if (focus == f) flag = !flag;
+			focus = f;
+		};
+		switch (b) {
+		case 0: focus = focus == F_BANK1 ? F_BANK2 : F_BANK1; lcdOsc = focus == F_BANK2; break;
+		case 1: focus = focus == F_SYNC ? F_PULSE : F_SYNC; break;
+		case 2: focus = F_MODA; break;
+		case 3: focus = focus == F_MULTI1 ? F_MULTI2 : focus == F_MULTI2 ? F_CHORDTYPE : F_MULTI1;
+			if (focus != F_CHORDTYPE) lcdOsc = focus == F_MULTI2;
+			break;
+		case 4: toggleOrFocus(F_COMBO, set.comboB); break;
+		case 5: if (set.chord) toggleOrFocus(F_DRIVE, set.driveB); else toggleOrFocus(F_TILT, set.tiltB); break;
+		case 6: toggleOrFocus(F_ECHO, set.echoB); break;
+		case 7:
+			if (set.chord && set.perc) focus = focus == F_DETUNE ? F_DECAY : F_DETUNE;
+			else if (set.perc) toggleOrFocus(F_DECAY, set.decayB);
+			else toggleOrFocus(F_DETUNE, set.detuneB);
+			break;
+		case 8: set.intSync = !set.intSync; break;
+		case 9: set.chord = !set.chord; break;
+		case 10: set.quant = !set.quant; break;
+		case 11: set.lfo = (set.lfo + 1) % 4; break;
+		case 12: set.perc = !set.perc; break;
+		}
+		normalFocus = focus;
+		if (isLeft(focus)) left = focus; else if (focus <= F_DECAY) right = focus;
+	}
+
+	void turn(int d) {
+		auto clampi = [](int v, int lo, int hi) { return std::min(std::max(v, lo), hi); };
+		auto wrapi = [](int v, int n) { return ((v % n) + n) % n; };
+		switch (focus) {
+		case F_BANK1: set.bank[0] = wrapi(set.bank[0] + d, NB); break;
+		case F_BANK2: set.bank[1] = wrapi(set.bank[1] + d, NB); break;
+		case F_MULTI1: set.multi[0] = clampi(set.multi[0] + d, 0, 3); break;
+		case F_MULTI2: set.multi[1] = clampi(set.multi[1] + d, 0, 3); break;
+		case F_CHORDTYPE: set.chordType = wrapi(set.chordType + d, 64); break;
+		case F_SYNC: set.sync = wrapi(set.sync + d, 8); break;
+		case F_PULSE: set.pulse = wrapi(set.pulse + d, 8); break;
+		case F_MODA: set.modA = wrapi(set.modA + d, 4); break;
+		case F_COMBO: set.combo = wrapi(set.combo + d, 8); break;
+		case F_TILT: set.tilt = clampi(set.tilt + d, 0, 99); break;
+		case F_DRIVE: set.drive = clampi(set.drive + d, 0, 99); break;
+		case F_ECHO: set.echo = clampi(set.echo + d, 0, 99); break;
+		case F_DETUNE: set.detune = clampi(set.detune + d, 0, 99); break;
+		case F_DECAY: set.decay = clampi(set.decay + d, 0, 99); break;
+		case P_SLOT: slot = wrapi(slot + d, 64); break;
+		case P_SAVE: saveYes = d > 0; break;
+		case P_STEPMODE: stepMode = clampi(stepMode + d, 0, 5); break;
+		case P_STEPBEGIN: stepBegin = clampi(stepBegin + d, 0, 63); break;
+		case P_STEPEND: stepEnd = clampi(stepEnd + d, 0, 63); break;
+		case P_STEPDIV: stepDiv = clampi(stepDiv + d, 1, 8); break;
+		}
+	}
+
+	void togglePresetMode() {
+		presetMode = !presetMode;
+		if (presetMode) { focus = P_SLOT; }
+		else { focus = normalFocus; morph = false; }
+	}
+
+	void stepPreset(float modB) {
+		int lo = std::min(stepBegin, stepEnd), hi = std::max(stepBegin, stepEnd), n = hi - lo + 1;
+		if (++stepCount < stepDiv) return;
+		stepCount = 0;
+		switch (stepMode) {
+		case ST_FWD: slot = slot < lo || slot >= hi ? lo : slot + 1; break;
+		case ST_REV: slot = slot <= lo || slot > hi ? hi : slot - 1; break;
+		case ST_FWRV:
+			if (slot < lo || slot > hi) slot = lo;
+			else { if (slot + stepDir > hi || slot + stepDir < lo) stepDir = -stepDir; slot += stepDir; }
+			break;
+		case ST_RAND: slot = lo + (int) (random::uniform() * n) % n; break;
+		case ST_MODB: slot = lo + std::min(n - 1, (int) ((modB + 1) / 2 * n)); break;
+		}
+		apply(presets[slot]);
+	}
+
+	// --------------------------------------------------------------- audio
+	void process(const ProcessArgs& args) override {
+		for (int i = 0; i < 13; i++)
+			if (btn[i].process(params[WAVEBANK_PARAM + i].getValue() > 0)) press(i);
+		int ep = encPress.exchange(0);
+		if (ep) togglePresetMode();
+		int ed = encDelta.exchange(0);
+		if (ed) turn(ed);
+		if (msgTime > 0) msgTime -= args.sampleTime;
+
+		auto cv = [&](int in, int att) { return inputs[in].getVoltage() * params[att].getValue(); };
+		float modB = clamp(params[MODB_PARAM].getValue() + cv(MODB_INPUT, MODB_ATT_PARAM) / 5.f, -1.f, 1.f);
+		modBNow = modB;
+		comboNow = clamp(set.combo + (int) std::lround(modB * 7), 0, 7);
+
+		bool sh = syncTrig.process(inputs[SYNC_INPUT].getVoltage(), 0.1f, 0.3f);
+		syncHigh = syncTrig.isHigh();
+		if (sh && presetMode && stepMode != ST_OFF) stepPreset(modB);
+
+		// valores de los knobs (con morph hacia el preset elegido si está activo)
+		float k[NKNOB];
+		for (int i = 0; i < NKNOB; i++) k[i] = params[COARSE_PARAM + i].getValue();
+		Settings s = set;
+		bool morphing = presetMode && morph;
+		if (morphing) {
+			float t = (modB + 1) / 2; morphT = t;
+			const Preset& p = presets[slot];
+			for (int i = 0; i < NKNOB - 1; i++) k[i] += (p.knob[i] - k[i]) * t;
+			auto li = [&](int a, int b) { return (int) std::lround(a + (b - a) * t); };
+			s.tilt = li(set.tilt, p.s.tilt); s.drive = li(set.drive, p.s.drive); s.echo = li(set.echo, p.s.echo);
+			s.detune = li(set.detune, p.s.detune); s.decay = li(set.decay, p.s.decay);
+			if (t > 0.5f) {
+				bool keepSync = s.intSync, keepPerc = s.perc;
+				int tl = s.tilt, dr = s.drive, ec = s.echo, dt = s.detune, dc = s.decay;
+				s = p.s; s.intSync = keepSync; s.perc = keepPerc;
+				s.tilt = tl; s.drive = dr; s.echo = ec; s.detune = dt; s.decay = dc;
+			}
+		}
+
+		Controls c;
+		c.coarse = k[0]; c.fine = k[1];
+		c.intfm = clamp(k[2] + cv(INTFM_INPUT, INTFM_ATT_PARAM) / 10.f, 0.f, 1.f);
+		c.ratio = clamp(k[3] + cv(RATIO_INPUT, RATIO_ATT_PARAM) / 10.f, 0.f, 1.f);
+		c.shape1 = clamp(k[4] + cv(SHAPE1_INPUT, SHAPE1_ATT_PARAM) / 10.f, 0.f, 1.f);
+		c.shape2 = clamp(k[5] + cv(SHAPE2_INPUT, SHAPE2_ATT_PARAM) / 10.f, 0.f, 1.f);
+		c.fold = clamp(k[6] + cv(FOLDCV_INPUT, FOLDCV_ATT_PARAM) / 10.f, 0.f, 1.f);
+		c.modB = morphing ? 0.f : modB;
+		float fm1V = inputs[FM1_INPUT].getVoltage(), modAV = inputs[MODA_INPUT].getVoltage();
+		c.fm1 = clamp(fm1V * params[FM1_ATT_PARAM].getValue() / 5.f, -1.f, 1.f);
+		c.modA = clamp(modAV * params[MODA_ATT_PARAM].getValue() / 5.f, -1.f, 1.f);
+		c.pitch1 = inputs[PITCH1_INPUT].getVoltage();
+		c.pitch2 = inputs[PITCH2_INPUT].isConnected() ? inputs[PITCH2_INPUT].getVoltage() : c.pitch1;
+		c.foldInConn = inputs[FOLD_INPUT].isConnected();
+		c.foldIn = inputs[FOLD_INPUT].getVoltage();
+		c.syncHigh = syncHigh;
+
+		Out o = eng.process(c, s);
+		outputs[OUT1_OUTPUT].setVoltage(o.out1);
+		outputs[OUT2_OUTPUT].setVoltage(o.out2);
+		outputs[PULSE_OUTPUT].setVoltage(o.pulse);
+		outputs[FOLD_OUTPUT].setVoltage(o.fold);
+
+		// luces
+		if (std::fabs(fm1V) > 5.f || std::fabs(modAV) > 5.f) peakHold = 0.1f;
+		peakHold -= args.sampleTime;
+		bool lfo1 = s.lfo == LFO_OSC1 || s.lfo == LFO_BOTH, lfo2 = s.lfo == LFO_OSC2 || s.lfo == LFO_BOTH;
+		float dt = args.sampleTime;
+		lights[RED_LIGHT].setBrightness(presetMode ? 1.f : 0.f);
+		lights[INTSYNC_LIGHT].setBrightness(s.intSync);
+		lights[CHORD_LIGHT].setBrightness(s.chord);
+		lights[QUANT_LIGHT].setBrightness(s.quant);
+		lights[PERC_LIGHT].setBrightness(s.perc);
+		lights[LFO1_LIGHT].setBrightness(lfo1);
+		lights[LFO2_LIGHT].setBrightness(lfo2);
+		lights[PEAK_LIGHT].setBrightnessSmooth(lfo1 ? (o.out1 > 0) : (peakHold > 0), dt);
+		lights[PULSE_LIGHT].setBrightnessSmooth(lfo2 ? (o.out2 > 0) : o.pulse / 5.f, dt);
+	}
+
+	// --------------------------------------------------------------- pantalla
+	// Pantalla: línea 1 = columna izquierda (banco, multi,
+	// acorde, sync, pulse, mod A), línea 2 = columna derecha (combo, tilt, eco,
+	// detune, decay). Cursor (bloque) en el primer carácter de la línea que edita
+	// el encoder. Con MOD B activo: valor-base y desplazamiento de MOD B.
+	int lcdCursor() { return presetMode ? -1 : (isLeft(focus) ? 0 : 1); }
+	void lcd(char* l1, char* l2) {
+#define p(d, ...) std::snprintf(d, 9, __VA_ARGS__)
+		const Tables& T = tables();
+		if (presetMode) {
+			static const char* sm[6] = {" Off", " Fwd", " Rev", "FwRv", "Rand", "ModB"};
+			switch (focus) {
+			case P_SAVE: p(l1, "Save  %02d", slot + 1); p(l2, "%s", saveYes ? "Save?YES" : "Save? NO"); break;
+			case P_STEPMODE: p(l1, "Step %s", sm[stepMode]); p(l2, "%02d-%02d /%d", stepBegin + 1, stepEnd + 1, stepDiv); break;
+			case P_STEPBEGIN: p(l1, "Begin %02d", stepBegin + 1); p(l2, "Step %s", sm[stepMode]); break;
+			case P_STEPEND: p(l1, "End   %02d", stepEnd + 1); p(l2, "Step %s", sm[stepMode]); break;
+			case P_STEPDIV: p(l1, "Div    %d", stepDiv); p(l2, "Step %s", sm[stepMode]); break;
+			default:
+				if (morph) { p(l1, "Morph %2d", slot + 1); p(l2, "%s", morphT < 0.02f ? "Pnl     " : morphT > 0.98f ? "     Prs" : "Pnl->Prs"); }
+				else { p(l1, "%s", presets[slot].name); p(l2, "Load  %02d", slot + 1); }
+			}
+		} else {
+			switch (left) {
+			case F_BANK1: case F_BANK2: { int o = left == F_BANK2; p(l1, "%d:%6s", o + 1, T.names[set.bank[o]]); break; }
+			case F_MULTI1: p(l1, "Cyc1:  %d", 1 << set.multi[0]); break;
+			case F_MULTI2: p(l1, "Cyc2:  %d", 1 << set.multi[1]); break;
+			case F_CHORDTYPE: p(l1, "CH:%5s", CHORD_BASE[set.chordType].name); break;
+			case F_SYNC: p(l1, "%s", SYNC_NAMES[set.sync]); break;
+			case F_PULSE: p(l1, "pls:%s", PULSE_NAMES[set.pulse]); break;
+			case F_MODA: p(l1, "%s", MODA_NAMES[set.modA]); break;
+			}
+			float mb = modBNow * 99.f;
+			auto bm = [&](const char* tag, const char* ab, int v, bool b) {
+				if (b) { int o = (int) std::lround(mb); p(l2, "%s:%02d%c%02d", ab, v, o < 0 ? '-' : '+', std::min(99, std::abs(o))); }
+				else p(l2, "%s: %02d", tag, v);
+			};
+			switch (right) {
+			case F_COMBO: p(l2, "jn: %s", COMBO_NAMES[set.comboB ? comboNow : set.combo]); break;
+			case F_TILT: bm("tilt", "ti", set.tilt, set.tiltB); break;
+			case F_DRIVE: bm(" drv", "dr", set.drive, set.driveB); break;
+			case F_ECHO: bm("echo", "ec", set.echo, set.echoB); break;
+			case F_DETUNE: bm("detu", "dt", set.detune, set.detuneB); break;
+			case F_DECAY: bm("decy", "dy", set.decay, set.decayB); break;
+			}
+		}
+		if (msgTime > 0) p(l2, "%s", msg);
+#undef p
+	}
+
+	// --------------------------------------------------------------- JSON
+	json_t* settingsToJson(const Settings& s) {
+		json_t* j = json_object();
+		auto I = [&](const char* k, int v) { json_object_set_new(j, k, json_integer(v)); };
+		I("bank1", s.bank[0]); I("bank2", s.bank[1]); I("multi1", s.multi[0]); I("multi2", s.multi[1]);
+		I("sync", s.sync); I("pulse", s.pulse); I("modA", s.modA); I("combo", s.combo);
+		I("tilt", s.tilt); I("drive", s.drive); I("echo", s.echo); I("chordType", s.chordType); I("detune", s.detune); I("decay", s.decay);
+		I("comboB", s.comboB); I("tiltB", s.tiltB); I("driveB", s.driveB); I("echoB", s.echoB); I("detuneB", s.detuneB); I("decayB", s.decayB);
+		I("quant", s.quant); I("intSync", s.intSync); I("chord", s.chord); I("perc", s.perc); I("lfo", s.lfo);
+		return j;
+	}
+	void settingsFromJson(json_t* j, Settings& s) {
+		auto I = [&](const char* k, int& v, int lo, int hi) { json_t* x = json_object_get(j, k); if (x) v = clamp((int) json_integer_value(x), lo, hi); };
+		auto B = [&](const char* k, bool& v) { json_t* x = json_object_get(j, k); if (x) v = json_integer_value(x) != 0; };
+		I("bank1", s.bank[0], 0, NB - 1); I("bank2", s.bank[1], 0, NB - 1); I("multi1", s.multi[0], 0, 3); I("multi2", s.multi[1], 0, 3);
+		I("sync", s.sync, 0, 7); I("pulse", s.pulse, 0, 7); I("modA", s.modA, 0, 3); I("combo", s.combo, 0, 7);
+		I("tilt", s.tilt, 0, 99); I("drive", s.drive, 0, 99); I("echo", s.echo, 0, 99); I("chordType", s.chordType, 0, 63);
+		I("detune", s.detune, 0, 99); I("decay", s.decay, 0, 99); I("lfo", s.lfo, 0, 3);
+		B("comboB", s.comboB); B("tiltB", s.tiltB); B("driveB", s.driveB); B("echoB", s.echoB); B("detuneB", s.detuneB); B("decayB", s.decayB);
+		B("quant", s.quant); B("intSync", s.intSync); B("chord", s.chord); B("perc", s.perc);
+	}
+	json_t* dataToJson() override {
+		json_t* root = json_object();
+		json_object_set_new(root, "settings", settingsToJson(set));
+		json_object_set_new(root, "slot", json_integer(slot));
+		json_object_set_new(root, "stepMode", json_integer(stepMode));
+		json_object_set_new(root, "stepBegin", json_integer(stepBegin));
+		json_object_set_new(root, "stepEnd", json_integer(stepEnd));
+		json_object_set_new(root, "stepDiv", json_integer(stepDiv));
+		json_t* arr = json_array();
+		for (auto& p : presets) {
+			json_t* pj = json_object();
+			json_object_set_new(pj, "name", json_string(p.name));
+			json_t* kn = json_array();
+			for (float v : p.knob) json_array_append_new(kn, json_real(v));
+			json_object_set_new(pj, "knobs", kn);
+			json_object_set_new(pj, "settings", settingsToJson(p.s));
+			json_array_append_new(arr, pj);
+		}
+		json_object_set_new(root, "presets", arr);
+		return root;
+	}
+	void dataFromJson(json_t* root) override {
+		if (json_t* j = json_object_get(root, "settings")) settingsFromJson(j, set);
+		auto I = [&](const char* k, int& v, int lo, int hi) { json_t* x = json_object_get(root, k); if (x) v = clamp((int) json_integer_value(x), lo, hi); };
+		I("slot", slot, 0, 63); I("stepMode", stepMode, 0, 5);
+		I("stepBegin", stepBegin, 0, 63); I("stepEnd", stepEnd, 0, 63); I("stepDiv", stepDiv, 1, 8);
+		if (json_t* arr = json_object_get(root, "presets")) {
+			for (size_t i = 0; i < json_array_size(arr) && i < presets.size(); i++) {
+				json_t* pj = json_array_get(arr, i);
+				Preset& p = presets[i];
+				if (json_t* n = json_object_get(pj, "name")) std::snprintf(p.name, 9, "%s", json_string_value(n));
+				if (json_t* kn = json_object_get(pj, "knobs"))
+					for (size_t k = 0; k < json_array_size(kn) && k < NKNOB; k++) p.knob[k] = json_number_value(json_array_get(kn, k));
+				if (json_t* s = json_object_get(pj, "settings")) settingsFromJson(s, p.s);
+			}
+		}
+	}
+};
+
+// ------------------------------------------------------------------ widgets
+static std::string comp(const char* n) { return asset::plugin(pluginInstance, std::string("res/components/") + n); }
+
+struct FKnob : app::SvgKnob {
+	FKnob() { minAngle = -0.83f * M_PI; maxAngle = 0.83f * M_PI; setSvg(Svg::load(comp("Knob.svg"))); shadow->opacity = 0.f; }
+};
+struct FKnobBig : FKnob { FKnobBig() { setSvg(Svg::load(comp("KnobBig.svg"))); } };
+struct FKnobModB : FKnob { FKnobModB() { setSvg(Svg::load(comp("KnobMacro.svg"))); } };
+struct FTrim : FKnob { FTrim() { setSvg(Svg::load(comp("Trim.svg"))); } };
+struct FJack : app::SvgPort { FJack() { setSvg(Svg::load(comp("Jack.svg"))); shadow->opacity = 0.f; } };
+struct FButton : app::SvgSwitch {
+	FButton() { momentary = true; addFrame(Svg::load(comp("Button_0.svg"))); addFrame(Svg::load(comp("Button_1.svg"))); shadow->opacity = 0.f; }
+};
+template <typename TBase>
+struct FLed : TBase { FLed() { this->box.size = mm2px(Vec(2.3f, 2.3f)); this->bgColor = nvgRGBA(0, 0, 0, 0); this->borderColor = nvgRGBA(0, 0, 0, 0); } };
+struct OrangeLight : GrayModuleLightWidget { OrangeLight() { addBaseColor(nvgRGB(0xff, 0x6a, 0x1f)); } };
+
+// encoder sin fin: arrastrar o rueda gira, clic pulsa (modo preset)
+struct FEncoder : widget::OpaqueWidget {
+	MetchaGemina* module = nullptr;
+	widget::SvgWidget* sw;
+	widget::TransformWidget* tw;
+	widget::FramebufferWidget* fb;
+	float acc = 0; bool dragged = false;
+	int clicks = 0;   // pasos girados: el encoder gira 18 grados por paso (20 por vuelta)
+	FEncoder() {
+		sw = new widget::SvgWidget; sw->setSvg(Svg::load(comp("Encoder.svg")));
+		box.size = sw->box.size;
+		fb = new widget::FramebufferWidget; fb->box.size = box.size;
+		tw = new widget::TransformWidget; tw->box.size = box.size;
+		tw->addChild(sw); fb->addChild(tw); addChild(fb);
+	}
+	void turn(int s) {
+		if (!s) return;
+		if (module) module->encDelta += s;
+		clicks += s;
+		Vec c = box.size.div(2);
+		tw->identity(); tw->translate(c); tw->rotate(clicks * (float) M_PI / 10.f); tw->translate(c.neg());
+		fb->setDirty();
+	}
+	void onButton(const ButtonEvent& e) override {
+		if (e.button == GLFW_MOUSE_BUTTON_LEFT) {
+			if (e.action == GLFW_PRESS) { dragged = false; e.consume(this); }
+		}
+		OpaqueWidget::onButton(e);
+	}
+	void onDragStart(const DragStartEvent& e) override { acc = 0; }
+	void onDragMove(const DragMoveEvent& e) override {
+		acc += (e.mouseDelta.x - e.mouseDelta.y) / 12.f;
+		int s = (int) acc;
+		if (s) { turn(s); acc -= s; dragged = true; }
+	}
+	void onDragEnd(const DragEndEvent& e) override {
+		if (!dragged && module) module->encPress++;
+	}
+	void onHoverScroll(const HoverScrollEvent& e) override {
+		turn(e.scrollDelta.y > 0 ? 1 : -1);
+		e.consume(this);
+	}
+};
+
+struct FLcd : widget::TransparentWidget {
+	MetchaGemina* module = nullptr;
+	void drawLayer(const DrawArgs& args, int layer) override {
+		if (layer != 1) return;
+		NVGcontext* vg = args.vg;
+		nvgBeginPath(vg); nvgRect(vg, 0, 0, box.size.x, box.size.y);
+		// fondo negro con un leve tono cálido en el centro
+		NVGpaint bg = nvgRadialGradient(vg, box.size.x / 2, box.size.y / 2, box.size.y * 0.2f, box.size.x * 0.65f,
+			nvgRGB(0x0e, 0x0b, 0x08), nvgRGB(0x05, 0x05, 0x05));
+		nvgFillPaint(vg, bg); nvgFill(vg);
+		float pitch = std::min(box.size.x * 0.92f / 47.f, box.size.y * 0.86f / 16.f);
+		float dot = pitch * 0.84f;
+		float x0 = (box.size.x - 47 * pitch) / 2, y0 = (box.size.y - 15.5f * pitch) / 2;
+		double t = system::getTime() - born;
+		if (t < INTRO) { drawIntro(vg, (float) t, pitch, dot, x0, y0); return; }
+		char l1[9] = "1:Basic1", l2[9] = "jn: solo";
+		if (module) module->lcd(l1, l2);
+		const char* lines[2] = {l1, l2};
+		int cur = module ? module->lcdCursor() : -1;
+		bool blink = std::fmod(system::getTime(), 0.8) < 0.4;
+		// dos pasadas (puntos apagados / encendidos) = 2 fills por frame en lugar de 560
+		for (int pass = 0; pass < 2; pass++) {
+			nvgBeginPath(vg);
+			for (int r = 0; r < 2; r++) {
+				bool end = false;
+				for (int ci = 0; ci < 8; ci++) {
+					char ch = end ? ' ' : lines[r][ci];
+					if (!ch) { end = true; ch = ' '; }
+					if (ch < 32 || ch > 126) ch = '?';
+					const uint8_t* g = LCD_FONT[ch - 32];
+					bool block = ci == 0 && r == cur && blink;   // cursor parpadeante
+					for (int y = 0; y < 7; y++) for (int x = 0; x < 5; x++) {
+						bool on = block || (g[y] >> (4 - x) & 1);
+						if (on == (pass == 1))
+							nvgRect(vg, x0 + (ci * 6 + x) * pitch, y0 + (r * 8.5f + y) * pitch, dot, dot);
+					}
+				}
+			}
+			nvgFillColor(vg, pass ? nvgRGB(0xff, 0x8a, 0x3d) : nvgRGBA(0xff, 0x8a, 0x3d, 0x14));
+			nvgFill(vg);
+		}
+	}
+
+	// Intro al añadir el módulo (unos 2,6 s): GEMINA cae letra a letra en la línea 1,
+	// pasa un barrido de luz blanca y se apaga. Una sola línea, centrada en vertical.
+	static constexpr double INTRO = 2.6;
+	double born = system::getTime();
+	void drawIntro(NVGcontext* vg, float t, float pitch, float dot, float x0, float y0) {
+		static const char* L1 = " GEMINA ";
+		float fade = t > 2.2f ? std::max(0.f, 1.f - (t - 2.2f) / 0.4f) : 1.f;
+		float sweep = (t - 1.0f) / 0.55f * 60.f - 6.f;            // columna del barrido (en puntos)
+		// 3 capas: apagados, encendidos (naranja) y destello (blanco)
+		for (int pass = 0; pass < 3; pass++) {
+			nvgBeginPath(vg);
+			for (int ci = 0; ci < 8; ci++) {
+				char ch = L1[ci];
+				const uint8_t* g = LCD_FONT[ch - 32];
+				// cada letra cae desde arriba con 0,11 s de retraso
+				float lt = t - 0.08f - 0.11f * (ci - 1);
+				bool vis = lt > 0;
+				float drop = lt < 0.22f ? (1.f - lt / 0.22f) * -8.f : 0.f;
+				for (int y = 0; y < 7; y++) for (int x = 0; x < 5; x++) {
+					int col = ci * 6 + x;
+					int yy = y + (int) std::round(drop);
+					bool on = vis && (g[y] >> (4 - x) & 1) && yy >= -4;
+					bool flash = std::fabs(col - sweep) < 1.6f;
+					int lay = (on && flash) ? 2 : on ? 1 : 0;
+					if (lay != pass) continue;
+					int py = on ? yy : y;
+					nvgRect(vg, x0 + col * pitch, y0 + (4.25f + py) * pitch, dot, dot);
+				}
+			}
+			NVGcolor c = pass == 0 ? nvgRGBA(0xff, 0x8a, 0x3d, 0x14) : pass == 1 ? nvgRGBA(0xff, 0x8a, 0x3d, (int) (255 * fade))
+			                                                       : nvgRGBA(0xff, 0xf4, 0xe8, (int) (255 * fade));
+			nvgFillColor(vg, c); nvgFill(vg);
+		}
+	}
+};
+
+struct MetchaGeminaWidget : ModuleWidget {
+	MetchaGeminaWidget(MetchaGemina* module) {
+		setModule(module);
+		setPanel(createPanel(asset::plugin(pluginInstance, "res/MetchaGemina.svg")));
+
+		using M = MetchaGemina;
+		addParam(createParamCentered<FKnob>(mm2px(L::INTFM_PARAM), module, M::INTFM_PARAM));
+		addParam(createParamCentered<FKnobBig>(mm2px(L::COARSE_PARAM), module, M::COARSE_PARAM));
+		addParam(createParamCentered<FKnob>(mm2px(L::SHAPE2_PARAM), module, M::SHAPE2_PARAM));
+		addParam(createParamCentered<FKnobBig>(mm2px(L::RATIO_PARAM), module, M::RATIO_PARAM));
+		addParam(createParamCentered<FKnob>(mm2px(L::FINE_PARAM), module, M::FINE_PARAM));
+		addParam(createParamCentered<FKnob>(mm2px(L::SHAPE1_PARAM), module, M::SHAPE1_PARAM));
+		addParam(createParamCentered<FKnob>(mm2px(L::FOLD_PARAM), module, M::FOLD_PARAM));
+		addParam(createParamCentered<FKnobModB>(mm2px(L::MODB_PARAM), module, M::MODB_PARAM));
+		const Vec att[8] = {L::RATIO_ATT_PARAM, L::INTFM_ATT_PARAM, L::FM1_ATT_PARAM, L::FOLDCV_ATT_PARAM,
+		                    L::MODA_ATT_PARAM, L::SHAPE1_ATT_PARAM, L::SHAPE2_ATT_PARAM, L::MODB_ATT_PARAM};
+		for (int i = 0; i < 8; i++) addParam(createParamCentered<FTrim>(mm2px(att[i]), module, M::RATIO_ATT_PARAM + i));
+		const Vec bt[13] = {L::WAVEBANK_PARAM, L::SYNCPULSE_PARAM, L::MODA_PARAM, L::MULTI_PARAM, L::COMBO_PARAM, L::TILT_PARAM,
+		                    L::DELAY_PARAM, L::PERCDECAY_PARAM, L::INTSYNC_PARAM, L::CHORD_PARAM, L::QUANT_PARAM, L::LFO_PARAM, L::PERC_PARAM};
+		for (int i = 0; i < 13; i++) {
+			addParam(createParamCentered<FButton>(mm2px(bt[i]), module, M::WAVEBANK_PARAM + i));
+		}
+		const Vec in[12] = {L::RATIO_INPUT, L::INTFM_INPUT, L::FM1_INPUT, L::FOLDCV_INPUT, L::MODA_INPUT, L::SHAPE1_INPUT,
+		                    L::SHAPE2_INPUT, L::MODB_INPUT, L::PITCH1_INPUT, L::PITCH2_INPUT, L::SYNC_INPUT, L::FOLD_INPUT};
+		for (int i = 0; i < 12; i++) addInput(createInputCentered<FJack>(mm2px(in[i]), module, i));
+		const Vec out[4] = {L::OUT1_OUTPUT, L::OUT2_OUTPUT, L::PULSE_OUTPUT, L::FOLD_OUTPUT};
+		for (int i = 0; i < 4; i++) addOutput(createOutputCentered<FJack>(mm2px(out[i]), module, i));
+
+		addChild(createLightCentered<FLed<OrangeLight>>(mm2px(L::RED_LIGHT), module, M::RED_LIGHT));
+		addChild(createLightCentered<FLed<GreenLight>>(mm2px(L::INTSYNC_LIGHT), module, M::INTSYNC_LIGHT));
+		addChild(createLightCentered<FLed<OrangeLight>>(mm2px(L::CHORD_LIGHT), module, M::CHORD_LIGHT));
+		addChild(createLightCentered<FLed<GreenLight>>(mm2px(L::QUANT_LIGHT), module, M::QUANT_LIGHT));
+		addChild(createLightCentered<FLed<GreenLight>>(mm2px(L::LFO1_LIGHT), module, M::LFO1_LIGHT));
+		addChild(createLightCentered<FLed<GreenLight>>(mm2px(L::LFO2_LIGHT), module, M::LFO2_LIGHT));
+		addChild(createLightCentered<FLed<GreenLight>>(mm2px(L::PERC_LIGHT), module, M::PERC_LIGHT));
+		addChild(createLightCentered<FLed<YellowLight>>(mm2px(L::PEAK_LIGHT), module, M::PEAK_LIGHT));
+		addChild(createLightCentered<FLed<YellowLight>>(mm2px(L::PULSE_LIGHT), module, M::PULSE_LIGHT));
+
+		FEncoder* enc = new FEncoder;
+		enc->module = module;
+		enc->box.pos = mm2px(L::ENC_PARAM) - enc->box.size.div(2);
+		addChild(enc);
+		FLcd* lcd = new FLcd;
+		lcd->module = module;
+		lcd->box.pos = mm2px(L::SCREEN.pos); lcd->box.size = mm2px(L::SCREEN.size);
+		addChild(lcd);
+	}
+	void appendContextMenu(Menu* menu) override {
+		MetchaGemina* m = dynamic_cast<MetchaGemina*>(module);
+		menu->addChild(new MenuSeparator);
+		menu->addChild(createBoolPtrMenuItem("Macro -> join", "", &m->set.comboB));
+		menu->addChild(createBoolPtrMenuItem("Macro -> tilt", "", &m->set.tiltB));
+		menu->addChild(createBoolPtrMenuItem("Macro -> drive", "", &m->set.driveB));
+		menu->addChild(createBoolPtrMenuItem("Macro -> echo", "", &m->set.echoB));
+		menu->addChild(createBoolPtrMenuItem("Macro -> detune", "", &m->set.detuneB));
+		menu->addChild(createBoolPtrMenuItem("Macro -> decay", "", &m->set.decayB));
+		menu->addChild(createMenuItem("Reset presets to factory", "", [=]() { m->presets = factoryPresets(); }));
+	}
+};
+
+Model* modelMetchaGemina = createModel<MetchaGemina, MetchaGeminaWidget>("MetchaGemina");

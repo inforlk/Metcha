@@ -1,0 +1,10 @@
+build/
+dist/
+dep/
+*.so
+*.dll
+*.dylib
+tests/render
+tools/__pycache__/
+tools/preview.svg
+

@@ -1,0 +1,125 @@
+# Metcha Gemina: Manual
+
+[Español](MANUAL.es.md) · [Back to README](../README.md)
+
+Metcha Gemina is a dual digital wavetable oscillator for VCV Rack 2 (28 HP). Oscillator 1
+and oscillator 2 read from wavetable banks, and a **join mode** joins them into MAIN.
+Oscillator 2 is also on OSC 2. Around them are FM, tilt, chords, percussion, an echo, a
+vocoder, a wavefolder, a logic pulse output and 64 presets.
+
+## 1. Quick start
+
+1. Patch a 1 V/oct CV into **V/OCT 1** and **MAIN** to your mixer.
+2. Turn **SHAPE 1** to move through the 8 waves of the bank.
+3. Press **TABLE** and turn the encoder to choose another bank.
+4. Press **JOIN** and turn the encoder to hear how oscillator 2 changes MAIN.
+   Move **RATIO** to change oscillator 2's pitch.
+
+Open `patches/Gemina Basic.vcv` for a ready-made example.
+
+## 2. The display and the encoder
+
+The display has two lines of 8 characters:
+
+- **Line 1** shows the last setting chosen with a **left** button (bank, CYCLE, chord
+  type, sync, pulse source, AUX).
+- **Line 2** shows the last setting chosen with a **right** button (join, tilt or
+  drive, echo, detune or decay).
+
+A blinking block marks the line that the encoder changes. Turn the encoder to change
+the value, and click it to enter or leave **preset mode** (orange light above it).
+
+## 3. Left buttons
+
+| Button | Presses | Setting |
+|---|---|---|
+| TABLE | 1st / 2nd | Bank of oscillator 1 (`1:Basic1`) / oscillator 2 (`2:FM1`) |
+| SYNC (+ PULSE) | 1st / 2nd | Sync mode / PULSE output source |
+| AUX | 1 | What the AUX input does |
+| CYCLE | 1st / 2nd / 3rd | CYCLE of osc 1 / CYCLE of osc 2 / chord type |
+
+**Banks** (18 families × 4 variants, all made by this plugin): Basic, Harm, Formt, PWM,
+FM, Sync, Fold, Grain, Bits, Chip, Organ, Metal, Reso, Noise, Phase, Vox, Strng (bowed
+string), LFO (shapes for modulation).
+
+**CYCLE** (1, 2, 4, 8): the oscillator plays 1, 2, 4 or 8 waves in a row in one cycle, so
+the pitch drops by that factor and the timbre becomes a sequence of waves.
+
+**Sync modes**: Sy:Reset (reset both), Sy:Half (halve the phases), Sy:Rvrse (reverse
+direction), Sy:Wait (play one cycle and wait), Sy:Kick (push the phases), Sy:1>2 (osc 1
+resets osc 2), Sy:2>1 (osc 2 resets osc 1), Sy:Off. The sync source is the SYNC jack,
+or oscillator 1 when **SYNC 1** is on.
+
+**PULSE sources**: p1+ (osc 1 positive), cyc (end of cycle of osc 1, default), p2+, p2-,
+or, and, xor, bits (glitch bit).
+
+**AUX**: Aux:Phs (phase modulation of osc 2), Aux:Join (AUX replaces osc 2 in the
+join), Aux:Shap (AUX scans the wavetable of osc 2), Aux:Voc (AUX is the modulator,
+MAIN the carrier).
+
+## 4. Right buttons and MACRO
+
+| Button | Setting | Range |
+|---|---|---|
+| JOIN | How the oscillators are joined | solo, mult, low, flip, weav, and, xor, bits |
+| TILT (DRIVE in chord mode) | Phase feedback of osc 1 / chord saturation | 0–99 |
+| ECHO | Echo amount (99 = infinite repeat) | 0–99 |
+| DETUNE / DECAY | Detune of the chord voices / percussion decay | 0–99 |
+
+Press a right button once to show its setting; press it **again** to switch **MACRO** on
+or off for it. With MACRO on, the display shows the base value and the MACRO offset, for
+example `ti:03-00`, and the MACRO knob and CV move the value up and down.
+
+**Join modes**: *solo* (osc 1 alone), *mult* (multiply), *low* (the lower of the two),
+*flip* (positive half of osc 1, negative half of osc 2), *weav* (interleaved bits), *and*,
+*xor* (bitwise on 16-bit values), *bits* (a latching bit pattern that also bumps the phases).
+
+**Echo**: the delay time is the period of oscillator 2 (RATIO / TIME and V/OCT 2 set it),
+from a short comb up to 8 seconds in LFO mode, with a glide when it changes.
+
+## 5. Toggle buttons
+
+| Button | Light | Function |
+|---|---|---|
+| SYNC 1 | green | Oscillator 1 syncs oscillator 2 with the selected sync mode |
+| CHORD | orange | Osc 1 becomes 8 voices playing the chord type; TILT becomes DRIVE |
+| QUANT | green | RATIO snaps to 16 ratios: 1/8, 3/16, 1/4, 5/16, 3/8, 1/2, 5/8, 3/4, 1, 5/4, 3/2, 2, 3, 4, 6, 8 |
+| LFO | 1 / 2 | Steps through osc 2 LFO → osc 1 LFO → both → off (128 times lower) |
+| PERC | green | MAIN goes through a decay envelope fired by SYNC |
+
+## 6. Preset mode
+
+Click the encoder: the orange light turns on and the display shows the preset slot. Turn
+the encoder to choose one of 64 slots.
+
+- **SAVE**: press, turn the encoder right to `Save?` yes, press again to store.
+- **LOAD**: loads the slot.
+- **MORPH**: MACRO fades from the panel (`Pnl`) to the chosen preset (`Prs`).
+- **STEP**: press repeatedly for mode (off, forward, reverse, forward/reverse, random,
+  MACRO), first slot, last slot and clock divider. Each SYNC trigger then steps the presets.
+
+Click the encoder again to go back. Presets are stored in the patch. Right-click →
+*Reset presets to factory* restores the 19 factory presets (Init, GlassFM, RingBell,
+PongBass, XorGrit, Chord7, MinPad, PercKick, SyncLead, Glitch, EchoComb, FoldSaw, TiltFb,
+VoxTalk, ChipArp, LFOwob, Cello, StrChord, LFOramp).
+
+## 7. Inputs and outputs
+
+- CV inputs (RATIO, FM 2>1, FOLD CV, SHAPE 1, SHAPE 2): 10 V = full knob range, scaled by
+  the attenuator above each jack. MACRO CV: ±5 V = full range.
+- FM 1 and AUX: audio inputs, ±5 V. The upper yellow light in the OUT block shows when they go over 5 V.
+- V/OCT 1 / V/OCT 2: 1 V/oct; V/OCT 2 follows V/OCT 1 when nothing is patched.
+- SYNC: rising edge over about 0.3 V.
+- FOLD input: wavefolder source, normalled to MAIN.
+- Outputs: MAIN, OSC 2 and FOLD are ±6 V audio; PULSE is 0 / 5 V.
+
+## 8. Lights
+
+- Orange light above the encoder: preset mode.
+- The two yellow lights in the OUT block: input peak and pulse output; in LFO mode they follow
+  the LFOs.
+- Toggle lights as listed above.
+
+## 9. Panel
+
+Gemina has one dark panel (#1D1F23) with orange blocks. When the module is added, the display plays a short GEMINA intro (about 2.6 s).
