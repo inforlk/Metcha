@@ -120,19 +120,27 @@ jobs:
         with:
           fetch-depth: 0
       - name: Validate release tag and source
+        id: validate
         run: |
           version=$(jq -er .version plugin.json)
           [[ "$version" =~ ^[0-9]+\.[0-9]+\.[0-9]+$ ]]
           test "$GITHUB_REF_NAME" = "v$version"
           git merge-base --is-ancestor HEAD origin/main
           if gh release view "$GITHUB_REF_NAME" >/dev/null 2>&1; then
-            echo "::error::Release already exists; choose a new version."
-            exit 1
+            slug=$(jq -er .slug plugin.json)
+            gh release view "$GITHUB_REF_NAME" --json isDraft,assets > existing-release.json
+            jq -e --arg prefix "$slug-$version-" '(.isDraft == false) and ([.assets[] | select(.size > 0) | .name] as $names | ["win-x64","lin-x64","mac-x64","mac-arm64"] | all(. as $p | $names | index($prefix + $p + ".vcvplugin") != null))' existing-release.json >/dev/null
+            echo "Release already published with all four packages; leaving it unchanged."
+            echo "existing=true" >> "$GITHUB_OUTPUT"
+          else
+            echo "existing=false" >> "$GITHUB_OUTPUT"
           fi
       - uses: actions/download-artifact@v4
+        if: steps.validate.outputs.existing == 'false'
         with:
           path: _artifacts
       - name: Verify all four packages
+        if: steps.validate.outputs.existing == 'false'
         run: |
           version=$(jq -er .version plugin.json)
           slug=$(jq -er .slug plugin.json)
@@ -145,6 +153,7 @@ jobs:
             cp "${matches[0]}" "release/$expected"
           done
       - name: Generate release notes
+        if: steps.validate.outputs.existing == 'false'
         run: |
           previous=$(gh release view --json tagName --jq .tagName 2>/dev/null || true)
           {
@@ -161,6 +170,7 @@ jobs:
             echo 'Download the .vcvplugin for your system (Windows x64, Linux x64, macOS Intel or Apple Silicon), copy it into the plugins-<os>-<cpu> directory of your Rack user folder (Help → Open user folder), and restart Rack.'
           } > release-notes.md
       - name: Publish release
+        if: steps.validate.outputs.existing == 'false'
         run: |
           gh release create "$GITHUB_REF_NAME" release/*.vcvplugin \
             --verify-tag --title "Metcha Gemina $GITHUB_REF_NAME" --notes-file release-notes.md
