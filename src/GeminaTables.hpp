@@ -1,5 +1,5 @@
 // Metcha Gemina: wavetables propias, generadas al arrancar (no se copia ningún
-// firmware). 64 bancos x 8 ondas x 512 muestras, cada onda con 9 versiones
+// firmware). 128 bancos x 8 ondas x 512 muestras, cada onda con 9 versiones
 // limitadas en banda (mipmaps) para que no haya aliasing al subir de tono.
 #pragma once
 #include <cmath>
@@ -14,7 +14,7 @@ namespace gemina {
 
 static const int WN = 512;      // muestras por onda
 static const int NW = 8;        // ondas por banco
-static const int NB = 72;       // bancos (18 familias x 4)
+static const int NB = 128;       // bancos (32 familias x 4)
 static const int NMIP = 9;      // niveles: armónicos <= 256 >> nivel
 static const int WS = WN + 1;   // +1 muestra de guarda para interpolar
 
@@ -47,9 +47,9 @@ inline void fft(std::vector<std::complex<double>>& a, bool inv) {
 	if (inv) for (auto& x : a) x /= n;
 }
 
-static const char* FAMILY[18] = {"Basic", "Harm", "Formt", "PWM", "FM", "Sync", "Fold", "Grain",
+static const char* FAMILY[32] = {"Basic", "Harm", "Formt", "PWM", "FM", "Sync", "Fold", "Grain",
                                  "Bits", "Chip", "Organ", "Metal", "Reso", "Noise", "Phase", "Vox",
-                                 "Strng", "LFO"};
+                                 "Strng", "LFO", "Vint","Glass","Choir","Brass","Reed","Acid","Drone","Spect","Digit","Pluck","Organx","Sub","Hybrd","Chaos"};
 
 // Una muestra de la onda w (0..7) del banco de familia f, variante v (0..3), en t (0..1)
 inline double gen(int f, int v, int w, double t, Rng& rng, const std::vector<double>& rnd) {
@@ -191,8 +191,28 @@ inline double gen(int f, int v, int w, double t, Rng& rng, const std::vector<dou
 		if (v >= 2) x = std::tanh(x * (v == 2 ? 2.5 : 0.7)) / std::tanh(v == 2 ? 2.5 : 0.7);
 		break;
 	}
-	}
-	(void) rng;
+ default: {
+  const double a=P*t, u=ww, r=v+1, z=std::sin(a);
+  switch(f) {
+   case 18: x=std::tanh((1+r*.5)*(z+(1-2*t)*(.2+u)+.14*std::sin(2*a))); break;
+   case 19: x=z+.48*std::sin((4+r)*a+u*std::sin(3*a))+.24*std::sin((10+v*3)*a); break;
+   case 20: for(int k=1;k<40;k++) x+=std::sin(k*a)*(.35/k+std::exp(-std::pow((k-3-r-u*6)/1.8,2))+.4*std::exp(-std::pow((k-14-r+u*5)/2,2))); break;
+   case 21: x=std::tanh((1+u*5)*(z+.35*std::sin(2*a)+r*.14*(1-2*t))); break;
+   case 22: for(int k=1;k<36;k+=2) x+=std::sin(k*a+.15*v)*std::pow(k,-1.7+u)*(1+.6*std::cos(k*r)); break;
+   case 23: x=1-2*t+.7*std::sin(a*(3+v*2)+u*8*z)*std::exp(-t*3); break;
+   case 24: x=z+.7*std::sin(2*a+u*std::sin(a*r))+.3*std::cos(a*(r+3)); break;
+   case 25: for(int k=1;k<=48;k++) x+=std::sin(k*a+rnd[k]*r)*(.2/k+std::exp(-std::pow((k-2-u*29-v)/3,2))); break;
+   case 26: x=std::round((3+r)*std::sin(a+u*3*std::sin(a*(r+1))))/(3+r); break;
+   case 27: for(int k=1;k<48;k++) x+=std::sin(k*a)*std::sin(k*P/(5+r))*std::exp(-k*(.3-.27*u)); break;
+   case 28: x=std::sin(a+.3*std::cos(2*a))+.45*std::cos(3*a+u*std::sin(r*a))+.15*std::sin((5+r)*a); break;
+   case 29: x=std::tanh(z*(1+u*r))+.15*std::sin((r+1)*a); break;
+   case 30: x=(1-u)*(1-2*t)+u*std::sin(a+r*std::sin(3*a))+.12*std::sin(r*a); break;
+   case 31: x=std::sin(a+(1+u*4)*std::sin(a*(r+2)+r*std::cos(7*a)))+.12*rnd[int(t*64)]; break;
+  }
+  break;
+ }
+ }
+ (void) rng;
 	return x;
 }
 
@@ -203,18 +223,19 @@ struct Tables {
 
 	const float* get(int b, int w, int m) const { return &data[(((size_t) b * NW + w) * NMIP + m) * WS]; }
 
-	void build() {
+	void build(const float* wav=nullptr) {
 		if (built) return;
-		data.assign((size_t) NB * NW * NMIP * WS, 0.f);
+		int count=wav?1:NB;
+  data.assign((size_t) count * NW * NMIP * WS, 0.f);
 		std::vector<std::complex<double>> spec(WN), tmp(WN);
-		for (int b = 0; b < NB; b++) {
+		for (int b = 0; b < count; b++) {
 			int f = b / 4, v = b % 4;
 			std::snprintf(names[b], 8, "%s%d", FAMILY[f], v + 1);
 			Rng rng(b + 1);
 			std::vector<double> rnd(512);
 			for (auto& r : rnd) r = rng.bi();
 			for (int w = 0; w < NW; w++) {
-				for (int i = 0; i < WN; i++) spec[i] = gen(f, v, w, (double) i / WN, rng, rnd);
+				for (int i = 0; i < WN; i++) spec[i] = wav ? wav[w*WN+i] : gen(f, v, w, (double) i / WN, rng, rnd);
 				fft(spec, false);
 				spec[0] = 0;   // sin continua
 				for (int m = 0; m < NMIP; m++) {

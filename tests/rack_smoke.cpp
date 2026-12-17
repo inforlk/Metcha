@@ -14,5 +14,7 @@ int main(){
  MetchaGemina::Display view;
  m.readDisplay(view);
  assert(view.set.comboB && m.presets[0].s.echo==0);
+ m.quality.store(2); auto saved=m.dataToJson(); m.quality.store(0); m.dataFromJson(saved); assert(m.quality.load()==2);
+ json_object_del(saved,"quality"); m.dataFromJson(saved); assert(m.quality.load()==0); json_decref(saved);
  char a[9],b[9];view.lcd(a,b);printf("Rack SDK smoke PASS %s %s\n",a,b);
 }

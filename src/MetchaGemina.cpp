@@ -4,6 +4,9 @@
 #include "LcdFont.hpp"
 #include "layout.hpp"
 #include <atomic>
+#include <mutex>
+#include <osdialog.h>
+#include "Wave.hpp"
 #include "GeminaStep.hpp"
 
 using namespace gemina;
@@ -11,16 +14,16 @@ using namespace gemina;
 static const int NKNOB = 8;   // COARSE..MODB (lo que guarda un preset)
 
 struct Preset {
-	char name[9] = "Init";
+	bool favorite=false; char name[9] = "Init";
 	float knob[NKNOB] = {0, 0, 0, 0.5f, 0, 0, 0, 0};
 	Settings s;
 };
 
 // Presets de fábrica (diseño propio)
 static std::vector<Preset> factoryPresets() {
-	std::vector<Preset> v(64);
+	std::vector<Preset> v(128);
 	auto P = [&](int i, const char* n) -> Preset& { Preset& p = v[i]; std::snprintf(p.name, 9, "%s", n); return p; };
-	for (int i = 0; i < 64; i++) std::snprintf(v[i].name, 9, "Preset%02d", i + 1);
+	for (int i = 0; i < 128; i++) std::snprintf(v[i].name, 9, "User%03d", i + 1);
 	P(0, "Init");
 	{ Preset& p = P(1, "GlassFM"); p.s.bank[0] = 0; p.s.bank[1] = 4; p.s.quant = true; p.knob[2] = 0.3f; p.knob[3] = 11 / 15.f; p.knob[4] = 0.15f; }
 	{ Preset& p = P(2, "RingBell"); p.s.combo = CB_RING; p.s.bank[0] = 44; p.s.bank[1] = 5; p.knob[3] = 0.62f; p.knob[4] = 0.4f; p.knob[5] = 0.3f; }
@@ -40,7 +43,15 @@ static std::vector<Preset> factoryPresets() {
 	{ Preset& p = P(16, "Cello"); p.knob[0] = -1.3f; p.s.bank[0] = 64; p.knob[4] = 0.35f; }
 	{ Preset& p = P(17, "StrChord"); p.knob[0] = -1; p.s.chord = true; p.s.chordType = 18; p.s.detune = 25; p.s.drive = 25; p.s.bank[0] = 65; p.knob[4] = 0.5f; }
 	{ Preset& p = P(18, "LFOramp"); p.s.lfo = LFO_BOTH; p.s.bank[0] = 68; p.s.bank[1] = 69; p.knob[3] = 0.6f; }
-	return v;
+	const char* names[]={"Amber","Quartz","Halo","Horn","Cane","303Rain","Dusk","Prism","Arcade","Harp","Seed","Subzero","Fusion","Entropy","Wax","Crystal","Choir9","Copper","Bamboo","Squawk","Mist","Aether","BitBell","Nylon","Maple","Deep","Aurora","Orbit","Tape","Ice","Cloud","Brass5","Flute","AcidSeq","Tundra","Ripple","Pixel","Kalimba","Bark","Earth","Sunrise","Flux","Velvet","Glisten","Vesper"};
+ for(int i=19;i<64;i++){
+  int j=i-19; Preset& a=P(i,names[j]); a.s.bank[0]=72+(j%14)*4+j/14; a.s.bank[1]=(j*7+4)%128;
+  a.s.combo=(j%14==11)?0:(8+j%8); a.s.quant=true; a.knob[3]=(8+j%5)/15.f;
+  a.knob[4]=.15f+.12f*(j%7);a.knob[5]=.17f*(j%6); a.knob[6]=.07f*(j%5);
+  a.s.chord=j%14==2||j%14==6; a.s.chordType=64+j%32; a.s.echo=a.s.chord?32:0;
+  a.knob[0]=(j%14==11||j%14==5)?-2.f:(a.s.chord?-1.f:0.f);
+ }
+ return v;
 }
 
 struct MetchaGemina : Module {
@@ -68,7 +79,23 @@ struct MetchaGemina : Module {
 	};
 	enum StepMode { ST_OFF, ST_FWD, ST_REV, ST_FWRV, ST_RAND, ST_MODB };
 
-	gemina::Engine eng;
+	gemina::Engine voices[16];
+ dsp::SchmittTrigger gates[16];
+ std::mutex guard;
+ std::unique_ptr<Tables> wave;
+ std::vector<float> samples;
+ std::atomic<int> viewMode{0}, brightness{100}, lightPanel{0}, intro{1};
+ std::atomic<float> trace[512]; std::atomic<unsigned> writePos{0};
+ void installWave(std::vector<float> x){
+  std::unique_ptr<Tables> t(new Tables);t->build(x.data());
+  {std::lock_guard<std::mutex> lock(guard);wave.swap(t);samples.swap(x);for(auto& v:voices){v.userTable=wave.get();v.smoothChange();}}
+ }
+ void smart(){
+  Preset a=factory[19+random::u32()%45];a.knob[0]=params[COARSE_PARAM].getValue();a.knob[1]=params[FINE_PARAM].getValue();
+  a.s.bank[0]=random::u32()%NB;a.s.bank[1]=random::u32()%NB;a.knob[4]=random::uniform();a.knob[5]=random::uniform();a.knob[2]=random::uniform()*.14f;
+  a.s.perc=set.perc;a.s.lfo=set.lfo;a.s.intSync=set.intSync;a.s.sync=set.sync;apply(a);morph=false;message("Random");
+ }
+	std::atomic<int> quality{gemina::ECO};
 	Settings set;
 	const std::vector<Preset> factory = factoryPresets();
 	std::vector<Preset> presets = factory;
@@ -89,7 +116,8 @@ struct MetchaGemina : Module {
 	int comboNow = 0;
 
 	MetchaGemina() {
-		config(PARAMS_LEN, INPUTS_LEN, OUTPUTS_LEN, LIGHTS_LEN);
+		for(auto& a:trace)a.store(0);
+  config(PARAMS_LEN, INPUTS_LEN, OUTPUTS_LEN, LIGHTS_LEN);
 		tables();   // genera las wavetables aquí, no en el hilo de audio
 		configParam(COARSE_PARAM, -4.f, 4.f, 0.f, "Pitch (coarse)", " oct");
 		configParam(FINE_PARAM, -1.f, 1.f, 0.f, "Fine", " semitones");
@@ -115,9 +143,10 @@ struct MetchaGemina : Module {
 		configBypass(PITCH1_INPUT, OUT1_OUTPUT);
 	}
 
-	void onSampleRateChange(const SampleRateChangeEvent& e) override { eng.setSampleRate(e.sampleRate); }
+	void onSampleRateChange(const SampleRateChangeEvent& e) override { for(auto& v:voices)v.setSampleRate(e.sampleRate); }
 
 	void onReset() override {
+		quality.store(gemina::ECO);
 		set = Settings(); presets = factory;
 		focus = normalFocus = F_COMBO; left = F_BANK1; right = F_COMBO; presetMode = morph = false; slot = 0; stepMode = ST_OFF; lcdOsc = 0;
 	}
@@ -129,6 +158,7 @@ struct MetchaGemina : Module {
 	}
 	void apply(const Preset& p) {
 		for (int i = 0; i < NKNOB; i++) params[COARSE_PARAM + i].setValue(p.knob[i]);
+		for(auto& v:voices)v.smoothChange();
 		set = p.s;
 	}
 	void message(const char* m) { std::snprintf(msg, 9, "%s", m); msgTime = 1.2f; }
@@ -182,25 +212,25 @@ struct MetchaGemina : Module {
 		auto clampi = [](int v, int lo, int hi) { return std::min(std::max(v, lo), hi); };
 		auto wrapi = [](int v, int n) { return ((v % n) + n) % n; };
 		switch (focus) {
-		case F_BANK1: set.bank[0] = wrapi(set.bank[0] + d, NB); break;
-		case F_BANK2: set.bank[1] = wrapi(set.bank[1] + d, NB); break;
+		case F_BANK1: set.bank[0] = wrapi(set.bank[0] + d, NB + (wave ? 1 : 0)); break;
+		case F_BANK2: set.bank[1] = wrapi(set.bank[1] + d, NB + (wave ? 1 : 0)); break;
 		case F_MULTI1: set.multi[0] = clampi(set.multi[0] + d, 0, 3); break;
 		case F_MULTI2: set.multi[1] = clampi(set.multi[1] + d, 0, 3); break;
-		case F_CHORDTYPE: set.chordType = wrapi(set.chordType + d, 64); break;
+		case F_CHORDTYPE: set.chordType = wrapi(set.chordType + d, 96); break;
 		case F_SYNC: set.sync = wrapi(set.sync + d, 8); break;
 		case F_PULSE: set.pulse = wrapi(set.pulse + d, 8); break;
 		case F_MODA: set.modA = wrapi(set.modA + d, 4); break;
-		case F_COMBO: set.combo = wrapi(set.combo + d, 8); break;
+		case F_COMBO: set.combo = wrapi(set.combo + d, 16); break;
 		case F_TILT: set.tilt = clampi(set.tilt + d, 0, 99); break;
 		case F_DRIVE: set.drive = clampi(set.drive + d, 0, 99); break;
 		case F_ECHO: set.echo = clampi(set.echo + d, 0, 99); break;
 		case F_DETUNE: set.detune = clampi(set.detune + d, 0, 99); break;
 		case F_DECAY: set.decay = clampi(set.decay + d, 0, 99); break;
-		case P_SLOT: slot = wrapi(slot + d, 64); break;
+		case P_SLOT: slot = wrapi(slot + d, 128); break;
 		case P_SAVE: saveYes = d > 0; break;
 		case P_STEPMODE: stepMode = clampi(stepMode + d, 0, 5); break;
-		case P_STEPBEGIN: stepBegin = clampi(stepBegin + d, 0, 63); break;
-		case P_STEPEND: stepEnd = clampi(stepEnd + d, 0, 63); break;
+		case P_STEPBEGIN: stepBegin = clampi(stepBegin + d, 0, 127); break;
+		case P_STEPEND: stepEnd = clampi(stepEnd + d, 0, 127); break;
 		case P_STEPDIV: stepDiv = clampi(stepDiv + d, 1, 8); break;
 		}
 	}
@@ -229,7 +259,8 @@ struct MetchaGemina : Module {
 
 	// --------------------------------------------------------------- audio
 	void process(const ProcessArgs& args) override {
-		if (menuCommands.load(std::memory_order_relaxed)) {
+		std::unique_lock<std::mutex> lock(guard,std::try_to_lock); if(!lock)return;
+  if (menuCommands.load(std::memory_order_relaxed)) {
 			unsigned commands = menuCommands.exchange(0);
 			bool* flags[] = {&set.comboB, &set.tiltB, &set.driveB, &set.echoB, &set.detuneB, &set.decayB};
 			for (int i = 0; i < 6; ++i)
@@ -244,14 +275,17 @@ struct MetchaGemina : Module {
 		if (ed) turn(ed);
 		if (msgTime > 0) msgTime -= args.sampleTime;
 
-		auto cv = [&](int in, int att) { return inputs[in].getVoltage() * params[att].getValue(); };
+		int channels=1;for(auto& input:inputs)channels=std::max(channels,input.getChannels());
+  for(auto& output:outputs)output.setChannels(channels);
+  for(int channel=0;channel<channels;channel++){
+  auto cv = [&](int in, int att) { return inputs[in].getPolyVoltage(channel) * params[att].getValue(); };
 		float modB = clamp(params[MODB_PARAM].getValue() + cv(MODB_INPUT, MODB_ATT_PARAM) / 5.f, -1.f, 1.f);
-		modBNow = modB;
-		comboNow = clamp(set.combo + (int) std::lround(modB * 7), 0, 7);
+		if(!channel) modBNow = modB;
+		if(!channel) comboNow = clamp(set.combo + (int) std::lround(modB * 15), 0, 15);
 
-		bool sh = syncTrig.process(inputs[SYNC_INPUT].getVoltage(), 0.1f, 0.3f);
-		syncHigh = syncTrig.isHigh();
-		if (sh && presetMode && stepMode != ST_OFF) stepPreset(modB);
+		bool sh = gates[channel].process(inputs[SYNC_INPUT].getPolyVoltage(channel), 0.1f, 0.3f);
+		bool syncHigh = gates[channel].isHigh();
+		if (!channel && sh && presetMode && stepMode != ST_OFF) stepPreset(modB);
 
 		// valores de los knobs (con morph hacia el preset elegido si está activo)
 		float k[NKNOB];
@@ -259,7 +293,7 @@ struct MetchaGemina : Module {
 		Settings s = set;
 		bool morphing = presetMode && morph;
 		if (morphing) {
-			float t = (modB + 1) / 2; morphT = t;
+			float t = (modB + 1) / 2; if(!channel)morphT=t;
 			const Preset& p = presets[slot];
 			for (int i = 0; i < NKNOB - 1; i++) k[i] += (p.knob[i] - k[i]) * t;
 			auto li = [&](int a, int b) { return (int) std::lround(a + (b - a) * t); };
@@ -281,22 +315,25 @@ struct MetchaGemina : Module {
 		c.shape2 = clamp(k[5] + cv(SHAPE2_INPUT, SHAPE2_ATT_PARAM) / 10.f, 0.f, 1.f);
 		c.fold = clamp(k[6] + cv(FOLDCV_INPUT, FOLDCV_ATT_PARAM) / 10.f, 0.f, 1.f);
 		c.modB = morphing ? 0.f : modB;
-		float fm1V = inputs[FM1_INPUT].getVoltage(), modAV = inputs[MODA_INPUT].getVoltage();
+		float fm1V = inputs[FM1_INPUT].getPolyVoltage(channel), modAV = inputs[MODA_INPUT].getPolyVoltage(channel);
 		c.fm1 = clamp(fm1V * params[FM1_ATT_PARAM].getValue() / 5.f, -1.f, 1.f);
 		c.modA = clamp(modAV * params[MODA_ATT_PARAM].getValue() / 5.f, -1.f, 1.f);
-		c.pitch1 = inputs[PITCH1_INPUT].getVoltage();
-		c.pitch2 = inputs[PITCH2_INPUT].isConnected() ? inputs[PITCH2_INPUT].getVoltage() : c.pitch1;
+		c.pitch1 = inputs[PITCH1_INPUT].getPolyVoltage(channel);
+		c.pitch2 = inputs[PITCH2_INPUT].isConnected() ? inputs[PITCH2_INPUT].getPolyVoltage(channel) : c.pitch1;
 		c.foldInConn = inputs[FOLD_INPUT].isConnected();
-		c.foldIn = inputs[FOLD_INPUT].getVoltage();
+		c.foldIn = inputs[FOLD_INPUT].getPolyVoltage(channel);
 		c.syncHigh = syncHigh;
 
+		auto& eng=voices[channel];eng.setQuality(quality.load(std::memory_order_relaxed));
 		Out o = eng.process(c, s);
-		outputs[OUT1_OUTPUT].setVoltage(o.out1);
-		outputs[OUT2_OUTPUT].setVoltage(o.out2);
-		outputs[PULSE_OUTPUT].setVoltage(o.pulse);
-		outputs[FOLD_OUTPUT].setVoltage(o.fold);
+		outputs[OUT1_OUTPUT].setVoltage(o.out1,channel);
+		outputs[OUT2_OUTPUT].setVoltage(o.out2,channel);
+		outputs[PULSE_OUTPUT].setVoltage(o.pulse,channel);
+		outputs[FOLD_OUTPUT].setVoltage(o.fold,channel);
 
-		if ((displayCounter++ & 255u) == 0) publishDisplay();
+		if(channel)continue;
+  if(viewMode.load()){unsigned w=writePos.load();trace[w%512].store(o.out1);writePos.store(w+1);}
+  if ((displayCounter++ & 255u) == 0) publishDisplay();
 
 		// luces
 		if (std::fabs(fm1V) > 5.f || std::fabs(modAV) > 5.f) peakHold = 0.1f;
@@ -312,6 +349,7 @@ struct MetchaGemina : Module {
 		lights[LFO2_LIGHT].setBrightness(lfo2);
 		lights[PEAK_LIGHT].setBrightnessSmooth(lfo1 ? (o.out1 > 0) : (peakHold > 0), dt);
 		lights[PULSE_LIGHT].setBrightnessSmooth(lfo2 ? (o.out2 > 0) : o.pulse / 5.f, dt);
+  }
 	}
 
 	// --------------------------------------------------------------- pantalla
@@ -333,18 +371,18 @@ struct MetchaGemina : Module {
 			if (presetMode) {
 				static const char* sm[6] = {" Off", " Fwd", " Rev", "FwRv", "Rand", "ModB"};
 				switch (focus) {
-				case P_SAVE: p(l1, "Save  %02d", clamp(slot, 0, 63) + 1); p(l2, "%s", saveYes ? "Save?YES" : "Save? NO"); break;
-				case P_STEPMODE: p(l1, "Step%s", sm[stepMode]); p(l2, "%02d-%02d /%d", clamp(stepBegin, 0, 63) + 1, clamp(stepEnd, 0, 63) + 1, clamp(stepDiv, 1, 8)); break;
-				case P_STEPBEGIN: p(l1, "Begin %02d", clamp(stepBegin, 0, 63) + 1); p(l2, "Step%s", sm[stepMode]); break;
-				case P_STEPEND: p(l1, "End   %02d", clamp(stepEnd, 0, 63) + 1); p(l2, "Step%s", sm[stepMode]); break;
+				case P_SAVE: p(l1, "Save %03d", clamp(slot, 0, 127) + 1); p(l2, "%s", saveYes ? "Save?YES" : "Save? NO"); break;
+				case P_STEPMODE: p(l1, "Step%s", sm[stepMode]); p(l2, "%03d-%03d%d", clamp(stepBegin, 0, 127) + 1, clamp(stepEnd, 0, 127) + 1, clamp(stepDiv, 1, 8)); break;
+				case P_STEPBEGIN: p(l1, "Beg  %03d", clamp(stepBegin, 0, 127) + 1); p(l2, "Step%s", sm[stepMode]); break;
+				case P_STEPEND: p(l1, "End  %03d", clamp(stepEnd, 0, 127) + 1); p(l2, "Step%s", sm[stepMode]); break;
 				case P_STEPDIV: p(l1, "Div    %d", clamp(stepDiv, 1, 8)); p(l2, "Step%s", sm[stepMode]); break;
 				default:
-					if (morph) { p(l1, "Morph %2d", clamp(slot, 0, 63) + 1); p(l2, "%s", morphT < 0.02f ? "Pnl     " : morphT > 0.98f ? "     Prs" : "Pnl->Prs"); }
-					else { p(l1, "%s", presetName); p(l2, "Load  %02d", clamp(slot, 0, 63) + 1); }
+					if (morph) { p(l1, "Mrph %03d", clamp(slot, 0, 127) + 1); p(l2, "%s", morphT < 0.02f ? "Pnl     " : morphT > 0.98f ? "     Prs" : "Pnl->Prs"); }
+					else { p(l1, "%s", presetName); p(l2, "Load %03d", clamp(slot, 0, 127) + 1); }
 				}
 			} else {
 				switch (left) {
-				case F_BANK1: case F_BANK2: { int o = left == F_BANK2; p(l1, "%d:%6s", o + 1, T.names[set.bank[o]]); break; }
+				case F_BANK1: case F_BANK2: { int o = left == F_BANK2; p(l1, "%d:%6s", o + 1, set.bank[o]==NB?"Custom":T.names[set.bank[o]]); break; }
 				case F_MULTI1: p(l1, "Cyc1:  %d", 1 << set.multi[0]); break;
 				case F_MULTI2: p(l1, "Cyc2:  %d", 1 << set.multi[1]); break;
 				case F_CHORDTYPE: p(l1, "CH:%5s", CHORD_BASE[set.chordType].name); break;
@@ -417,15 +455,19 @@ struct MetchaGemina : Module {
 	void settingsFromJson(json_t* j, Settings& s) {
 		auto I = [&](const char* k, int& v, int lo, int hi) { json_t* x = json_object_get(j, k); if (x) v = clamp((int) json_integer_value(x), lo, hi); };
 		auto B = [&](const char* k, bool& v) { json_t* x = json_object_get(j, k); if (x) v = json_integer_value(x) != 0; };
-		I("bank1", s.bank[0], 0, NB - 1); I("bank2", s.bank[1], 0, NB - 1); I("multi1", s.multi[0], 0, 3); I("multi2", s.multi[1], 0, 3);
-		I("sync", s.sync, 0, 7); I("pulse", s.pulse, 0, 7); I("modA", s.modA, 0, 3); I("combo", s.combo, 0, 7);
-		I("tilt", s.tilt, 0, 99); I("drive", s.drive, 0, 99); I("echo", s.echo, 0, 99); I("chordType", s.chordType, 0, 63);
+		I("bank1", s.bank[0], 0, NB); I("bank2", s.bank[1], 0, NB); I("multi1", s.multi[0], 0, 3); I("multi2", s.multi[1], 0, 3);
+		I("sync", s.sync, 0, 7); I("pulse", s.pulse, 0, 7); I("modA", s.modA, 0, 3); I("combo", s.combo, 0, 15);
+		I("tilt", s.tilt, 0, 99); I("drive", s.drive, 0, 99); I("echo", s.echo, 0, 99); I("chordType", s.chordType, 0, 95);
 		I("detune", s.detune, 0, 99); I("decay", s.decay, 0, 99); I("lfo", s.lfo, 0, 3);
 		B("comboB", s.comboB); B("tiltB", s.tiltB); B("driveB", s.driveB); B("echoB", s.echoB); B("detuneB", s.detuneB); B("decayB", s.decayB);
 		B("quant", s.quant); B("intSync", s.intSync); B("chord", s.chord); B("perc", s.perc);
 	}
 	json_t* dataToJson() override {
 		json_t* root = json_object();
+		json_object_set_new(root,"view",json_integer(viewMode.load()));json_object_set_new(root,"intro",json_integer(intro.load()));
+  json_object_set_new(root,"light",json_integer(lightPanel.load()));json_object_set_new(root,"brightness",json_integer(brightness.load()));
+  if(samples.size()==4096){json_t* a=json_array();for(float x:samples)json_array_append_new(a,json_real(x));json_object_set_new(root,"wave",a);}
+  json_object_set_new(root, "quality", json_integer(quality.load()));
 		json_object_set_new(root, "settings", settingsToJson(set));
 		json_object_set_new(root, "slot", json_integer(slot));
 		json_object_set_new(root, "stepMode", json_integer(stepMode));
@@ -435,7 +477,7 @@ struct MetchaGemina : Module {
 		json_t* arr = json_array();
 		for (auto& p : presets) {
 			json_t* pj = json_object();
-			json_object_set_new(pj, "name", json_string(p.name));
+			json_object_set_new(pj,"favorite",json_boolean(p.favorite));json_object_set_new(pj, "name", json_string(p.name));
 			json_t* kn = json_array();
 			for (float v : p.knob) json_array_append_new(kn, json_real(v));
 			json_object_set_new(pj, "knobs", kn);
@@ -446,17 +488,26 @@ struct MetchaGemina : Module {
 		return root;
 	}
 	void dataFromJson(json_t* root) override {
+		auto option=[&](const char* key,int fallback,int lo,int hi){auto j=json_object_get(root,key);return j?clamp(int(json_integer_value(j)),lo,hi):fallback;};
+  viewMode=option("view",0,0,2);intro=option("intro",1,0,1);brightness=option("brightness",100,10,100);lightPanel=option("light",0,0,1);
+  auto wav=json_object_get(root,"wave");if(json_array_size(wav)==4096){std::vector<float> x(4096);for(int i=0;i<4096;i++)x[i]=clamp(float(json_number_value(json_array_get(wav,i))),-32.f,32.f);installWave(x);}
+  else {wave.reset();samples.clear();for(auto& v:voices)v.userTable=nullptr;}
+  auto q = json_integer_value(json_object_get(root, "quality"));
+		quality.store(q >= 0 && q <= 2 ? (int) q : 0);
 		if (json_t* j = json_object_get(root, "settings")) settingsFromJson(j, set);
 		auto I = [&](const char* k, int& v, int lo, int hi) { json_t* x = json_object_get(root, k); if (x) v = clamp((int) json_integer_value(x), lo, hi); };
-		I("slot", slot, 0, 63); I("stepMode", stepMode, 0, 5);
-		I("stepBegin", stepBegin, 0, 63); I("stepEnd", stepEnd, 0, 63); I("stepDiv", stepDiv, 1, 8);
-		if (json_t* arr = json_object_get(root, "presets")) {
+		I("slot", slot, 0, 127); I("stepMode", stepMode, 0, 5);
+		I("stepBegin", stepBegin, 0, 127); I("stepEnd", stepEnd, 0, 127); I("stepDiv", stepDiv, 1, 8);
+		loadBank(root);
+ }
+ void loadBank(json_t* root){
+  if (json_t* arr = json_object_get(root, "presets")) {
 			for (size_t i = 0; i < json_array_size(arr) && i < presets.size(); i++) {
 				json_t* pj = json_array_get(arr, i);
 				Preset& p = presets[i];
-				if (json_t* n = json_object_get(pj, "name")) std::snprintf(p.name, 9, "%s", json_string_value(n));
+				p.favorite=json_is_true(json_object_get(pj,"favorite"));auto n=json_object_get(pj,"name");if(json_is_string(n)) std::snprintf(p.name, 9, "%s", json_string_value(n));
 				if (json_t* kn = json_object_get(pj, "knobs"))
-					for (size_t k = 0; k < json_array_size(kn) && k < NKNOB; k++) p.knob[k] = json_number_value(json_array_get(kn, k));
+					for (size_t k = 0; k < json_array_size(kn) && k < NKNOB; k++) p.knob[k] = clamp(float(json_number_value(json_array_get(kn, k))),k==0?-4.f:(k==1||k==7?-1.f:0.f),k==0?4.f:1.f);
 				if (json_t* s = json_object_get(pj, "settings")) settingsFromJson(s, p.s);
 			}
 		}
@@ -539,9 +590,22 @@ struct FLcd : widget::TransparentWidget {
 		float dot = pitch * 0.84f;
 		float x0 = (box.size.x - 47 * pitch) / 2, y0 = (box.size.y - 15.5f * pitch) / 2;
 		double t = system::getTime() - born;
-		// El navegador de Rack no tiene módulo: mostrar GEMINA fijo, sin animación.
-		if (!module || t < INTRO) { drawIntro(vg, (float) t, pitch, dot, x0, y0, !module); return; }
-		char l1[9] = "1:Basic1", l2[9] = "jn: solo";
+		if(!module){drawIntro(vg,1.8f,pitch,dot,x0,y0);return;}
+  nvgGlobalAlpha(vg,module->brightness.load()/100.f);
+  if (module->intro.load() && t < INTRO) { drawIntro(vg, (float) t, pitch, dot, x0, y0); return; }
+		int mode=module->viewMode.load();
+  if(mode){
+   unsigned w=module->writePos.load();std::vector<std::complex<double>> z(512);
+   for(int i=0;i<512;i++)z[i]=module->trace[(w+i)%512].load()*(mode==2?(.5-.5*std::cos(2*M_PI*i/511)):1.);
+   if(mode==2)gemina::fft(z,false);
+   nvgBeginPath(vg);int count=mode==1?512:128;
+   for(int i=0;i<count;i++){float x=2+(box.size.x-4)*i/(count-1);
+    float h=mode==1?.5f-float(z[i].real())/22.f:float(-std::log10(1e-6+std::abs(z[i+1])/640.)/4.);
+    float y=2+(box.size.y-4)*clamp(h,0.f,1.f);
+    if(mode==2){nvgMoveTo(vg,x,box.size.y-2);nvgLineTo(vg,x,y);}else if(!i)nvgMoveTo(vg,x,y);else nvgLineTo(vg,x,y);}
+   nvgStrokeWidth(vg,1.1f);nvgStrokeColor(vg,nvgRGB(255,138,61));nvgStroke(vg);return;
+  }
+  char l1[9] = "1:Basic1", l2[9] = "jn: solo";
 		if (module) { module->readDisplay(snapshot); snapshot.lcd(l1, l2); }
 		const char* lines[2] = {l1, l2};
 		int cur = module ? snapshot.lcdCursor() : -1;
@@ -573,9 +637,9 @@ struct FLcd : widget::TransparentWidget {
 	// pasa un barrido de luz blanca y se apaga. Una sola línea, centrada en vertical.
 	static constexpr double INTRO = 2.6;
 	double born = system::getTime();
-	void drawIntro(NVGcontext* vg, float t, float pitch, float dot, float x0, float y0, bool preview) {
+	void drawIntro(NVGcontext* vg, float t, float pitch, float dot, float x0, float y0) {
 		static const char* L1 = " GEMINA ";
-		float fade = !preview && t > 2.2f ? std::max(0.f, 1.f - (t - 2.2f) / 0.4f) : 1.f;
+		float fade = t > 2.2f ? std::max(0.f, 1.f - (t - 2.2f) / 0.4f) : 1.f;
 		float sweep = (t - 1.0f) / 0.55f * 60.f - 6.f;            // columna del barrido (en puntos)
 		// 3 capas: apagados, encendidos (naranja) y destello (blanco)
 		for (int pass = 0; pass < 3; pass++) {
@@ -585,13 +649,13 @@ struct FLcd : widget::TransparentWidget {
 				const uint8_t* g = LCD_FONT[ch - 32];
 				// cada letra cae desde arriba con 0,11 s de retraso
 				float lt = t - 0.08f - 0.11f * (ci - 1);
-				bool vis = preview || lt > 0;
-				float drop = !preview && lt < 0.22f ? (1.f - lt / 0.22f) * -8.f : 0.f;
+				bool vis = lt > 0;
+				float drop = lt < 0.22f ? (1.f - lt / 0.22f) * -8.f : 0.f;
 				for (int y = 0; y < 7; y++) for (int x = 0; x < 5; x++) {
 					int col = ci * 6 + x;
 					int yy = y + (int) std::round(drop);
 					bool on = vis && (g[y] >> (4 - x) & 1) && yy >= -4;
-					bool flash = !preview && std::fabs(col - sweep) < 1.6f;
+					bool flash = std::fabs(col - sweep) < 1.6f;
 					int lay = (on && flash) ? 2 : on ? 1 : 0;
 					if (lay != pass) continue;
 					int py = on ? yy : y;
@@ -606,6 +670,7 @@ struct FLcd : widget::TransparentWidget {
 };
 
 struct MetchaGeminaWidget : ModuleWidget {
+#include "Menu230.inc"
 	MetchaGeminaWidget(MetchaGemina* module) {
 		setModule(module);
 		setPanel(createPanel(asset::plugin(pluginInstance, "res/MetchaGemina.svg")));
@@ -656,6 +721,14 @@ struct MetchaGeminaWidget : ModuleWidget {
 		MetchaGemina* m = dynamic_cast<MetchaGemina*>(module);
 		menu->addChild(new MenuSeparator);
 		if (!m) return;
+        extras(menu,m);
+		menu->addChild(createMenuLabel("Audio quality"));
+		const char* modes[] = {"Eco (2x, linear)", "Normal (4x, cubic)", "Ultra (8x, cubic)"};
+		for (int i = 0; i < 3; ++i)
+			menu->addChild(createCheckMenuItem(modes[i], "", [m, i]() {
+				return m->quality.load() == i;
+			}, [m, i]() { m->quality.store(i); }));
+		menu->addChild(new MenuSeparator);
 		const char* labels[] = {"Macro -> join", "Macro -> tilt", "Macro -> drive",
 		                        "Macro -> echo", "Macro -> detune", "Macro -> decay"};
 		for (int i = 0; i < 6; ++i) {

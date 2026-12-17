@@ -38,9 +38,10 @@ the value, and click it to enter or leave **preset mode** (orange light above it
 | AUX | 1 | What the AUX input does |
 | CYCLE | 1st / 2nd / 3rd | CYCLE of osc 1 / CYCLE of osc 2 / chord type |
 
-**Banks** (18 families × 4 variants, all made by this plugin): Basic, Harm, Formt, PWM,
+**Banks** (32 families × 4 variants, all made by this plugin): Basic, Harm, Formt, PWM,
 FM, Sync, Fold, Grain, Bits, Chip, Organ, Metal, Reso, Noise, Phase, Vox, Strng (bowed
-string), LFO (shapes for modulation).
+string), LFO (shapes for modulation),
+Vintage, Glass, Choir, Brass, Reed, Acid, Drone, Spectral, Digital, Pluck, Organics, Sub, Hybrid and Chaos.
 
 **CYCLE** (1, 2, 4, 8): the oscillator plays 1, 2, 4 or 8 waves in a row in one cycle, so
 the pitch drops by that factor and the timbre becomes a sequence of waves.
@@ -61,7 +62,7 @@ MAIN the carrier).
 
 | Button | Setting | Range |
 |---|---|---|
-| JOIN | How the oscillators are joined | solo, mult, low, flip, weav, and, xor, bits |
+| JOIN | How the oscillators are joined | solo, mult, low, flip, weav, and, xor, bits, add, sub, max, or, nand, mrph, fold, phas |
 | TILT (DRIVE in chord mode) | Phase feedback of osc 1 / chord saturation | 0–99 |
 | ECHO | Echo amount (99 = infinite repeat) | 0–99 |
 | DETUNE / DECAY | Detune of the chord voices / percussion decay | 0–99 |
@@ -92,7 +93,7 @@ QUANT only quantizes RATIO. V/OCT 2 still controls the second oscillator.
 ## 6. Preset mode
 
 Click the encoder: the orange light turns on and the display shows the preset slot. Turn
-the encoder to choose one of 64 slots.
+the encoder to choose one of 128 slots.
 
 - **SAVE**: press, turn the encoder right to `Save?` yes, press again to store.
 - **LOAD**: loads the slot.
@@ -101,9 +102,9 @@ the encoder to choose one of 64 slots.
   MACRO), first slot, last slot and clock divider. Each SYNC trigger then steps the presets.
 
 Click the encoder again to go back. Presets are stored in the patch. Right-click →
-*Reset presets to factory* restores the 19 factory presets (Init, GlassFM, RingBell,
+*Reset presets to factory* restores the 64 factory presets, including Init, GlassFM, RingBell,
 PongBass, XorGrit, Chord7, MinPad, PercKick, SyncLead, Glitch, EchoComb, FoldSaw, TiltFb,
-VoxTalk, ChipArp, LFOwob, Cello, StrChord, LFOramp).
+VoxTalk, ChipArp, LFOwob, Cello, StrChord, LFOramp.
 
 ## 7. Inputs and outputs
 
@@ -125,3 +126,17 @@ VoxTalk, ChipArp, LFOwob, Cello, StrChord, LFOramp).
 ## 9. Panel
 
 Gemina has one dark panel (#1D1F23) with orange blocks. When the module is added, the display plays a short GEMINA intro (about 2.6 s).
+
+## 10. Audio quality
+
+Right-click the module and choose **Audio quality**. Eco (2×, linear) is the default, including for older patches. Normal (4×) and Ultra (8×) use cubic interpolation and more CPU. Oversampling applies to the oscillators, JOIN and FOLD. The setting is saved per module in the patch. Higher settings can change the timbre and filter latency. Bank changes crossfade over 5 ms. Preset loads and quality switches use a 2 ms ramp on audio outputs, leaving PULSE unchanged.
+
+## Gemina 2.3.0
+
+Right-click to choose either oscillator's bank (128 banks of eight waves), activate any of 96 chords or select one of 16 JOIN modes. ADD and SUB halve the sum and difference, MAX takes the higher signal, OR and NAND combine bits, MORPH blends with MACRO, FOLD folds the sum and PHASE modulates oscillator 1's phase. Check older patches that modulate JOIN because its range has expanded.
+
+All four outputs support up to 16 channels. The first SYNC channel drives the shared sequencer. Display controls the light panel, brightness, intro and scope or spectrum for the first MAIN channel. Return to Text to see settings.
+
+Presets loads sounds directly. A fresh instance has factory sounds in the first 64 of 128 slots. Manage presets supports names of up to eight ASCII characters, favorites and JSON bank exchange. Export a backup before importing or resetting slots. Smart randomize preserves tuning and sync.
+
+Wavetables loads a WAV into OSC 1. Choose a single cycle or 256, 512, 1024, 2048 or 4096 samples per frame. Use mono or stereo PCM16/24/32 or float32. Each import replaces the shared Custom table for both oscillators. Patches retain this table, JSON banks omit it. Export OSC 1 separately as eight 512-sample frames in PCM16.

@@ -38,9 +38,10 @@ el valor y púlsalo para entrar o salir del **modo preset** (luz naranja encima)
 | AUX | 1 | Qué hace la entrada AUX |
 | CYCLE | 1ª / 2ª / 3ª | CYCLE del osc 1 / CYCLE del osc 2 / tipo de acorde |
 
-**Bancos** (18 familias × 4 variantes, todas hechas por este plugin): Basic, Harm,
+**Bancos** (32 familias × 4 variantes, todas hechas por este plugin): Basic, Harm,
 Formt, PWM, FM, Sync, Fold, Grain, Bits, Chip, Organ, Metal, Reso, Noise, Phase, Vox,
-Strng (cuerda frotada), LFO (formas para modulación).
+Strng (cuerda frotada), LFO (formas para modulación),
+Vintage, Glass, Choir, Brass, Reed, Acid, Drone, Spectral, Digital, Pluck, Organics, Sub, Hybrid y Chaos.
 
 **CYCLE** (1, 2, 4, 8): el oscilador encadena 1, 2, 4 u 8 ondas en un ciclo, así que el
 tono baja ese número de veces y el timbre se vuelve una secuencia de ondas.
@@ -61,7 +62,7 @@ es la portadora).
 
 | Botón | Ajuste | Rango |
 |---|---|---|
-| JOIN | Cómo se unen los osciladores | solo, mult, low, flip, weav, and, xor, bits |
+| JOIN | Cómo se unen los osciladores | solo, mult, low, flip, weav, and, xor, bits, add, sub, max, or, nand, mrph, fold, phas |
 | TILT (CHORD DRIVE con acordes) | Realimentación de fase del osc 1 / saturación del acorde | 0–99 |
 | ECHO | Cantidad de eco (99 = repetición infinita) | 0–99 |
 | DETUNE / DECAY | Desafinación de las voces / caída de la percusión | 0–99 |
@@ -93,7 +94,7 @@ QUANT solo cuantiza RATIO. V/OCT 2 sigue controlando el segundo oscilador.
 ## 6. Modo preset
 
 Pulsa el encoder: se enciende la luz naranja y la pantalla muestra la posición del preset.
-Gira el encoder para elegir una de las 64.
+Gira el encoder para elegir una de las 128 memorias.
 
 - **SAVE**: pulsa, gira el encoder a la derecha hasta `Save?` sí y pulsa otra vez para guardar.
 - **LOAD**: carga la posición.
@@ -102,9 +103,9 @@ Gira el encoder para elegir una de las 64.
   aleatorio, MACRO), primera posición, última y divisor. Cada disparo en SYNC avanza preset.
 
 Pulsa el encoder otra vez para volver. Los presets se guardan en el patch. Clic derecho →
-*Reset presets to factory* recupera los 19 presets de fábrica (Init, GlassFM, RingBell,
+*Reset presets to factory* recupera los 64 presets de fábrica, entre ellos Init, GlassFM, RingBell,
 PongBass, XorGrit, Chord7, MinPad, PercKick, SyncLead, Glitch, EchoComb, FoldSaw, TiltFb,
-VoxTalk, ChipArp, LFOwob, Cello, StrChord, LFOramp).
+VoxTalk, ChipArp, LFOwob, Cello, StrChord, LFOramp.
 
 ## 7. Entradas y salidas
 
@@ -125,3 +126,17 @@ VoxTalk, ChipArp, LFOwob, Cello, StrChord, LFOramp).
 ## 9. Panel
 
 Gemina tiene un solo panel oscuro (#1D1F23) con bloques naranjas. Al añadir el módulo, la pantalla muestra una breve intro con GEMINA (unos 2,6 s).
+
+## 10. Calidad de audio
+
+Haz clic derecho en el módulo y elige una opción de **Audio quality**. Eco (2×, lineal) es el modo predeterminado, también al abrir patches anteriores. Normal (4×) y Ultra (8×) usan interpolación cúbica y consumen más CPU. El sobremuestreo se aplica a los osciladores, JOIN y FOLD. La calidad se guarda por módulo en el patch. Al subirla pueden cambiar el timbre y la latencia de los filtros. Los bancos se mezclan durante 5 ms al cambiar. Al cargar un preset o cambiar de calidad se aplica una rampa de 2 ms a las salidas de audio, sin alterar PULSE.
+
+## Gemina 2.3.0
+
+Abre el menú con el botón derecho. OSC 1 bank y OSC 2 bank dan acceso a 128 bancos de ocho ondas. Chords activa uno de 96 acordes. JOIN ofrece 16 modos. ADD y SUB promedian la suma y la diferencia, MAX elige el mayor, OR y NAND combinan bits, MORPH mezcla con MACRO, FOLD pliega la suma y PHASE modula la fase del primer oscilador. Revisa los patches que modulan JOIN, cuyo rango se ha ampliado.
+
+Las cuatro salidas admiten hasta 16 canales. El primer canal de SYNC controla la secuencia común. Display permite elegir panel claro, brillo, animación y vista de la primera voz de MAIN. Vuelve a Text para ver los ajustes.
+
+Presets carga sonidos directamente. Las primeras 64 memorias contienen sonidos de fábrica en una instancia nueva. Manage presets permite cambiar el nombre (ocho caracteres ASCII), marcar favoritos e intercambiar bancos JSON. Exporta una copia antes de importar o restablecer las memorias. Smart randomize conserva la afinación y la sincronización.
+
+Wavetables carga un WAV en OSC 1. Selecciona ciclo único o 256, 512, 1024, 2048 o 4096 muestras por forma. Se admiten PCM de 16, 24 o 32 bits y float de 32 bits, mono o estéreo. La tabla Custom compartida por los dos osciladores se guarda en el patch. Cada importación la sustituye. El banco JSON no incluye el WAV. Exporta OSC 1 por separado (ocho formas de 512 muestras, PCM16).

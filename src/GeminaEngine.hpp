@@ -1,6 +1,6 @@
 // Metcha Gemina: motor de sonido (sin dependencias de Rack, se puede probar aparte).
 // Dos osciladores wavetable, combinador, eco/resonador, vocoder, acordes,
-// percusión, sincronía y plegador. Los osciladores corren a 2x y se diezman.
+// percusión, sincronía y plegador. Los osciladores corren a 2x, 4x u 8x y se diezman.
 #pragma once
 #include "GeminaTables.hpp"
 #include <algorithm>
@@ -10,24 +10,24 @@
 namespace gemina {
 
 static const float C4 = 261.6256f;
-static const int OS = 2;
+enum Quality { ECO, NORMAL, ULTRA };
 
 // ------------------------------------------------------------------ menús
 enum Lfo { LFO_OSC2, LFO_OSC1, LFO_BOTH, LFO_OFF };
 enum SyncMode { SY_HARD, SY_SOFT, SY_REV, SY_HOLD, SY_BUMP, SY_2EQ1, SY_1EQ2, SY_OFF };
 enum PulseSrc { PU_O1, PU_EOC, PU_O2, PU_NO2, PU_OR, PU_AND, PU_XOR, PU_GLCH };
 enum ModADest { MA_PHASE, MA_COMBO, MA_SHAPE, MA_VOCODER };
-enum Combo { CB_OSC1, CB_RING, CB_MIN, CB_PONG, CB_INLV, CB_AND, CB_XOR, CB_GLCH };
+enum Combo { CB_OSC1, CB_RING, CB_MIN, CB_PONG, CB_INLV, CB_AND, CB_XOR, CB_GLCH, CB_ADD, CB_SUB, CB_MAX, CB_OR, CB_NAND, CB_MORPH, CB_FOLD, CB_PHASE };
 
 static const char* SYNC_NAMES[8] = {"Sy:Reset", "Sy:Half", "Sy:Rvrse", "Sy:Wait", "Sy:Kick", "Sy:1>2", "Sy:2>1", "Sy:Off"};
 static const char* PULSE_NAMES[8] = {"p1+", "cyc", "p2+", "p2-", "or", "and", "xor", "bits"};
 static const char* MODA_NAMES[4] = {"Aux:Phs", "Aux:Join", "Aux:Shap", "Aux:Voc"};
-static const char* COMBO_NAMES[8] = {"solo", "mult", "low", "flip", "weav", "and", "xor", "bits"};
+static const char* COMBO_NAMES[16] = {"solo", "mult", "low", "flip", "weav", "and", "xor", "bits","add","sub","max","or","nand","mrph","fold","phas"};
 static const float QRATIO[16] = {1 / 8.f, 3 / 16.f, 1 / 4.f, 5 / 16.f, 3 / 8.f, 1 / 2.f, 5 / 8.f, 3 / 4.f, 1, 5 / 4.f, 3 / 2.f, 2, 3, 4, 6, 8};
 
-// 64 tipos de acorde: 8 voces en semitonos sobre la raíz (diseño propio)
+// 96 tipos de acorde: 8 voces en semitonos sobre la raíz (diseño propio)
 struct ChordDef { const char* name; int n; int t[6]; };
-static const ChordDef CHORD_BASE[64] = {
+static const ChordDef CHORD_BASE[96] = {
 	{"uniso", 1, {0}}, {"m2nd", 2, {0, 1}}, {"M2nd", 2, {0, 2}}, {"m3rd", 2, {0, 3}}, {"M3rd", 2, {0, 4}},
 	{"4th", 2, {0, 5}}, {"trito", 2, {0, 6}}, {"5th", 2, {0, 7}}, {"aug5", 2, {0, 8}}, {"6th", 2, {0, 9}},
 	{"m7th", 2, {0, 10}}, {"M7th", 2, {0, 11}}, {"octav", 2, {0, 12}}, {"suboc", 2, {0, -12}}, {"2oct", 3, {0, 12, 24}},
@@ -44,6 +44,38 @@ static const ChordDef CHORD_BASE[64] = {
 	{"maj9", 5, {0, 4, 7, 11, 14}}, {"9M2nd", 5, {7, 11, 12, 14, 16}}, {"min9", 5, {0, 3, 7, 10, 14}}, {"9m2nd", 5, {7, 10, 12, 14, 15}},
 	{"M6/9", 5, {0, 4, 7, 9, 14}}, {"m6/9", 5, {0, 3, 7, 9, 14}}, {"9b5", 5, {0, 4, 6, 10, 14}}, {"9#5", 5, {0, 4, 8, 10, 14}},
 	{"D11th", 6, {0, 4, 7, 10, 14, 17}}, {"m11th", 6, {0, 3, 7, 10, 14, 17}}, {"wide", 6, {-12, 0, 7, 12, 19, 24}},
+{"sus2",3,{0,2,7}},
+{"mMaj7",4,{0,3,7,11}},
+{"add9",4,{0,4,7,14}},
+{"mAdd9",4,{0,3,7,14}},
+{"M7#11",5,{0,4,7,11,18}},
+{"7#11",5,{0,4,7,10,18}},
+{"7b13",5,{0,4,7,10,20}},
+{"7sus2",4,{0,2,7,10}},
+{"M13",6,{0,4,7,11,14,21}},
+{"m13",6,{0,3,7,10,14,21}},
+{"D13",6,{0,4,7,10,14,21}},
+{"quart",4,{0,5,10,15}},
+{"quint",4,{0,7,14,21}},
+{"5wide",4,{-12,0,7,19}},
+{"mOpen",3,{0,7,15}},
+{"MOpen",3,{0,7,16}},
+{"m6",4,{0,3,7,9}},
+{"mM9",5,{0,3,7,11,14}},
+{"7b5",4,{0,4,6,10}},
+{"7#5",4,{0,4,8,10}},
+{"augM7",4,{0,4,8,11}},
+{"dimM7",4,{0,3,6,11}},
+{"Madd4",4,{0,4,5,7}},
+{"madd4",4,{0,3,5,7}},
+{"sus24",4,{0,2,5,7}},
+{"Mpent",5,{0,2,4,7,9}},
+{"mpent",5,{0,3,5,7,10}},
+{"Blues",6,{0,3,5,6,7,10}},
+{"Lyd",5,{0,4,6,7,11}},
+{"Phry",5,{0,1,3,7,10}},
+{"Dori",5,{0,3,5,9,10}},
+{"Space",6,{-12,0,7,14,21,28}},
 };
 inline int chordVoice(int type, int v) {
 	const ChordDef& c = CHORD_BASE[type];
@@ -112,7 +144,7 @@ struct Decim2 {
 	void push(float x) { pos = pos ? pos - 1 : HalfBand::N - 1; buf[pos] = buf[pos + HalfBand::N] = x; }
 };
 struct Interp2 {
-	Decim2 d;
+
 	float hist[2 * HalfBand::N] = {}; int pos = 0;
 	void process(float x, float& a, float& b) {
 		pos = pos ? pos - 1 : HalfBand::N - 1; hist[pos] = hist[pos + HalfBand::N] = x;
@@ -143,8 +175,8 @@ struct Engine {
 	uint16_t latch = 0; bool glitchBit = false, prevBit = false;
 	bool prevSync = false;
 	float eocTimer = 0;
-	Decim2 dec1, dec2;
-	Interp2 upF; Decim2 decF;
+	Decim2 dec1[3], dec2[3];
+	Interp2 upF[3]; Decim2 decF[3];
 	// eco
 	std::vector<float> dl; int dw = 0; float dTime = 100;
 	// vocoder
@@ -156,7 +188,7 @@ struct Engine {
 	float dcBlock(float x, float& px, float& py) { float y = x - px + dcR * py; px = x; py = y; return y; }
 
 	void setSampleRate(float s) {
-		sr = s; osr = s * OS;
+		sr = s; osr = s * (2 << quality);
 		dl.assign((size_t) (s * 8) + 4, 0.f);   // eco de hasta ~8 s
 		dw = 0;
 		dTime = 100.f;
@@ -181,22 +213,31 @@ struct Engine {
 		int m = (int) std::ceil(std::log2(256.0 / h));
 		return std::min(std::max(m, 0), NMIP - 1);
 	}
+	template<bool cubic = false>
 	static inline float readTable(const float* t, double ph) {
 		double p = ph * WN; int i = (int) p; float f = (float) (p - i);
 		i &= WN - 1;
+		if (cubic) {
+			// Catmull-Rom periódico, incluida la unión entre muestras 511 y 0.
+			const float a = t[(i + WN - 1) & (WN - 1)], b = t[i];
+			const float c = t[i + 1], d = t[(i + 2) & (WN - 1)];
+			return b + 0.5f * f * ((c - a) + f * ((2*a - 5*b + 4*c - d)
+			       + f * (3*(b - c) + d - a)));
+		}
 		return t[i] + (t[i + 1] - t[i]) * f;
 	}
 	// lectura con forma (posición entre ondas) y MULTI (ondas encadenadas)
-	static float readOsc(int bank, float shape, int multi, double ph, int mip) {
-		const Tables& T = tables();
+	template<bool cubic = false>
+	float readOsc(int bank, float shape, int multi, double ph, int mip) const {
+		const Tables& T = bank==NB && userTable ? *userTable : tables(); if(bank==NB) bank=0;
 		int M = 1 << multi;
 		ph -= std::floor(ph);
 		double pm = ph * M; int seg = (int) pm; double loc = pm - seg;
 		float pos = shape * (NW - 1); int w0 = (int) pos; float fr = pos - w0;
 		int a = (w0 + seg) & (NW - 1), b = (w0 + 1 + seg) & (NW - 1);
-		float sa = readTable(T.get(bank, a, mip), loc);
+		float sa = readTable<cubic>(T.get(bank, a, mip), loc);
 		if (fr < 1e-4f) return sa;
-		return sa + (readTable(T.get(bank, b, mip), loc) - sa) * fr;
+		return sa + (readTable<cubic>(T.get(bank, b, mip), loc) - sa) * fr;
 	}
 	static inline float wrap(double& p) {
 		if (p >= 1 || p < 0) { p -= std::floor(p); return 1; }
@@ -205,9 +246,17 @@ struct Engine {
 	static inline uint16_t toU(float x) { x = std::min(std::max(x, -1.f), 1.f); return (uint16_t) ((x + 1) * 32767.5f); }
 	static inline float fromU(uint16_t u) { return u / 32767.5f - 1; }
 
-	float combine(int mode, float a, float b) {
+	float combine(int mode, float a, float b,float mix=.5f) {
 		switch (mode) {
-		case CB_OSC1: return a;
+		case CB_ADD:return (a+b)*.5f;
+  case CB_SUB:return (a-b)*.5f;
+  case CB_MAX:return std::max(a,b);
+  case CB_OR:return fromU(toU(a)|toU(b));
+  case CB_NAND:return fromU(uint16_t(~(toU(a)&toU(b))));
+  case CB_MORPH:return a+(b-a)*mix;
+  case CB_FOLD:return std::sin((a+b)*2.5f);
+  case CB_PHASE:return a;
+  case CB_OSC1: return a;
 		case CB_RING: return a * b;
 		case CB_MIN: return std::min(a, b);
 		case CB_PONG: return a > 0 ? a : (b < 0 ? b : 0);
@@ -237,10 +286,78 @@ struct Engine {
 		return std::min(std::max(v, lo), hi);
 	}
 
+	const Tables* userTable=nullptr;
+ int quality = ECO;
+	Out previous, anchor;
+	float fade = 1.f;
+	bool started = false;
+	struct BankFade {
+		int from = -1, to = -1;
+		float mix = 1.f;
+		void update(int bank, float step) {
+			if (to < 0) from = to = bank;
+			if (bank != to) {
+				if (bank == from) { std::swap(from, to); mix = 1.f - mix; }
+				else { from = to; to = bank; mix = 0.f; }
+			} else mix = std::min(1.f, mix + step);
+		}
+	} banks[2];
+
+	template<bool cubic>
+	float sampleBank(int index, float shape, int multi, double phase, int mip) const {
+		const BankFade& b = banks[index];
+		float now = readOsc<cubic>(b.to, shape, multi, phase, mip);
+		if (b.mix >= 1.f) return now;
+		float old = readOsc<cubic>(b.from, shape, multi, phase, mip);
+		return old + b.mix * (now - old);
+	}
+
+	void smoothChange() {
+		if (started) { anchor = previous; fade = 0.f; }
+	}
+	void setQuality(int q) {
+		q = std::max(0, std::min(q, (int) ULTRA));
+		if (q == quality) return;
+		smoothChange();
+		quality = q;
+		float rate = sr * (2 << q);
+		eocTimer *= rate / osr;
+		osr = rate;
+		for (int i = 0; i < 3; ++i) {
+			dec1[i] = Decim2(); dec2[i] = Decim2();
+			upF[i] = Interp2(); decF[i] = Decim2();
+		}
+	}
+
+	template<int OS>
+	static float down(float* samples, Decim2* filters) {
+		for (int n = OS, stage = 0; n > 1; n /= 2, ++stage)
+			for (int i = 0; i < n; i += 2)
+				samples[i/2] = filters[stage].process(samples[i], samples[i+1]);
+		return samples[0];
+	}
+
 	Out process(const Controls& c, const Settings& s) {
+		for (int i = 0; i < 2; ++i) banks[i].update(s.bank[i], 200.f / sr);
+		Out o = quality == ECO ? render<2>(c, s) :
+		        quality == NORMAL ? render<4>(c, s) : render<8>(c, s);
+		// Rampa de 2 ms para cambios discretos. PULSE conserva sus flancos.
+		if (fade < 1.f) {
+			o.out1 = anchor.out1 + fade * (o.out1 - anchor.out1);
+			o.out2 = anchor.out2 + fade * (o.out2 - anchor.out2);
+			o.fold = anchor.fold + fade * (o.fold - anchor.fold);
+			fade = std::min(1.f, fade + 500.f / sr);
+		}
+		started = true;
+		previous = o;
+		return o;
+	}
+
+	template<int OS>
+	Out render(const Controls& c, const Settings& s) {
 		Out o;
 		const float mb = c.modB;
-		const int combo = modVal(s.combo, s.comboB, mb, 0, 7, 7);
+		const int combo = modVal(s.combo, s.comboB, mb, 0, 15, 15);
 		const float tilt = modVal(s.tilt, s.tiltB, mb, 0, 99, 99) / 99.f;
 		const int echo = modVal(s.echo, s.echoB, mb, 0, 99, 99);
 		const int detune = modVal(s.detune, s.detuneB, mb, 0, 99, 99);
@@ -286,9 +403,11 @@ struct Engine {
 		// máxima con modulador unitario, sin eliminar la fundamental por la FM.
 		const double deviation = (4.0 * c.intfm * f2 + 2.0 * std::fabs(c.fm1) * f1) / osr;
 		const int cycles = 1 << s.multi[0];
-		const int mip1 = std::min(mipFor((incTop + deviation) * cycles),
-		                          incTop * cycles > 0.25 ? NMIP - 1 : NMIP - 2);
-		const int mip2 = mipFor(inc2 * (1 << s.multi[1]));
+		// Mantener el límite espectral de Eco al subir el sobremuestreo.
+		const double scale = OS / 2;
+		const int mip1 = std::min(mipFor((incTop + deviation) * cycles * scale),
+		                          incTop * cycles * scale > 0.25 ? NMIP - 1 : NMIP - 2);
+		const int mip2 = mipFor(inc2 * (1 << s.multi[1]) * scale);
 		const float sh1 = std::min(std::max(c.shape1, 0.f), 1.f), sh2 = std::min(std::max(c.shape2, 0.f), 1.f);
 
 		float y1[OS], y2[OS], yc[OS];
@@ -313,8 +432,8 @@ struct Engine {
 			double rp2 = ph2;
 			if (s.modA == MA_PHASE) rp2 += c.modA * 0.5f;
 			float o2;
-			if (s.modA == MA_SHAPE) o2 = readOsc(s.bank[1], sh2, s.multi[1], c.modA * 0.5 + 0.5, 0);
-			else o2 = readOsc(s.bank[1], sh2, s.multi[1], rp2, mip2);
+			if (s.modA == MA_SHAPE) o2 = sampleBank<(OS > 2)>(1, sh2, s.multi[1], c.modA * 0.5 + 0.5, 0);
+			else o2 = sampleBank<(OS > 2)>(1, sh2, s.multi[1], rp2, mip2);
 			bool w2 = false;
 			if (!holding) { ph2 += inc2 * dir; w2 = wrap(ph2) > 0; }
 
@@ -322,8 +441,8 @@ struct Engine {
 			float fmAmt = c.intfm * 4.f * o2 * f2 / osr + c.fm1 * 2.f * f1 / osr;
 			float sum = 0; bool w1 = false;
 			for (int v = 0; v < nVoices; v++) {
-				double rp = ph1[v] + tilt * 0.45f * fb1[v];
-				float x = readOsc(s.bank[0], sh1, s.multi[0], rp, mip1);
+				double rp = (combo==CB_PHASE ? .35*((s.modA==MA_COMBO)?c.modA:o2) : 0.) + ph1[v] + tilt * 0.45f * fb1[v];
+				float x = sampleBank<(OS > 2)>(0, sh1, s.multi[0], rp, mip1);
 				fb1[v] = x; sum += x;
 				if (!holding) {
 					ph1[v] += (inc1[v] + fmAmt) * dir;
@@ -337,13 +456,13 @@ struct Engine {
 			if (holdArmed && w1) { holding = true; holdArmed = false; }
 
 			float b = (s.modA == MA_COMBO) ? c.modA : o2;
-			yc[k] = combine(combo, o1, b);
+			yc[k] = combine(combo, o1, b,(mb+1)*.5f);
 			y1[k] = o1; y2[k] = o2;
 			if (eocTimer > 0) eocTimer -= 1;
 		}
-		float comb = dec1.process(yc[0], yc[1]);
-		float out2 = dec2.process(y2[0], y2[1]);
 		o.o1raw = y1[OS - 1]; o.o2raw = y2[OS - 1];
+		float comb = down<OS>(yc, dec1);
+		float out2 = down<OS>(y2, dec2);
 
 		// sin continua (salvo en modo LFO, donde la continua es parte de la forma)
 		if (!lfo1) comb = dcBlock(comb, dcx1, dcy1);
@@ -396,14 +515,23 @@ struct Engine {
 		o.out1 = x * 6.f;
 		o.out2 = std::min(std::max(out2, -1.3f), 1.3f) * 6.f;
 
-		// plegador (a 2x): entrada OUT 1 o FOLD IN
+		// plegador: entrada OUT 1 o FOLD IN
 		{
 			float in = c.foldInConn ? c.foldIn / 5.f : o.out1 / 5.f;
-			float g = std::min(std::max(c.fold, 0.f), 1.f) * 8.f, a, b;   // a 0 no suena
+			float g = std::min(std::max(c.fold, 0.f), 1.f) * 8.f;   // a 0 no suena
 			if (g > 0 || foldTail > 0) {
-				upF.process(in, a, b);
-				o.fold = decF.process(folder(a * g), folder(b * g)) * 5.f;
-				foldTail = g > 0 ? 64 : foldTail - 1;   // vacía los filtros antes de dormir
+				float samples[OS] = {in};
+				for (int n = 1, stage = 0; n < OS; n *= 2, ++stage) {
+					// Usar un segundo buffer:
+					// cada filtro debe recibir las muestras en orden temporal.
+					float tmp[OS];
+					for (int i = 0; i < n; ++i)
+						upF[stage].process(samples[i], tmp[2*i], tmp[2*i+1]);
+					std::copy(tmp, tmp + 2*n, samples);
+				}
+				for (float& sample : samples) sample = folder(sample * g);
+				o.fold = down<OS>(samples, decF) * 5.f;
+				foldTail = g > 0 ? (OS == 2 ? 64 : 96) : foldTail - 1;
 			}
 		}
 
