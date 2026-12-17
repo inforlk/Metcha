@@ -4,6 +4,7 @@
 #include "LcdFont.hpp"
 #include "layout.hpp"
 #include <atomic>
+#include "GeminaStep.hpp"
 
 using namespace gemina;
 
@@ -69,7 +70,9 @@ struct MetchaGemina : Module {
 
 	gemina::Engine eng;
 	Settings set;
-	std::vector<Preset> presets = factoryPresets();
+	const std::vector<Preset> factory = factoryPresets();
+	std::vector<Preset> presets = factory;
+	std::atomic<unsigned> menuCommands{0};
 	int focus = F_COMBO, normalFocus = F_COMBO;
 	int left = F_BANK1, right = F_COMBO;   // lo que muestra cada línea del LCD
 	static bool isLeft(int f) { return f <= F_MODA; }
@@ -115,7 +118,7 @@ struct MetchaGemina : Module {
 	void onSampleRateChange(const SampleRateChangeEvent& e) override { eng.setSampleRate(e.sampleRate); }
 
 	void onReset() override {
-		set = Settings(); presets = factoryPresets();
+		set = Settings(); presets = factory;
 		focus = normalFocus = F_COMBO; left = F_BANK1; right = F_COMBO; presetMode = morph = false; slot = 0; stepMode = ST_OFF; lcdOsc = 0;
 	}
 
@@ -216,8 +219,7 @@ struct MetchaGemina : Module {
 		case ST_FWD: slot = slot < lo || slot >= hi ? lo : slot + 1; break;
 		case ST_REV: slot = slot <= lo || slot > hi ? hi : slot - 1; break;
 		case ST_FWRV:
-			if (slot < lo || slot > hi) slot = lo;
-			else { if (slot + stepDir > hi || slot + stepDir < lo) stepDir = -stepDir; slot += stepDir; }
+			slot = bounceSlot(slot, lo, hi, stepDir);
 			break;
 		case ST_RAND: slot = lo + (int) (random::uniform() * n) % n; break;
 		case ST_MODB: slot = lo + std::min(n - 1, (int) ((modB + 1) / 2 * n)); break;
@@ -227,6 +229,13 @@ struct MetchaGemina : Module {
 
 	// --------------------------------------------------------------- audio
 	void process(const ProcessArgs& args) override {
+		if (menuCommands.load(std::memory_order_relaxed)) {
+			unsigned commands = menuCommands.exchange(0);
+			bool* flags[] = {&set.comboB, &set.tiltB, &set.driveB, &set.echoB, &set.detuneB, &set.decayB};
+			for (int i = 0; i < 6; ++i)
+				if (commands & (1u << i)) *flags[i] = !*flags[i];
+			if (commands & 64u) std::copy(factory.begin(), factory.end(), presets.begin());
+		}
 		for (int i = 0; i < 13; i++)
 			if (btn[i].process(params[WAVEBANK_PARAM + i].getValue() > 0)) press(i);
 		int ep = encPress.exchange(0);
@@ -287,6 +296,8 @@ struct MetchaGemina : Module {
 		outputs[PULSE_OUTPUT].setVoltage(o.pulse);
 		outputs[FOLD_OUTPUT].setVoltage(o.fold);
 
+		if ((displayCounter++ & 255u) == 0) publishDisplay();
+
 		// luces
 		if (std::fabs(fm1V) > 5.f || std::fabs(modAV) > 5.f) peakHold = 0.1f;
 		peakHold -= args.sampleTime;
@@ -308,48 +319,88 @@ struct MetchaGemina : Module {
 	// acorde, sync, pulse, mod A), línea 2 = columna derecha (combo, tilt, eco,
 	// detune, decay). Cursor (bloque) en el primer carácter de la línea que edita
 	// el encoder. Con MOD B activo: valor-base y desplazamiento de MOD B.
-	int lcdCursor() { return presetMode ? -1 : (isLeft(focus) ? 0 : 1); }
-	void lcd(char* l1, char* l2) {
-#define p(d, ...) std::snprintf(d, 9, __VA_ARGS__)
-		const Tables& T = tables();
-		if (presetMode) {
-			static const char* sm[6] = {" Off", " Fwd", " Rev", "FwRv", "Rand", "ModB"};
-			switch (focus) {
-			case P_SAVE: p(l1, "Save  %02d", slot + 1); p(l2, "%s", saveYes ? "Save?YES" : "Save? NO"); break;
-			case P_STEPMODE: p(l1, "Step %s", sm[stepMode]); p(l2, "%02d-%02d /%d", stepBegin + 1, stepEnd + 1, stepDiv); break;
-			case P_STEPBEGIN: p(l1, "Begin %02d", stepBegin + 1); p(l2, "Step %s", sm[stepMode]); break;
-			case P_STEPEND: p(l1, "End   %02d", stepEnd + 1); p(l2, "Step %s", sm[stepMode]); break;
-			case P_STEPDIV: p(l1, "Div    %d", stepDiv); p(l2, "Step %s", sm[stepMode]); break;
-			default:
-				if (morph) { p(l1, "Morph %2d", slot + 1); p(l2, "%s", morphT < 0.02f ? "Pnl     " : morphT > 0.98f ? "     Prs" : "Pnl->Prs"); }
-				else { p(l1, "%s", presets[slot].name); p(l2, "Load  %02d", slot + 1); }
+	struct Display {
+		Settings set;
+		int focus = F_COMBO, left = F_BANK1, right = F_COMBO, slot = 0;
+		int stepMode = ST_OFF, stepBegin = 0, stepEnd = 15, stepDiv = 1, comboNow = 0;
+		bool presetMode = false, morph = false, saveYes = false;
+		float morphT = 0, modBNow = 0, msgTime = 0;
+		char presetName[9] = "Init", msg[9] = {};
+		int lcdCursor() const { return presetMode ? -1 : (isLeft(focus) ? 0 : 1); }
+		void lcd(char* l1, char* l2) const {
+	#define p(d, ...) std::snprintf(d, 9, __VA_ARGS__)
+			const Tables& T = tables();
+			if (presetMode) {
+				static const char* sm[6] = {" Off", " Fwd", " Rev", "FwRv", "Rand", "ModB"};
+				switch (focus) {
+				case P_SAVE: p(l1, "Save  %02d", clamp(slot, 0, 63) + 1); p(l2, "%s", saveYes ? "Save?YES" : "Save? NO"); break;
+				case P_STEPMODE: p(l1, "Step%s", sm[stepMode]); p(l2, "%02d-%02d /%d", clamp(stepBegin, 0, 63) + 1, clamp(stepEnd, 0, 63) + 1, clamp(stepDiv, 1, 8)); break;
+				case P_STEPBEGIN: p(l1, "Begin %02d", clamp(stepBegin, 0, 63) + 1); p(l2, "Step%s", sm[stepMode]); break;
+				case P_STEPEND: p(l1, "End   %02d", clamp(stepEnd, 0, 63) + 1); p(l2, "Step%s", sm[stepMode]); break;
+				case P_STEPDIV: p(l1, "Div    %d", clamp(stepDiv, 1, 8)); p(l2, "Step%s", sm[stepMode]); break;
+				default:
+					if (morph) { p(l1, "Morph %2d", clamp(slot, 0, 63) + 1); p(l2, "%s", morphT < 0.02f ? "Pnl     " : morphT > 0.98f ? "     Prs" : "Pnl->Prs"); }
+					else { p(l1, "%s", presetName); p(l2, "Load  %02d", clamp(slot, 0, 63) + 1); }
+				}
+			} else {
+				switch (left) {
+				case F_BANK1: case F_BANK2: { int o = left == F_BANK2; p(l1, "%d:%6s", o + 1, T.names[set.bank[o]]); break; }
+				case F_MULTI1: p(l1, "Cyc1:  %d", 1 << set.multi[0]); break;
+				case F_MULTI2: p(l1, "Cyc2:  %d", 1 << set.multi[1]); break;
+				case F_CHORDTYPE: p(l1, "CH:%5s", CHORD_BASE[set.chordType].name); break;
+				case F_SYNC: p(l1, "%s", SYNC_NAMES[set.sync]); break;
+				case F_PULSE: p(l1, "pls:%s", PULSE_NAMES[set.pulse]); break;
+				case F_MODA: p(l1, "%s", MODA_NAMES[set.modA]); break;
+				}
+				float mb = modBNow * 99.f;
+				auto bm = [&](const char* tag, const char* ab, int v, bool b) {
+					if (b) { int o = (int) std::lround(mb); p(l2, "%s:%02d%c%02d", ab, v, o < 0 ? '-' : '+', std::min(99, std::abs(o))); }
+					else p(l2, "%s: %02d", tag, v);
+				};
+				switch (right) {
+				case F_COMBO: p(l2, "jn: %s", COMBO_NAMES[set.comboB ? comboNow : set.combo]); break;
+				case F_TILT: bm("tilt", "ti", set.tilt, set.tiltB); break;
+				case F_DRIVE: bm(" drv", "dr", set.drive, set.driveB); break;
+				case F_ECHO: bm("echo", "ec", set.echo, set.echoB); break;
+				case F_DETUNE: bm("detu", "dt", set.detune, set.detuneB); break;
+				case F_DECAY: bm("decy", "dy", set.decay, set.decayB); break;
+				}
 			}
-		} else {
-			switch (left) {
-			case F_BANK1: case F_BANK2: { int o = left == F_BANK2; p(l1, "%d:%6s", o + 1, T.names[set.bank[o]]); break; }
-			case F_MULTI1: p(l1, "Cyc1:  %d", 1 << set.multi[0]); break;
-			case F_MULTI2: p(l1, "Cyc2:  %d", 1 << set.multi[1]); break;
-			case F_CHORDTYPE: p(l1, "CH:%5s", CHORD_BASE[set.chordType].name); break;
-			case F_SYNC: p(l1, "%s", SYNC_NAMES[set.sync]); break;
-			case F_PULSE: p(l1, "pls:%s", PULSE_NAMES[set.pulse]); break;
-			case F_MODA: p(l1, "%s", MODA_NAMES[set.modA]); break;
-			}
-			float mb = modBNow * 99.f;
-			auto bm = [&](const char* tag, const char* ab, int v, bool b) {
-				if (b) { int o = (int) std::lround(mb); p(l2, "%s:%02d%c%02d", ab, v, o < 0 ? '-' : '+', std::min(99, std::abs(o))); }
-				else p(l2, "%s: %02d", tag, v);
-			};
-			switch (right) {
-			case F_COMBO: p(l2, "jn: %s", COMBO_NAMES[set.comboB ? comboNow : set.combo]); break;
-			case F_TILT: bm("tilt", "ti", set.tilt, set.tiltB); break;
-			case F_DRIVE: bm(" drv", "dr", set.drive, set.driveB); break;
-			case F_ECHO: bm("echo", "ec", set.echo, set.echoB); break;
-			case F_DETUNE: bm("detu", "dt", set.detune, set.detuneB); break;
-			case F_DECAY: bm("decy", "dy", set.decay, set.decayB); break;
-			}
+			if (msgTime > 0) p(l2, "%s", msg);
+	#undef p
 		}
-		if (msgTime > 0) p(l2, "%s", msg);
-#undef p
+
+	};
+	Display display;
+	std::atomic_flag displayBusy = ATOMIC_FLAG_INIT;
+	unsigned displayCounter = 0;
+	// Ningún hilo espera. Si coincide una lectura se conserva el último fotograma.
+	void publishDisplay() {
+		if (displayBusy.test_and_set(std::memory_order_acquire)) return;
+		display.set = set;
+		display.focus = focus;
+		display.left = left;
+		display.right = right;
+		display.slot = slot;
+		display.stepMode = stepMode;
+		display.stepBegin = stepBegin;
+		display.stepEnd = stepEnd;
+		display.stepDiv = stepDiv;
+		display.comboNow = comboNow;
+		display.presetMode = presetMode;
+		display.morph = morph;
+		display.saveYes = saveYes;
+		display.morphT = morphT;
+		display.modBNow = modBNow;
+		display.msgTime = msgTime;
+		std::memcpy(display.presetName, presets[slot].name, sizeof(display.presetName));
+		std::memcpy(display.msg, msg, sizeof(display.msg));
+		displayBusy.clear(std::memory_order_release);
+	}
+	void readDisplay(Display& snapshot) {
+		if (displayBusy.test_and_set(std::memory_order_acquire)) return;
+		snapshot = display;
+		displayBusy.clear(std::memory_order_release);
 	}
 
 	// --------------------------------------------------------------- JSON
@@ -474,6 +525,7 @@ struct FEncoder : widget::OpaqueWidget {
 };
 
 struct FLcd : widget::TransparentWidget {
+	MetchaGemina::Display snapshot;
 	MetchaGemina* module = nullptr;
 	void drawLayer(const DrawArgs& args, int layer) override {
 		if (layer != 1) return;
@@ -489,9 +541,9 @@ struct FLcd : widget::TransparentWidget {
 		double t = system::getTime() - born;
 		if (t < INTRO) { drawIntro(vg, (float) t, pitch, dot, x0, y0); return; }
 		char l1[9] = "1:Basic1", l2[9] = "jn: solo";
-		if (module) module->lcd(l1, l2);
+		if (module) { module->readDisplay(snapshot); snapshot.lcd(l1, l2); }
 		const char* lines[2] = {l1, l2};
-		int cur = module ? module->lcdCursor() : -1;
+		int cur = module ? snapshot.lcdCursor() : -1;
 		bool blink = std::fmod(system::getTime(), 0.8) < 0.4;
 		// dos pasadas (puntos apagados / encendidos) = 2 fills por frame en lugar de 560
 		for (int pass = 0; pass < 2; pass++) {
@@ -602,13 +654,19 @@ struct MetchaGeminaWidget : ModuleWidget {
 	void appendContextMenu(Menu* menu) override {
 		MetchaGemina* m = dynamic_cast<MetchaGemina*>(module);
 		menu->addChild(new MenuSeparator);
-		menu->addChild(createBoolPtrMenuItem("Macro -> join", "", &m->set.comboB));
-		menu->addChild(createBoolPtrMenuItem("Macro -> tilt", "", &m->set.tiltB));
-		menu->addChild(createBoolPtrMenuItem("Macro -> drive", "", &m->set.driveB));
-		menu->addChild(createBoolPtrMenuItem("Macro -> echo", "", &m->set.echoB));
-		menu->addChild(createBoolPtrMenuItem("Macro -> detune", "", &m->set.detuneB));
-		menu->addChild(createBoolPtrMenuItem("Macro -> decay", "", &m->set.decayB));
-		menu->addChild(createMenuItem("Reset presets to factory", "", [=]() { m->presets = factoryPresets(); }));
+		if (!m) return;
+		const char* labels[] = {"Macro -> join", "Macro -> tilt", "Macro -> drive",
+		                        "Macro -> echo", "Macro -> detune", "Macro -> decay"};
+		for (int i = 0; i < 6; ++i) {
+			menu->addChild(createCheckMenuItem(labels[i], "", [m, i]() {
+				MetchaGemina::Display view;
+				m->readDisplay(view);
+				const Settings& s = view.set;
+				const bool flags[] = {s.comboB, s.tiltB, s.driveB, s.echoB, s.detuneB, s.decayB};
+				return flags[i];
+			}, [m, i]() { m->menuCommands.fetch_xor(1u << i); }));
+		}
+		menu->addChild(createMenuItem("Reset presets to factory", "", [m]() { m->menuCommands.fetch_or(64u); }));
 	}
 };
 

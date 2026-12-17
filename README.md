@@ -77,6 +77,14 @@ It only needs *Fundamental* (VCV).
 2. Copy it into the `plugins-<os>-<cpu>` folder of your Rack user folder (in Rack: *Help → Open user folder*).
 3. Restart Rack. The module shows up in the browser as **Metcha Gemina** (brand *Metcha*).
 
+## 2.0.1
+
+- Reset echo indices on sample-rate changes and keep single-slot ping-pong sequences in range.
+- QUANT now respects V/OCT 2 and independent LFO selection. Check existing patches using QUANT.
+- FM-aware wavetable filtering reduces aliasing and can soften bright FM sounds.
+- The display reads snapshots and the audio thread handles preset resets and macro routing.
+- Run `make test` or `make demo` with a C++11 compiler, without the Rack SDK.
+
 ## Building from source
 
 1. Set up the build tools for your OS as described in the

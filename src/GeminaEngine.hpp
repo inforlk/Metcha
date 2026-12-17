@@ -157,7 +157,9 @@ struct Engine {
 
 	void setSampleRate(float s) {
 		sr = s; osr = s * OS;
-		dl.assign((size_t) (s * 8) + 4, 0.f);   // eco de hasta ~8 s dw = 0;
+		dl.assign((size_t) (s * 8) + 4, 0.f);   // eco de hasta ~8 s
+		dw = 0;
+		dTime = 100.f;
 		nv = 0;
 		for (int i = 0; i < 64; i++) {
 			float fc = 15.f * std::pow(1000.f, i / 63.f);
@@ -250,17 +252,15 @@ struct Engine {
 		float tune = c.coarse + c.fine / 12.f;
 		float f1 = C4 * std::exp2(tune + c.pitch1) / (lfo1 ? 128.f : 1.f);
 		float ratio;
-		float f2;
 		if (s.quant) {
 			int qi = std::min(std::max((int) std::lround(c.ratio * 15), 0), 15);
 			ratio = QRATIO[qi];
-			f2 = f1 * ratio;
-			if (lfo2 && !lfo1) f2 /= 128.f;
 		} else {
 			ratio = std::exp2((c.ratio - 0.5f) * 6.f);
-			if (lfo2) f2 = C4 / 128.f * std::exp2(c.pitch2) * ratio * (lfo1 ? std::exp2(tune) : 1.f);
-			else f2 = C4 * std::exp2(tune + c.pitch2) * ratio;
 		}
+		// Rack normaliza pitch2 a pitch1 cuando no hay cable en V/OCT 2.
+		float f2 = lfo2 ? C4 / 128.f * std::exp2(c.pitch2) * ratio * (lfo1 ? std::exp2(tune) : 1.f)
+		                : C4 * std::exp2(tune + c.pitch2) * ratio;
 		f1 = std::min(f1, osr * 0.45f); f2 = std::min(f2, osr * 0.45f);
 
 		// sincronía externa (flanco de subida) y disparo de percusión
@@ -282,7 +282,12 @@ struct Engine {
 		const double inc2 = f2 / osr / (1 << s.multi[1]), incS = f1 / osr;
 		double incTop = 0;   // la voz más aguda manda en el nivel de mipmap
 		for (int v = 0; v < nVoices; v++) incTop = std::max(incTop, std::fabs(inc1[v]));
-		const int mip1 = mipFor(incTop * (1 << s.multi[0]) * (1 + c.intfm * 0.75f + std::fabs(c.fm1) * 0.5f));
+		// La FM se suma después de dividir por CYCLE. Estimar su desviación
+		// máxima con modulador unitario, sin eliminar la fundamental por la FM.
+		const double deviation = (4.0 * c.intfm * f2 + 2.0 * std::fabs(c.fm1) * f1) / osr;
+		const int cycles = 1 << s.multi[0];
+		const int mip1 = std::min(mipFor((incTop + deviation) * cycles),
+		                          incTop * cycles > 0.25 ? NMIP - 1 : NMIP - 2);
 		const int mip2 = mipFor(inc2 * (1 << s.multi[1]));
 		const float sh1 = std::min(std::max(c.shape1, 0.f), 1.f), sh2 = std::min(std::max(c.shape2, 0.f), 1.f);
 
@@ -361,7 +366,7 @@ struct Engine {
 			dTime += (target - dTime) * dSlew;
 			float l = echo / 99.f;
 			int n = (int) dl.size();
-			float rp = dw - dTime; while (rp < 0) rp += n;
+			double rp = (double) dw - dTime; if (rp < 0) rp += n;
 			int i0 = (int) rp; float fr = rp - i0; int i1 = (i0 + 1) % n;
 			float d = dl[i0] + (dl[i1] - dl[i0]) * fr;
 			float in = echo >= 99 ? 0.f : x;

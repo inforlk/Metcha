@@ -7,7 +7,15 @@ SOURCES += $(wildcard src/*.cpp)
 DISTRIBUTABLES += $(wildcard res/*.svg) $(wildcard res/components/*.svg)
 DISTRIBUTABLES += $(wildcard LICENSE*)
 
+ifneq ($(filter-out demo test,$(or $(MAKECMDGOALS),all)),)
 include $(RACK_DIR)/plugin.mk
+endif
+
+.PHONY: test
+test:
+	mkdir -p build
+	$(CXX) -std=c++11 -O2 -D_GLIBCXX_ASSERTIONS tests/regression.cpp -o build/regression -lm
+	./build/regression
 
 # Ejemplos de audio (WAV) y medida de CPU del motor sin abrir Rack: make demo
 demo: tests/render.cpp src/GeminaEngine.hpp src/GeminaTables.hpp
@@ -15,3 +23,10 @@ demo: tests/render.cpp src/GeminaEngine.hpp src/GeminaTables.hpp
 	mkdir -p demos
 	./tests/render demos
 .PHONY: demo
+
+# Linux, con el Rack SDK. Compila el módulo directamente en el ejecutable.
+.PHONY: test-rack
+test-rack:
+	mkdir -p build
+	$(CXX) -std=c++11 -O1 -I$(RACK_DIR)/include -I$(RACK_DIR)/dep/include tests/rack_smoke.cpp -L$(RACK_DIR) -Wl,-rpath,$(abspath $(RACK_DIR)) -lRack -o build/rack_smoke
+	./build/rack_smoke

@@ -87,6 +87,8 @@ from a short comb up to 8 seconds in LFO mode, with a glide when it changes.
 | LFO | 1 / 2 | Steps through osc 2 LFO → osc 1 LFO → both → off (128 times lower) |
 | PERC | green | MAIN goes through a decay envelope fired by SYNC |
 
+QUANT only quantizes RATIO. V/OCT 2 still controls the second oscillator.
+
 ## 6. Preset mode
 
 Click the encoder: the orange light turns on and the display shows the preset slot. Turn

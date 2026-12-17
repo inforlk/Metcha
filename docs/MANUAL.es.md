@@ -88,6 +88,8 @@ un comb corto hasta 8 segundos en modo LFO, con deslizamiento al cambiar.
 | LFO | 1 / 2 | Va pasando: LFO en osc 2 → en osc 1 → en los dos → apagado (128 veces más lento) |
 | PERC | verde | MAIN pasa por una envolvente de caída disparada por SYNC |
 
+QUANT solo cuantiza RATIO. V/OCT 2 sigue controlando el segundo oscilador.
+
 ## 6. Modo preset
 
 Pulsa el encoder: se enciende la luz naranja y la pantalla muestra la posición del preset.
