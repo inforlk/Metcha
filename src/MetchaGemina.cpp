@@ -539,7 +539,8 @@ struct FLcd : widget::TransparentWidget {
 		float dot = pitch * 0.84f;
 		float x0 = (box.size.x - 47 * pitch) / 2, y0 = (box.size.y - 15.5f * pitch) / 2;
 		double t = system::getTime() - born;
-		if (t < INTRO) { drawIntro(vg, (float) t, pitch, dot, x0, y0); return; }
+		// El navegador de Rack no tiene módulo: mostrar GEMINA fijo, sin animación.
+		if (!module || t < INTRO) { drawIntro(vg, (float) t, pitch, dot, x0, y0, !module); return; }
 		char l1[9] = "1:Basic1", l2[9] = "jn: solo";
 		if (module) { module->readDisplay(snapshot); snapshot.lcd(l1, l2); }
 		const char* lines[2] = {l1, l2};
@@ -572,9 +573,9 @@ struct FLcd : widget::TransparentWidget {
 	// pasa un barrido de luz blanca y se apaga. Una sola línea, centrada en vertical.
 	static constexpr double INTRO = 2.6;
 	double born = system::getTime();
-	void drawIntro(NVGcontext* vg, float t, float pitch, float dot, float x0, float y0) {
+	void drawIntro(NVGcontext* vg, float t, float pitch, float dot, float x0, float y0, bool preview) {
 		static const char* L1 = " GEMINA ";
-		float fade = t > 2.2f ? std::max(0.f, 1.f - (t - 2.2f) / 0.4f) : 1.f;
+		float fade = !preview && t > 2.2f ? std::max(0.f, 1.f - (t - 2.2f) / 0.4f) : 1.f;
 		float sweep = (t - 1.0f) / 0.55f * 60.f - 6.f;            // columna del barrido (en puntos)
 		// 3 capas: apagados, encendidos (naranja) y destello (blanco)
 		for (int pass = 0; pass < 3; pass++) {
@@ -584,13 +585,13 @@ struct FLcd : widget::TransparentWidget {
 				const uint8_t* g = LCD_FONT[ch - 32];
 				// cada letra cae desde arriba con 0,11 s de retraso
 				float lt = t - 0.08f - 0.11f * (ci - 1);
-				bool vis = lt > 0;
-				float drop = lt < 0.22f ? (1.f - lt / 0.22f) * -8.f : 0.f;
+				bool vis = preview || lt > 0;
+				float drop = !preview && lt < 0.22f ? (1.f - lt / 0.22f) * -8.f : 0.f;
 				for (int y = 0; y < 7; y++) for (int x = 0; x < 5; x++) {
 					int col = ci * 6 + x;
 					int yy = y + (int) std::round(drop);
 					bool on = vis && (g[y] >> (4 - x) & 1) && yy >= -4;
-					bool flash = std::fabs(col - sweep) < 1.6f;
+					bool flash = !preview && std::fabs(col - sweep) < 1.6f;
 					int lay = (on && flash) ? 2 : on ? 1 : 0;
 					if (lay != pass) continue;
 					int py = on ? yy : y;
