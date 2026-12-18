@@ -33,28 +33,28 @@ for x,y,n,label,alt in [
  (116.24,18.3,'COMBO','JOIN',''),(130.24,18.3,'TILT','TILT','DRIVE'),
  (116.24,33.2,'DELAY','ECHO',''),(130.24,33.2,'PERCDECAY','DETUNE','DECAY')]:
     control(n+'_PARAM',x,y,5.7)
-    text_label(label,x,y-4.4,2.5)
-    if alt:text_label(alt,x,y+5.25,1.95,'secondary')
+    text_label(label,x,y-5.0,2.5)
+    if alt:text_label(alt,x,y+6.25,2.12,'secondary')
 text_label('CLICK FOR MENU',CENTER,37.45,2.1,'secondary')
 led('RED_LIGHT',CENTER,40.5)
 control('ENC_PARAM',CENTER,48.6,12.8)
-text_label('PRESET',CENTER,57.85,2.45)
+text_label('PRESET',CENTER,58.4,2.45)
 # Sound controls: one coherent row, two groups, eight original IDs.
-for name,x,d,label in [('COARSE',12.4,16.4,'PITCH'),('FINE',30.0,12.0,'FINE'),('SHAPE1',46.1,12.0,'SHAPE 1'),('FOLD',62.3,12.0,'FOLD'),('SHAPE2',79.9,12.0,'SHAPE 2'),('INTFM',96,12.0,'FM 2>1'),('RATIO',113.6,16.4,'RATIO'),('MODB',130.5,12.0,'MACRO')]:
-    control(name+'_PARAM',x,66.4,d,label,78.0,2.52)
+for name,x,d,label in [('COARSE',12.4,16.4,'PITCH'),('FINE',30.0,12.0,'FINE'),('SHAPE1',46.1,12.0,'SHAPE 1'),('SHAPE2',62.3,12.0,'SHAPE 2'),('FOLD',79.9,12.0,'FOLD'),('INTFM',96,12.0,'FM 2>1'),('RATIO',113.6,12.0,'RATIO'),('MODB',130.5,16.4,'MACRO')]:
+    control(name+'_PARAM',x,66.4,d,label,79.0,2.52)
 for name,x,label in [('CHORD',20,'CHORD'),('PERC',45.5,'PERC'),('LFO',CENTER,'LFO'),('INTSYNC',96.74,'SYNC 1'),('QUANT',122.24,'QUANT')]:
-    control(name+'_PARAM',x,87.0,5.7,label,93.15,2.5)
+    control(name+'_PARAM',x,87.0,5.7,label,94.0,2.5)
     if name=='LFO':
         led('LFO1_LIGHT',x-2.5,82.5);led('LFO2_LIGHT',x+2.5,82.5)
     else:led(name+'_LIGHT',x,82.5)
 # Two rows, each with three inputs per side, two outputs in the middle.
 # Trim remains directly beside its CV socket, not above an unrelated port.
 def port(n,x,y,label,att=None,side='left',output=False):
-    base=y+6.6
+    base=y+7.35
     if att:
         sign=1 if side=='left' else -1
-        control(n+'_INPUT',x+sign*4.05,y,7.6)
-        control(att+'_ATT_PARAM',x-sign*4.05,y,6.4)
+        control(n+'_INPUT',x+sign*4.65,y,7.6)
+        control(att+'_ATT_PARAM',x-sign*4.65,y,5.6)
     else:control(n+('_OUTPUT' if output else '_INPUT'),x,y,7.6)
     text_label(label,x,base,2.22)
 for y,items in [
@@ -83,6 +83,10 @@ for a,b in combinations(P,2):
 assert len(P)==55 and sum(n.endswith('_LIGHT') for n in P)==9
 assert sum(n.endswith('_INPUT') for n in P)==12 and sum(n.endswith('_OUTPUT') for n in P)==4
 assert sum('_ATT_' in n for n in P)==8
+for n in P:
+    if n.endswith('_ATT_PARAM'):
+        jack=n.replace('_ATT_PARAM','_INPUT')
+        assert hypot(P[n][0]-P[jack][0],P[n][1]-P[jack][1])-(D[n]+D[jack])/2>=2.6
 # Control labels can't be under a neighboring control.
 FONT_DIR=Path('/usr/share/fonts/truetype/dejavu')
 fonts={}
@@ -110,9 +114,9 @@ def line(x1,y1,x2,y2,c,sw=.20):
 def circle(x,y,r,fill,stroke=None,sw=.2):
     return f'<circle cx="{x}" cy="{y}" r="{r}" fill="{fill}"'+(f' stroke="{stroke}" stroke-width="{sw}"' if stroke else '')+'/>'
 themes=[
-    ('MetchaGemina','#222326','#eeeff0','#9b9da0','#55575b','#e9f0fa',False),
-    ('Mono','#f1eadd','#242527','#5b5651','#c4bcb0','#8d531e',False),
-    ('Grid','#121d21','#edf2f2','#9eb4b6','#35484c','#62e6d5',True),
+    ('MetchaGemina','#222326','#eeeff0','#d1d4d7','#55575b','#e9f0fa',False),
+    ('Mono','#f1eadd','#242527','#403b36','#c4bcb0','#8d531e',False),
+    ('Grid','#121d21','#edf2f2','#d3e2e2','#35484c','#62e6d5',True),
 ]
 for file,bg,fg,secondary,divider,accent,grid in themes:
     items=[rect(0,0,W,H,bg)]
@@ -142,7 +146,7 @@ for file in ['Stealth','Cream','Blue','Light']:
 # Quiet hardware, universal for all three themes. White indicator on every knob.
 C=ROOT/'res/components'
 def emit(name,d,s): (C/(name+'.svg')).write_text(svg(d,d,s))
-for name,d in [('Knob',12.0),('KnobBig',16.4),('KnobMacro',12.0),('Trim',6.4)]:
+for name,d in [('Knob',12.0),('KnobBig',16.4),('KnobMacro',16.4),('Trim',5.6)]:
     c=d/2
     s=circle(c,c,c-.05,'#0b0e11','#777d81',.22)+circle(c,c,c-.5,'#34393c','#575e63',.22)
     s+=circle(c,c,c-.85,'#34383b')

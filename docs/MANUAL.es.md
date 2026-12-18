@@ -125,7 +125,7 @@ VoxTalk, ChipArp, LFOwob, Cello, StrChord, LFOramp.
 ## 7. Entradas y salidas
 
 - Entradas de CV (RATIO, FM 2>1, FOLD CV, SHAPE 1, SHAPE 2): 10 V = recorrido completo
-  del knob, escalado por el atenuador de encima de cada jack. MACRO: ±5 V = recorrido completo.
+  del knob, escalado por el atenuador junto a cada jack. MACRO: ±5 V = recorrido completo.
 - FM 1 y AUX: entradas de audio de ±5 V. La luz amarilla de arriba del bloque OUT avisa cuando pasan de 5 V.
 - V/OCT 1 / V/OCT 2: 1 V/oct; V/OCT 2 sigue a V/OCT 1 si no está conectada.
 - SYNC: flanco de subida por encima de unos 0,3 V.

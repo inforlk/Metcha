@@ -723,7 +723,7 @@ struct MetchaGeminaWidget : ModuleWidget {
 		addParam(createParamCentered<FKnob>(mm2px(L::INTFM_PARAM), module, M::INTFM_PARAM));
 		addParam(createParamCentered<FKnobBig>(mm2px(L::COARSE_PARAM), module, M::COARSE_PARAM));
 		addParam(createParamCentered<FKnob>(mm2px(L::SHAPE2_PARAM), module, M::SHAPE2_PARAM));
-		addParam(createParamCentered<FKnobBig>(mm2px(L::RATIO_PARAM), module, M::RATIO_PARAM));
+		addParam(createParamCentered<FKnob>(mm2px(L::RATIO_PARAM), module, M::RATIO_PARAM));
 		addParam(createParamCentered<FKnob>(mm2px(L::FINE_PARAM), module, M::FINE_PARAM));
 		addParam(createParamCentered<FKnob>(mm2px(L::SHAPE1_PARAM), module, M::SHAPE1_PARAM));
 		addParam(createParamCentered<FKnob>(mm2px(L::FOLD_PARAM), module, M::FOLD_PARAM));
@@ -776,4 +776,4 @@ struct MetchaGeminaWidget : ModuleWidget {
 static void openGeminaMenu(MetchaGemina* m) {
  auto* menu=createMenu();MetchaGeminaWidget::quick(menu,m);
 }
-Model* modelMetchaGemina = createModel<MetchaGemina, MetchaGeminaWidget>("MetchaGemina");
+Model* modelMetchaGemina = createModel<MetchaGemina, MetchaGeminaWidget>("Gemina");

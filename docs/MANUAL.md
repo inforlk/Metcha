@@ -124,7 +124,7 @@ VoxTalk, ChipArp, LFOwob, Cello, StrChord, LFOramp.
 ## 7. Inputs and outputs
 
 - CV inputs (RATIO, FM 2>1, FOLD CV, SHAPE 1, SHAPE 2): 10 V = full knob range, scaled by
-  the attenuator above each jack. MACRO CV: ±5 V = full range.
+  the attenuator beside each jack. MACRO CV: ±5 V = full range.
 - FM 1 and AUX: audio inputs, ±5 V. The upper yellow light in the OUT block shows when they go over 5 V.
 - V/OCT 1 / V/OCT 2: 1 V/oct; V/OCT 2 follows V/OCT 1 when nothing is patched.
 - SYNC: rising edge over about 0.3 V.

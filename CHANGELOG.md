@@ -9,4 +9,5 @@
 - Through-zero FM, chords, percussion, echo, vocoder, fold and LFO modes.
 - Smart randomize with parameter locks, quick Undo/Redo and A/B comparison.
 - Custom WAV import/export and three audio quality modes.
-- Preserved patch IDs and migration from earlier development builds.
+- Refined control spacing and label contrast on all three themes; adjacent SHAPE knobs and larger MACRO on the right.
+- VCV Library identifiers: plugin Metcha, module Gemina (old development patch identifiers are not compatible).

@@ -1,4 +1,4 @@
-# Metcha Gemina
+# Metcha — Gemina
 
 **Dual wavetable oscillator for VCV Rack 2 · Version 2.0.0 · GPL-3.0-or-later**
 
@@ -34,22 +34,22 @@ Click the display or right-click the module and choose **8 - Panel Theme**. The 
 
 1. Download the package for your system from [Releases](https://github.com/inforlk/Metcha-Gemina/releases).
 2. In VCV Rack, select **Help → Open user folder**, close Rack, and put the `.vcvplugin` file in the corresponding `plugins-<os>-<cpu>` folder.
-3. Restart Rack. Search for **Metcha Gemina** in the module browser.
+3. Restart Rack. Search for **Gemina** by **Metcha** in the module browser.
 4. Connect a pitch signal to **V/OCT 1**, then connect **MAIN** to a mixer or audio output. Try SHAPE 1, SHAPE 2, RATIO and JOIN.
 5. Connect a trigger to **SYNC** for percussion presets.
 
 | Platform | Package |
 |---|---|
-| Windows x64 | `MetchaGemina-2.0.0-win-x64.vcvplugin` |
-| Linux x64 | `MetchaGemina-2.0.0-lin-x64.vcvplugin` |
-| macOS Intel | `MetchaGemina-2.0.0-mac-x64.vcvplugin` |
-| macOS Apple Silicon | `MetchaGemina-2.0.0-mac-arm64.vcvplugin` |
+| Windows x64 | `Metcha-2.0.0-win-x64.vcvplugin` |
+| Linux x64 | `Metcha-2.0.0-lin-x64.vcvplugin` |
+| macOS Intel | `Metcha-2.0.0-mac-x64.vcvplugin` |
+| macOS Apple Silicon | `Metcha-2.0.0-mac-arm64.vcvplugin` |
 
-If you installed an earlier development build, back up your patches and plugin folder before replacing it. Because 2.0.0 is a fresh version baseline, replacing a higher numbered development build may require removing that old plugin folder while Rack is closed. The module and parameter/port identifiers are retained.
+If you installed an earlier development build, back up your patches and plugin folder before replacing it. While Rack is closed, remove the old `MetchaGemina` plugin folder from the platform-specific plugins directory to avoid duplicate modules. This release uses the plugin identifier `Metcha` and module identifier `Gemina`; patches using the old identifiers will not load this module automatically.
 
 ## Controls and menu
 
-The eight sound knobs are arranged in a single row. The 16 jacks are organized in two rows, with MAIN, OSC 2, PULSE and FOLD grouped in the center. All eight CV attenuators sit beside their respective inputs.
+The eight sound knobs are arranged in a single row: PITCH, FINE, SHAPE 1, SHAPE 2, FOLD, FM 2>1, RATIO and MACRO. PITCH and MACRO are larger; RATIO is the smaller knob to the left of MACRO. The 16 jacks are organized in two rows, with MAIN, OSC 2, PULSE and FOLD grouped in the center. All eight CV attenuators sit beside their respective inputs with extra clearance for cables and fingers. Secondary labels use higher contrast.
 
 | Menu option | Function |
 |---|---|
