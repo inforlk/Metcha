@@ -40,10 +40,10 @@ Click the display or right-click the module and choose **8 - Panel Theme**. The 
 
 | Platform | Package |
 |---|---|
-| Windows x64 | `Metcha-2.0.0-win-x64.vcvplugin` |
-| Linux x64 | `Metcha-2.0.0-lin-x64.vcvplugin` |
-| macOS Intel | `Metcha-2.0.0-mac-x64.vcvplugin` |
-| macOS Apple Silicon | `Metcha-2.0.0-mac-arm64.vcvplugin` |
+| Windows x64 | `Gemina-2.0.0-win-x64.vcvplugin` |
+| Linux x64 | `Gemina-2.0.0-lin-x64.vcvplugin` |
+| macOS Intel | `Gemina-2.0.0-mac-x64.vcvplugin` |
+| macOS Apple Silicon | `Gemina-2.0.0-mac-arm64.vcvplugin` |
 
 If you installed an earlier development build, back up your patches and plugin folder before replacing it. While Rack is closed, remove the old `MetchaGemina` plugin folder from the platform-specific plugins directory to avoid duplicate modules. This release uses the plugin identifier `Metcha` and module identifier `Gemina`; patches using the old identifiers will not load this module automatically.
 

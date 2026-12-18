@@ -48,12 +48,12 @@ jobs:
             exit 0
           fi
           version=$(jq -er .version plugin.json)
-          slug=$(jq -er .slug plugin.json)
+          release_name=$(jq -er 'if (.modules | length) == 1 then .modules[0].slug else .slug end' plugin.json)
           [[ "$version" =~ ^[0-9]+\.[0-9]+\.[0-9]+$ ]]
           test "$GITHUB_REF_NAME" = "v$version"
           git merge-base --is-ancestor HEAD origin/main
           if gh api "repos/$GITHUB_REPOSITORY/releases/tags/$GITHUB_REF_NAME" > existing-release.json 2> release-error.txt; then
-            if ! jq -e --arg prefix "$slug-$version-" '(.draft == false) and ([.assets[] | select(.size > 0) | .name] as $names | ["win-x64","lin-x64","mac-x64","mac-arm64"] | all(. as $p | $names | index($prefix + $p + ".vcvplugin") != null))' existing-release.json >/dev/null; then
+            if ! jq -e --arg prefix "$release_name-$version-" '(.draft == false) and ([.assets[] | select(.size > 0) | .name] as $names | ["win-x64","lin-x64","mac-x64","mac-arm64"] | all(. as $p | $names | index($prefix + $p + ".vcvplugin") != null))' existing-release.json >/dev/null; then
               echo "::error::Existing release is incomplete; manual review required."
               exit 1
             fi
@@ -168,9 +168,9 @@ jobs:
           test "$GITHUB_REF_NAME" = "v$version"
           git merge-base --is-ancestor HEAD origin/main
           if gh release view "$GITHUB_REF_NAME" >/dev/null 2>&1; then
-            slug=$(jq -er .slug plugin.json)
+            release_name=$(jq -er 'if (.modules | length) == 1 then .modules[0].slug else .slug end' plugin.json)
             gh release view "$GITHUB_REF_NAME" --json isDraft,assets > existing-release.json
-            jq -e --arg prefix "$slug-$version-" '(.isDraft == false) and ([.assets[] | select(.size > 0) | .name] as $names | ["win-x64","lin-x64","mac-x64","mac-arm64"] | all(. as $p | $names | index($prefix + $p + ".vcvplugin") != null))' existing-release.json >/dev/null
+            jq -e --arg prefix "$release_name-$version-" '(.isDraft == false) and ([.assets[] | select(.size > 0) | .name] as $names | ["win-x64","lin-x64","mac-x64","mac-arm64"] | all(. as $p | $names | index($prefix + $p + ".vcvplugin") != null))' existing-release.json >/dev/null
             echo "Release already published with all four packages; leaving it unchanged."
             echo "existing=true" >> "$GITHUB_OUTPUT"
           else
@@ -185,13 +185,14 @@ jobs:
         run: |
           version=$(jq -er .version plugin.json)
           slug=$(jq -er .slug plugin.json)
+          release_name=$(jq -er 'if (.modules | length) == 1 then .modules[0].slug else .slug end' plugin.json)
           mkdir -p release
           for platform in win-x64 lin-x64 mac-x64 mac-arm64; do
             expected="$slug-$version-$platform.vcvplugin"
             mapfile -t matches < <(find "_artifacts/$platform" -type f -name "$expected")
             test "${#matches[@]}" -eq 1
             test -s "${matches[0]}"
-            cp "${matches[0]}" "release/$expected"
+            cp "${matches[0]}" "release/$release_name-$version-$platform.vcvplugin"
           done
       - name: Generate release notes
         if: steps.validate.outputs.existing == 'false'
