@@ -1,5 +1,5 @@
 """Render the existing panel + original control vector assets, no Rack GUI required.
-Screen contents are a static illustration of the Easy LCD; not a screenshot.
+Screen shows the static GEMINA startup logo using the module’s own LCD glyphs; not a screenshot.
 """
 from pathlib import Path
 import re, subprocess, sys
@@ -14,8 +14,10 @@ lcd_rgb=re.search(r'THEME_LCD_RGB\[\]=\{([^}]+)\}',(root/'src/Usability.hpp').re
 lcd_colors=[f'#{int(v,16):06x}' for v in lcd_rgb.split(',')]
 def mix(a,b,x):
  return '#'+''.join(f'{round(int(a[i:i+2],16)*(1-x)+int(b[i:i+2],16)*x):02x}' for i in (1,3,5))
+glyphs = [[int(v,16) for v in group.split(',')] for group in re.findall(r'\{(0x[0-9a-fA-Fx,]+)\}',(root/'src/LcdFont.hpp').read_text())]
+assert len(glyphs) == 95
 for theme,(name,base) in enumerate(panels):
- accent=lcd_colors[theme];secondary=mix(accent,'#ffffff',.4);muted=mix(secondary,'#050505',.25);bg=mix('#050505',accent,.036)
+ accent=lcd_colors[theme];bg=mix('#050505',accent,.036)
  s=(root/f'res/{base}.svg').read_text().split('</svg>')[0]
  for n,X,Y in re.findall(r'Vec (\w+)\(([\d.]+)f, ([\d.]+)f\)',(root/'src/layout.hpp').read_text()):
   x,y=float(X),float(Y)
@@ -28,7 +30,19 @@ for theme,(name,base) in enumerate(panels):
  layout=(root/'src/layout.hpp').read_text()
  sx,sy,sw,sh=map(float,re.search(r'SCREEN\(rack::math::Vec\(([\d.]+)f, ([\d.]+)f\), rack::math::Vec\(([\d.]+)f, ([\d.]+)f\)\)',layout).groups())
  s+=f'<rect x="{sx}" y="{sy}" width="{sw}" height="{sh}" rx=".6" fill="{bg}"/>'
- s+=f'<g font-family="DejaVu Sans" fill="{accent}"><text x="{sx+1.6}" y="{sy+3.4}" font-size="2.6" fill="{secondary}">JOIN</text><text x="{sx+sw-1.6}" y="{sy+3.4}" font-size="2.3" text-anchor="end" fill="{muted}">MENU</text><text x="{sx+1.6}" y="{sy+12.0}" font-size="5.6">Solo</text><text x="{sx+1.6}" y="{sy+18.7}" font-size="2.9" fill="{secondary}">1: Basic1   2: Harm1</text></g></svg>'
+ # Match FLcd::drawIntro at the settled phase, after the light sweep.
+ pitch=min(sw*.92/47,sh*.86/16)
+ dot=pitch*.84
+ x0=sx+(sw-47*pitch)/2
+ y0=sy+(sh-15.5*pitch)/2
+ for ci,ch in enumerate(' GEMINA '):
+  for y,row in enumerate(glyphs[ord(ch)-32]):
+   for x in range(5):
+    on=bool(row & (16>>x))
+    px=x0+(ci*6+x)*pitch
+    py=y0+(4.25+y)*pitch
+    s+=f'<rect x="{px:.4f}" y="{py:.4f}" width="{dot:.4f}" height="{dot:.4f}" fill="{accent}" opacity="{1 if on else .08}"/>'
+ s+='</svg>' 
  svg=out/f'{base}.svg'; svg.write_text(s)
  png=out/f'{base}.png'; subprocess.run(['inkscape',str(svg),'--export-filename='+str(png),'--export-width=900'],check=True,capture_output=True)
 # Composite for the three new themes.
