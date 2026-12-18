@@ -1,7 +1,7 @@
 {
   "slug": "MetchaGemina",
   "name": "Metcha Gemina",
-  "version": "2.3.0",
+  "version": "2.0.0",
   "license": "GPL-3.0-or-later",
   "brand": "Metcha",
   "author": "Pablo",
@@ -11,7 +11,7 @@
   "manualUrl": "https://github.com/inforlk/Metcha-Gemina/blob/main/docs/MANUAL.md",
   "sourceUrl": "https://github.com/inforlk/Metcha-Gemina",
   "donateUrl": "",
-  "changelogUrl": "https://github.com/inforlk/Metcha-Gemina/releases",
+  "changelogUrl": "https://github.com/inforlk/Metcha-Gemina/blob/main/CHANGELOG.md",
   "modules": [
     {
       "slug": "MetchaGemina",

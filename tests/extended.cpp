@@ -2,7 +2,7 @@
 Plugin* pluginInstance=nullptr;
 int main(){
  using M=MetchaGemina;M m;
- assert(m.presets.size()==128);
+ assert(m.presets.size()==PRESET_SLOTS);
  for(int b=0;b<128;b++)for(int w=0;w<8;w++){
  auto a=tables().get(b,w,0);float peak=0;for(int i=0;i<512;i++){assert(std::isfinite(a[i]));peak=std::max(peak,std::abs(a[i]));}assert(peak>.1f);}
  for(int i=0;i<96;i++)assert(CHORD_BASE[i].n>=1&&CHORD_BASE[i].n<=6);
@@ -21,5 +21,5 @@ int main(){
  auto root=m.dataToJson();M restored;restored.dataFromJson(root);json_decref(root);
  assert(restored.wave&&restored.slot==127&&restored.presets[127].favorite&&restored.set.chordType==95&&restored.set.bank[0]==128);
  restored.process(args);bool rejected=false;try{wave230::decode({1,2,3},512);}catch(...){rejected=true;}assert(rejected);
- printf("PASS 1024 waves, 96 chord entries, 64 factory slots, 16 JOIN, 16-channel outputs, WAV and patch roundtrip, truncated WAV rejection\n");
+ printf("PASS 1024 waves, 96 chord entries, 256 factory slots, 16 JOIN, 16-channel outputs, WAV and patch roundtrip, truncated WAV rejection\n");
 }

@@ -5,7 +5,30 @@
 Metcha Gemina is a dual digital wavetable oscillator for VCV Rack 2 (28 HP). Oscillator 1
 and oscillator 2 read from wavetable banks, and a **join mode** joins them into MAIN.
 Oscillator 2 is also on OSC 2. Around them are FM, tilt, chords, percussion, an echo, a
-vocoder, a wavefolder, a logic pulse output and 64 presets.
+vocoder, a wavefolder, a logic pulse output and 256 factory sounds.
+
+## Interface and presets
+
+Gemina has three minimalist panel themes: **Pure** (graphite and white), **Mono** (ivory and warm light), and **Grid** (dark and teal). Choose a theme in **8 - Panel Theme**, or set it as the default for new modules. The LCD and nine indicators follow the theme.
+
+Click the LCD or right-click the module to open the same menu:
+
+1. OSC 1 Wavetable
+2. OSC 2 Wavetable
+3. JOIN mode
+4. Chord type
+5. MACRO destinations
+6. Presets (search, categories, favorites and management)
+7. Sound tools (randomize, Undo/Redo, A/B)
+8. Panel Theme
+9. Display (text, oscilloscope, spectrum, animation, brightness)
+10. Audio quality
+11. WAV import / export
+12. Quick guide
+
+There are 256 factory sounds and 128 personal slots (384 total). Factory slots are 1–64 and 129–320; user slots are 65–128 and 321–384. See the [factory preset catalogue](PRESETS.csv). Percussion requires a trigger at SYNC. Search by name, number or category, mark favorites, rename and classify, or import/export banks. Save to a chosen slot with confirmation.
+
+Use the explicit MACRO destinations menu to route modulation. Undo/Redo covers the last quick sound change; A/B compares two temporary sound snapshots (not cables, external CV or stored banks). Smart randomize can lock selected control groups; pitch is locked by default. Back up your patches and banks before installing.
 
 ## 1. Quick start
 
@@ -19,15 +42,8 @@ Open `patches/Gemina Basic.vcv` for a ready-made example.
 
 ## 2. The display and the encoder
 
-The display has two lines of 8 characters:
+The display shows the currently selected setting, preset, wavetable or JOIN mode. Moving a knob briefly shows its value; SHAPE shows the interpolated waveform. Turn the encoder to edit the selected setting and click it to enter or leave **preset mode** (indicated by the theme-colored light). Click the LCD to open the numbered menu.
 
-- **Line 1** shows the last setting chosen with a **left** button (bank, CYCLE, chord
-  type, sync, pulse source, AUX).
-- **Line 2** shows the last setting chosen with a **right** button (join, tilt or
-  drive, echo, detune or decay).
-
-A blinking block marks the line that the encoder changes. Turn the encoder to change
-the value, and click it to enter or leave **preset mode** (orange light above it).
 
 ## 3. Left buttons
 
@@ -67,8 +83,7 @@ MAIN the carrier).
 | ECHO | Echo amount (99 = infinite repeat) | 0–99 |
 | DETUNE / DECAY | Detune of the chord voices / percussion decay | 0–99 |
 
-Press a right button once to show its setting; press it **again** to switch **MACRO** on
-or off for it. With MACRO on, the display shows the base value and the MACRO offset, for
+Press a right button to show its setting. Use **5 - MACRO destinations** in the LCD menu to enable or disable a route. With MACRO on, the display shows the base value and the MACRO offset, for
 example `ti:03-00`, and the MACRO knob and CV move the value up and down.
 
 **Join modes**: *solo* (osc 1 alone), *mult* (multiply), *low* (the lower of the two),
@@ -82,18 +97,18 @@ from a short comb up to 8 seconds in LFO mode, with a glide when it changes.
 
 | Button | Light | Function |
 |---|---|---|
-| SYNC 1 | green | Oscillator 1 syncs oscillator 2 with the selected sync mode |
-| CHORD | orange | Osc 1 becomes 8 voices playing the chord type; TILT becomes DRIVE |
-| QUANT | green | RATIO snaps to 16 ratios: 1/8, 3/16, 1/4, 5/16, 3/8, 1/2, 5/8, 3/4, 1, 5/4, 3/2, 2, 3, 4, 6, 8 |
+| SYNC 1 | theme color | Oscillator 1 syncs oscillator 2 with the selected sync mode |
+| CHORD | theme color | Osc 1 becomes 8 voices playing the chord type; TILT becomes DRIVE |
+| QUANT | theme color | RATIO snaps to 16 ratios: 1/8, 3/16, 1/4, 5/16, 3/8, 1/2, 5/8, 3/4, 1, 5/4, 3/2, 2, 3, 4, 6, 8 |
 | LFO | 1 / 2 | Steps through osc 2 LFO → osc 1 LFO → both → off (128 times lower) |
-| PERC | green | MAIN goes through a decay envelope fired by SYNC |
+| PERC | theme color | MAIN goes through a decay envelope fired by SYNC |
 
 QUANT only quantizes RATIO. V/OCT 2 still controls the second oscillator.
 
 ## 6. Preset mode
 
-Click the encoder: the orange light turns on and the display shows the preset slot. Turn
-the encoder to choose one of 128 slots.
+Click the encoder: the preset light turns on and the display shows the preset slot. Turn
+the encoder to choose one of 384 slots.
 
 - **SAVE**: press, turn the encoder right to `Save?` yes, press again to store.
 - **LOAD**: loads the slot.
@@ -102,7 +117,7 @@ the encoder to choose one of 128 slots.
   MACRO), first slot, last slot and clock divider. Each SYNC trigger then steps the presets.
 
 Click the encoder again to go back. Presets are stored in the patch. Right-click →
-*Reset presets to factory* restores the 64 factory presets, including Init, GlassFM, RingBell,
+*Reset presets to factory* restores the 256 factory presets (and clears user slots; export first), including Init, GlassFM, RingBell,
 PongBass, XorGrit, Chord7, MinPad, PercKick, SyncLead, Glitch, EchoComb, FoldSaw, TiltFb,
 VoxTalk, ChipArp, LFOwob, Cello, StrChord, LFOramp.
 
@@ -118,14 +133,14 @@ VoxTalk, ChipArp, LFOwob, Cello, StrChord, LFOramp.
 
 ## 8. Lights
 
-- Orange light above the encoder: preset mode.
-- The two yellow lights in the OUT block: input peak and pulse output; in LFO mode they follow
+- Theme-colored light above the encoder: preset mode.
+- The two lights in the OUT block: input peak and pulse output; in LFO mode they follow
   the LFOs.
 - Toggle lights as listed above.
 
 ## 9. Panel
 
-Gemina has one dark panel (#1D1F23) with orange blocks. When the module is added, the display plays a short GEMINA intro (about 2.6 s).
+Gemina has three panel themes: Pure, Mono and Grid, selected under **8 - Panel Theme**. When the module is added, the display plays a short GEMINA intro (about 2.6 s).
 
 ## 10. Audio quality
 
@@ -135,8 +150,8 @@ Right-click the module and choose **Audio quality**. Eco (2×, linear) is the de
 
 Right-click to choose either oscillator's bank (128 banks of eight waves), activate any of 96 chords or select one of 16 JOIN modes. ADD and SUB halve the sum and difference, MAX takes the higher signal, OR and NAND combine bits, MORPH blends with MACRO, FOLD folds the sum and PHASE modulates oscillator 1's phase. Check older patches that modulate JOIN because its range has expanded.
 
-All four outputs support up to 16 channels. The first SYNC channel drives the shared sequencer. Display controls the light panel, brightness, intro and scope or spectrum for the first MAIN channel. Return to Text to see settings.
+All four outputs support up to 16 channels. The first SYNC channel drives the shared sequencer. **9 - Display** controls brightness, intro and scope or spectrum for the first MAIN channel. Return to Text to see settings.
 
-Presets loads sounds directly. A fresh instance has factory sounds in the first 64 of 128 slots. Manage presets supports names of up to eight ASCII characters, favorites and JSON bank exchange. Export a backup before importing or resetting slots. Smart randomize preserves tuning and sync.
+Presets loads sounds directly. A fresh instance has factory sounds at slots 1–64 and 129–320, and user slots at 65–128 and 321–384. Manage presets supports names of up to eight ASCII characters, favorites and JSON bank exchange. Export a backup before importing or resetting slots. Smart randomize preserves tuning and sync.
 
 Wavetables loads a WAV into OSC 1. Choose a single cycle or 256, 512, 1024, 2048 or 4096 samples per frame. Use mono or stereo PCM16/24/32 or float32. Each import replaces the shared Custom table for both oscillators. Patches retain this table, JSON banks omit it. Export OSC 1 separately as eight 512-sample frames in PCM16.
