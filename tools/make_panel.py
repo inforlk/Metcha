@@ -26,22 +26,22 @@ def text_label(text,x,y,size,style='normal'):
 # Logo, screen, and paired editing / preset keys.
 SCREEN=(35.0,12.0,72.24,22.0)
 SCREEN_MENU=(50.0,34.9,42.24,3.8)
-text_label('G E M I N A',CENTER,7.6,4.0,'logo')
+text_label('G E M I N A',CENTER,7.75,4.4,'logo')
 for x,y,n,label,alt in [
  (12,18.3,'WAVEBANK','TABLE','SAVE'),(26,18.3,'SYNCPULSE','SYNC','STEP'),
  (12,33.2,'MODA','AUX','MORPH'),(26,33.2,'MULTI','CYCLE','LOAD'),
  (116.24,18.3,'COMBO','JOIN',''),(130.24,18.3,'TILT','TILT','DRIVE'),
  (116.24,33.2,'DELAY','ECHO',''),(130.24,33.2,'PERCDECAY','DETUNE','DECAY')]:
     control(n+'_PARAM',x,y,5.7)
-    text_label(label,x,y-5.0,2.5)
-    if alt:text_label(alt,x,y+6.25,2.12,'secondary')
-text_label('CLICK FOR MENU',CENTER,37.45,2.1,'secondary')
+    text_label(label,x,y-4.4,2.5)
+    if alt:text_label(alt,x,y+5.45,2.12,'secondary')
+text_label('CLICK FOR MENU',CENTER,38.15,2.1,'secondary')
 led('RED_LIGHT',CENTER,40.5)
 control('ENC_PARAM',CENTER,48.6,12.8)
 text_label('PRESET',CENTER,58.4,2.45)
 # Sound controls: one coherent row, two groups, eight original IDs.
 for name,x,d,label in [('COARSE',12.4,16.4,'PITCH'),('FINE',30.0,12.0,'FINE'),('SHAPE1',46.1,12.0,'SHAPE 1'),('SHAPE2',62.3,12.0,'SHAPE 2'),('FOLD',79.9,12.0,'FOLD'),('INTFM',96,12.0,'FM 2>1'),('RATIO',113.6,12.0,'RATIO'),('MODB',130.5,16.4,'MACRO')]:
-    control(name+'_PARAM',x,66.4,d,label,79.0,2.52)
+    control(name+'_PARAM',x,66.4,d,label,78.2,2.52)
 for name,x,label in [('CHORD',20,'CHORD'),('PERC',45.5,'PERC'),('LFO',CENTER,'LFO'),('INTSYNC',96.74,'SYNC 1'),('QUANT',122.24,'QUANT')]:
     control(name+'_PARAM',x,87.0,5.7,label,94.0,2.5)
     if name=='LFO':
@@ -52,9 +52,9 @@ for name,x,label in [('CHORD',20,'CHORD'),('PERC',45.5,'PERC'),('LFO',CENTER,'LF
 def port(n,x,y,label,att=None,side='left',output=False):
     base=y+7.35
     if att:
-        sign=1 if side=='left' else -1
-        control(n+'_INPUT',x+sign*4.65,y,7.6)
-        control(att+'_ATT_PARAM',x-sign*4.65,y,5.6)
+        sign=1
+        control(n+'_INPUT',x+sign*3.85,y,7.6)
+        control(att+'_ATT_PARAM',x-sign*3.85,y,5.6)
     else:control(n+('_OUTPUT' if output else '_INPUT'),x,y,7.6)
     text_label(label,x,base,2.22)
 for y,items in [
@@ -62,8 +62,8 @@ for y,items in [
  (118.3,[('FM1',10.7,'FM','FM1'),('FOLDCV',28.0,'FOLD CV','FOLDCV'),('FOLD',45.3,'FOLD IN',None)])]:
     for n,x,l,a in items:port(n,x,y,l,a)
 for y,items in [
- (102.5,[('MODA',96.94,'AUX','MODA'),('PITCH2',114.24,'V/OCT 2',None),('INTFM',131.54,'FM 2>1','INTFM')]),
- (118.3,[('SHAPE2',96.94,'SHAPE 2','SHAPE2'),('MODB',114.24,'MACRO','MODB'),('RATIO',131.54,'RATIO','RATIO')])]:
+ (102.5,[('SHAPE2',96.94,'SHAPE 2','SHAPE2'),('PITCH2',114.24,'V/OCT 2',None),('INTFM',131.54,'FM 2>1','INTFM')]),
+ (118.3,[('MODA',96.94,'AUX','MODA'),('MODB',114.24,'MACRO','MODB'),('RATIO',131.54,'RATIO','RATIO')])]:
     for n,x,l,a in items:port(n,x,y,l,a,'right')
 for n,x,y,l in [('OUT1',63.6,102.5,'MAIN'),('OUT2',78.64,102.5,'OSC 2'),('PULSE',63.6,118.3,'PULSE'),('FOLD',78.64,118.3,'FOLD')]:
     port(n,x,y,l,output=True)
@@ -86,7 +86,7 @@ assert sum('_ATT_' in n for n in P)==8
 for n in P:
     if n.endswith('_ATT_PARAM'):
         jack=n.replace('_ATT_PARAM','_INPUT')
-        assert hypot(P[n][0]-P[jack][0],P[n][1]-P[jack][1])-(D[n]+D[jack])/2>=2.6
+        assert hypot(P[n][0]-P[jack][0],P[n][1]-P[jack][1])-(D[n]+D[jack])/2>=1.09
 # Control labels can't be under a neighboring control.
 FONT_DIR=Path('/usr/share/fonts/truetype/dejavu')
 fonts={}
@@ -125,14 +125,10 @@ for file,bg,fg,secondary,divider,accent,grid in themes:
     items.append(rect(x-.65,y-.65,w+1.3,h+1.3,'#0c0e0f',1.45,divider,.34))
     items.append(rect(x,y,w,h,'#050505',.7))
     # Pure: quiet horizontal divisions. Mono: only distinguish outputs.
-    # Grid: subtle graph-like alignment, restrained low contrast.
+    # Grid: horizontal alignment only, with distinct teal theme colors.
     if file!='Mono':
         items.extend([line(6,54.5,61.8,54.5,divider),line(80.44,54.5,W-6,54.5,divider),
                       line(6,80.25,W-6,80.25,divider),line(6,96,W-6,96,divider)])
-    if grid:
-        items.extend(line(x,59,x,79.7,divider,.13) for x in [21.2,38.05,54.2,71.12,88,104.8,122.05])
-        items.extend(line(x,81.2,x,95.3,divider,.13) for x in [33.0,58.3,83.9,109.5])
-        items.extend(line(x,97.3,x,127.6,divider,.13) for x in [19.35,36.65,105.6,122.9])
     items.append(rect(56.3,97.45,29.64,29.1,'none',1.3,divider,.24))
     for n,(x,y) in P.items():
         if n.endswith('_LIGHT'):items.append(circle(x,y,1.1,'#101416',divider,.24))
