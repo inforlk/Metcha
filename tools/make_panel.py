@@ -43,10 +43,10 @@ text_label('PRESET',CENTER,58.4,2.45)
 for name,x,d,label in [('COARSE',12.4,16.4,'PITCH'),('FINE',30.0,12.0,'FINE'),('SHAPE1',46.1,12.0,'SHAPE 1'),('SHAPE2',62.3,12.0,'SHAPE 2'),('FOLD',79.9,12.0,'FOLD'),('INTFM',96,12.0,'FM 2>1'),('RATIO',113.6,12.0,'RATIO'),('MODB',130.5,16.4,'MACRO')]:
     control(name+'_PARAM',x,66.4,d,label,78.2,2.52)
 for name,x,label in [('CHORD',20,'CHORD'),('PERC',45.5,'PERC'),('LFO',CENTER,'LFO'),('INTSYNC',96.74,'SYNC 1'),('QUANT',122.24,'QUANT')]:
-    control(name+'_PARAM',x,87.0,5.7,label,94.0,2.5)
+    control(name+'_PARAM',x,87.9,5.7,label,94.0,2.5)
     if name=='LFO':
-        led('LFO1_LIGHT',x-2.5,82.5);led('LFO2_LIGHT',x+2.5,82.5)
-    else:led(name+'_LIGHT',x,82.5)
+        led('LFO1_LIGHT',x-2.5,82.65);led('LFO2_LIGHT',x+2.5,82.65)
+    else:led(name+'_LIGHT',x,82.65)
 # Two rows, each with three inputs per side, two outputs in the middle.
 # Trim remains directly beside its CV socket, not above an unrelated port.
 def port(n,x,y,label,att=None,side='left',output=False):
@@ -58,7 +58,7 @@ def port(n,x,y,label,att=None,side='left',output=False):
     else:control(n+('_OUTPUT' if output else '_INPUT'),x,y,7.6)
     text_label(label,x,base,2.22)
 for y,items in [
- (102.5,[('PITCH1',10.7,'V/OCT 1',None),('SYNC',28.0,'SYNC',None),('SHAPE1',45.3,'SHAPE 1','SHAPE1')]),
+ (102.5,[('PITCH1',10.7,'V/OCT 1',None),('SYNC',28.0,'SYNC/TRIG',None),('SHAPE1',45.3,'SHAPE 1','SHAPE1')]),
  (118.3,[('FM1',10.7,'FM','FM1'),('FOLDCV',28.0,'FOLD CV','FOLDCV'),('FOLD',45.3,'FOLD IN',None)])]:
     for n,x,l,a in items:port(n,x,y,l,a)
 for y,items in [
@@ -149,7 +149,7 @@ for name,d in [('Knob',12.0),('KnobBig',16.4),('KnobMacro',16.4),('Trim',5.6)]:
     s+=line(c,c*.18,c,c*.60,'#f1f3f5',.38 if d>7 else .24)
     emit(name,d,s)
 d=12.8;c=d/2
-emit('Encoder',d,circle(c,c,c-.05,'#111416','#55595b',.18)+circle(c,c,c-.5,'#c7c9c8','#f0f0ee',.28)+circle(c,c,c-.9,'#bfc1c0')+line(c,.95,c,2.05,'#444a4c',.35))
+emit('Encoder',d,circle(c,c,c-.05,'#111416','#55595b',.18)+circle(c,c,c-.5,'#c7c9c8','#f0f0ee',.28)+circle(c,c,c-.9,'#bfc1c0')+line(c,.95,c,3.45,'#444a4c',.35))
 # Button frames: neutral matte, no competing colors.
 for state,color in [(0,'#363a3e'),(1,'#73797d')]:
     d=5.7;c=d/2

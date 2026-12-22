@@ -1,4 +1,4 @@
 <?xml version="1.0" encoding="UTF-8"?>
 <svg xmlns="http://www.w3.org/2000/svg" width="12.8mm" height="12.8mm" viewBox="0 0 12.8 12.8">
-<circle cx="6.4" cy="6.4" r="6.3500000000000005" fill="#111416" stroke="#55595b" stroke-width="0.18"/><circle cx="6.4" cy="6.4" r="5.9" fill="#c7c9c8" stroke="#f0f0ee" stroke-width="0.28"/><circle cx="6.4" cy="6.4" r="5.5" fill="#bfc1c0"/><line x1="6.4" y1="0.95" x2="6.4" y2="2.05" stroke="#444a4c" stroke-width="0.35" stroke-linecap="round"/>
+<circle cx="6.4" cy="6.4" r="6.3500000000000005" fill="#111416" stroke="#55595b" stroke-width="0.18"/><circle cx="6.4" cy="6.4" r="5.9" fill="#c7c9c8" stroke="#f0f0ee" stroke-width="0.28"/><circle cx="6.4" cy="6.4" r="5.5" fill="#bfc1c0"/><line x1="6.4" y1="0.95" x2="6.4" y2="3.45" stroke="#444a4c" stroke-width="0.35" stroke-linecap="round"/>
 </svg>

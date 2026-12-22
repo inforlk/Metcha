@@ -1,4 +1,4 @@
-# Metcha Gemina: Manual
+# Metcha Gemina: Manual — 2.0.1
 
 [Español](MANUAL.es.md) · [Back to README](../README.md)
 
@@ -26,7 +26,7 @@ Click the LCD or right-click the module to open the same menu:
 11. WAV import / export
 12. Quick guide
 
-There are 256 factory sounds and 128 personal slots (384 total). Factory slots are 1–64 and 129–320; user slots are 65–128 and 321–384. See the [factory preset catalogue](PRESETS.csv). Percussion requires a trigger at SYNC. Search by name, number or category, mark favorites, rename and classify, or import/export banks. Save to a chosen slot with confirmation.
+There are 256 factory sounds and 128 personal slots (384 total). Factory slots are 1–64 and 129–320; user slots are 65–128 and 321–384. See the [factory preset catalogue](PRESETS.csv). Percussion requires a trigger at SYNC/TRIG. Search by name, number or category, mark favorites, rename and classify, or import/export banks. Save to a chosen slot with confirmation.
 
 Use the explicit MACRO destinations menu to route modulation. Undo/Redo covers the last quick sound change; A/B compares two temporary sound snapshots (not cables, external CV or stored banks). Smart randomize can lock selected control groups; pitch is locked by default. Back up your patches and banks before installing.
 
@@ -64,7 +64,7 @@ the pitch drops by that factor and the timbre becomes a sequence of waves.
 
 **Sync modes**: Sy:Reset (reset both), Sy:Half (halve the phases), Sy:Rvrse (reverse
 direction), Sy:Wait (play one cycle and wait), Sy:Kick (push the phases), Sy:1>2 (osc 1
-resets osc 2), Sy:2>1 (osc 2 resets osc 1), Sy:Off. The sync source is the SYNC jack,
+resets osc 2), Sy:2>1 (osc 2 resets osc 1), Sy:Off. The sync source is the SYNC/TRIG jack,
 or oscillator 1 when **SYNC 1** is on.
 
 **PULSE sources**: p1+ (osc 1 positive), cyc (end of cycle of osc 1, default), p2+, p2-,
@@ -101,7 +101,7 @@ from a short comb up to 8 seconds in LFO mode, with a glide when it changes.
 | CHORD | theme color | Osc 1 becomes 8 voices playing the chord type; TILT becomes DRIVE |
 | QUANT | theme color | RATIO snaps to 16 ratios: 1/8, 3/16, 1/4, 5/16, 3/8, 1/2, 5/8, 3/4, 1, 5/4, 3/2, 2, 3, 4, 6, 8 |
 | LFO | 1 / 2 | Steps through osc 2 LFO → osc 1 LFO → both → off (128 times lower) |
-| PERC | theme color | MAIN goes through a decay envelope fired by SYNC |
+| PERC | theme color | MAIN goes through a decay envelope fired by SYNC/TRIG |
 
 QUANT only quantizes RATIO. V/OCT 2 still controls the second oscillator.
 
@@ -114,7 +114,7 @@ the encoder to choose one of 384 slots.
 - **LOAD**: loads the slot.
 - **MORPH**: MACRO fades from the panel (`Pnl`) to the chosen preset (`Prs`).
 - **STEP**: press repeatedly for mode (off, forward, reverse, forward/reverse, random,
-  MACRO), first slot, last slot and clock divider. Each SYNC trigger then steps the presets.
+  MACRO), first slot, last slot and clock divider. Each SYNC/TRIG trigger then steps the presets.
 
 Click the encoder again to go back. Presets are stored in the patch. Right-click →
 *Reset presets to factory* restores the 256 factory presets (and clears user slots; export first), including Init, GlassFM, RingBell,
@@ -127,7 +127,7 @@ VoxTalk, ChipArp, LFOwob, Cello, StrChord, LFOramp.
   the attenuator beside each jack. MACRO CV: ±5 V = full range.
 - FM 1 and AUX: audio inputs, ±5 V. The upper yellow light in the OUT block shows when they go over 5 V.
 - V/OCT 1 / V/OCT 2: 1 V/oct; V/OCT 2 follows V/OCT 1 when nothing is patched.
-- SYNC: rising edge over about 0.3 V.
+- SYNC/TRIG: rising edge over about 0.3 V.
 - FOLD input: wavefolder source, normalled to MAIN.
 - Outputs: MAIN, OSC 2 and FOLD are ±6 V audio; PULSE is 0 / 5 V.
 
@@ -140,17 +140,17 @@ VoxTalk, ChipArp, LFOwob, Cello, StrChord, LFOramp.
 
 ## 9. Panel
 
-Gemina has three panel themes: Pure, Mono and Grid, selected under **8 - Panel Theme**. When the module is added, the display plays a short GEMINA intro (about 2.6 s).
+Gemina has three panel themes: Pure, Mono and Grid, selected under **8 - Panel Theme**. By default, the display plays a short GEMINA intro (about 2.6 s) only when a new module is inserted. Opening a saved patch goes straight to the operational display; changing presets or themes does not restart the intro. Disable it in **9 - Display → Startup animation**.
 
 ## 10. Audio quality
 
 Right-click the module and choose **Audio quality**. Eco (2×, linear) is the default, including for older patches. Normal (4×) and Ultra (8×) use cubic interpolation and more CPU. Oversampling applies to the oscillators, JOIN and FOLD. The setting is saved per module in the patch. Higher settings can change the timbre and filter latency. Bank changes crossfade over 5 ms. Preset loads and quality switches use a 2 ms ramp on audio outputs, leaving PULSE unchanged.
 
-## Gemina 2.3.0
+## Additional controls and features
 
-Right-click to choose either oscillator's bank (128 banks of eight waves), activate any of 96 chords or select one of 16 JOIN modes. ADD and SUB halve the sum and difference, MAX takes the higher signal, OR and NAND combine bits, MORPH blends with MACRO, FOLD folds the sum and PHASE modulates oscillator 1's phase. Check older patches that modulate JOIN because its range has expanded.
+Right-click to choose either oscillator's bank (128 banks of eight waves), activate any of 96 chords or select one of 16 JOIN modes. ADD and SUB halve the sum and difference, MAX takes the higher signal, OR and NAND combine bits, MORPH blends with MACRO, FOLD folds the sum and PHASE modulates oscillator 1's phase.
 
-All four outputs support up to 16 channels. The first SYNC channel drives the shared sequencer. **9 - Display** controls brightness, intro and scope or spectrum for the first MAIN channel. Return to Text to see settings.
+All four outputs support up to 16 channels. The first SYNC/TRIG channel drives the shared sequencer. **9 - Display** controls brightness, intro and scope or spectrum for the first MAIN channel. Return to Text to see settings.
 
 Presets loads sounds directly. A fresh instance has factory sounds at slots 1–64 and 129–320, and user slots at 65–128 and 321–384. Manage presets supports names of up to eight ASCII characters, favorites and JSON bank exchange. Export a backup before importing or resetting slots. Smart randomize preserves tuning and sync.
 

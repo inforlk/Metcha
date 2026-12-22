@@ -8,13 +8,17 @@ int main() {
  M m;
  static_assert(M::PARAMS_LEN==29&&M::INPUTS_LEN==12&&M::OUTPUTS_LEN==4,"Keep patch IDs");
  assert(m.panelTheme==0);
+ assert(m.showStartupIntro(0.) && m.showStartupIntro(2.59) && !m.showStartupIntro(2.6));
+ m.intro=0;assert(!m.showStartupIntro(0.));m.intro=1;
+ Plugin mockPlugin;mockPlugin.slug="Metcha";mockPlugin.addModel(modelMetchaGemina);plugin::plugins.push_back(&mockPlugin);
+ M restoredNoData;restoredNoData.model=modelMetchaGemina;auto* bare=json_pack("{s:s,s:s}","plugin","Metcha","model","Gemina");restoredNoData.fromJson(bare);json_decref(bare);assert(!restoredNoData.showStartupIntro(0.));plugin::plugins.pop_back();
  assert(THEME_COUNT==3&&readTheme(0,0)==0&&readTheme(1,0)==0&&readTheme(2,0)==1&&readTheme(3,0)==2);
  for(int i=0;i<THEME_COUNT;i++)assert(readTheme(i,THEME_SCHEMA)==i);
  for(int i=0;i<PRESET_SLOTS;i++)assert(m.presets[i].category>=0&&m.presets[i].category<8);
  assert(matchesSearch("027 GlassFM Lead","gLaSs")&&!matchesSearch("Init","glass"));
  m.focus=M::F_COMBO;m.set.comboB=false;m.press(4);m.press(4);assert(!m.set.comboB);
  M::ProcessArgs args{};args.sampleRate=48000.f;args.sampleTime=1.f/48000.f;
- m.menuCommands=1;m.process(args);assert(m.set.comboB);
+ assert(m.enqueue(M::Edit(M::Edit::MacroRoute,0)));m.process(args);assert(m.set.comboB);
  m.press(4);m.press(4);assert(m.set.comboB);m.set.comboB=false;
  m.params[M::COARSE_PARAM].setValue(1.5f);m.set.bank[0]=23;m.slot=12;
  m.loadPreset(3);assert(m.slot==3&&m.undoValid);m.undo();assert(m.slot==12&&m.set.bank[0]==23&&m.params[M::COARSE_PARAM].getValue()==1.5f);
@@ -28,6 +32,8 @@ int main() {
  assert(m.set.bank[0]==before.s.bank[0]&&m.set.bank[1]==before.s.bank[1]&&m.set.combo==before.s.combo&&m.set.echo==before.s.echo);
  m.panelTheme=2;m.randomLocks=19;m.presets[100].category=5;m.presets[100].favorite=true;
  auto* j=m.dataToJson();M copy;copy.dataFromJson(j);
+ assert(!copy.showStartupIntro(0.));
+ copy.loadPreset(2);copy.panelTheme=0;assert(!copy.showStartupIntro(0.));copy.panelTheme=2;
  assert(copy.panelTheme==2&&copy.randomLocks==19&&copy.presets[100].category==5&&copy.presets[100].favorite);
  // Legacy appearance and routing migrate; repeated presses always focus only.
  json_object_del(j,"theme");json_object_del(j,"themeSchema");json_object_del(j,"easy");json_object_del(j,"randomLocks");json_object_set_new(j,"light",json_integer(1));
@@ -49,7 +55,9 @@ int main() {
   assert(lcd.dimAccent().a==.18f&&lcd.secondary().r>=a.r);
  }
  // Verify the exact menu that both entry points call, including submenu contents.
+ mockPlugin.version="2.0.1";pluginInstance=&mockPlugin;
  ui::Menu menu;MetchaGeminaWidget::quick(&menu,&m);
+ auto* heading=dynamic_cast<ui::MenuLabel*>(menu.children.front());assert(heading && heading->text=="Gemina 2.0.1");pluginInstance=nullptr;
  std::vector<std::string> labels;
  const std::string expected[]={"1 - OSC 1 Wavetable","2 - OSC 2 Wavetable","3 - JOIN mode","4 - Chord type","5 - MACRO destinations","6 - Presets","7 - Sound tools","8 - Panel Theme","9 - Display","10 - Audio quality","11 - WAV import / export","12 - Quick guide..."};
  for(auto* child:menu.children)if(auto* item=dynamic_cast<ui::MenuItem*>(child)){
@@ -72,5 +80,5 @@ int main() {
   }
  }
  assert(labels.size()==12);for(int i=0;i<12;i++)assert(labels[i]==expected[i]);
- printf("PASS 2.0.0: stable I/O IDs, Easy-only migration, live LCD colors, 12 ordered menu items, preset search/categories, Undo/Redo, A/B, random locks, 2.3 patch migration and 2.4 JSON roundtrip\n");
+ printf("PASS 2.0.1: startup intro insert-only, stable I/O IDs, Easy-only migration, live LCD colors, 12 ordered menu items, preset search/categories, Undo/Redo, A/B, random locks, 2.3 patch migration and 2.4 JSON roundtrip\n");
 }

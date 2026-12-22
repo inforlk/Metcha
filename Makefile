@@ -7,6 +7,7 @@ SOURCES += $(wildcard src/*.cpp)
 DISTRIBUTABLES += $(wildcard res/*.svg) $(wildcard res/components/*.svg)
 DISTRIBUTABLES += $(wildcard LICENSE*)
 DISTRIBUTABLES += $(wildcard docs/*) README.md CHANGELOG.md
+DISTRIBUTABLES += patches
 
 ifneq ($(filter-out demo test,$(or $(MAKECMDGOALS),all)),)
 include $(RACK_DIR)/plugin.mk
@@ -19,6 +20,8 @@ test:
 	./build/regression
 	$(CXX) -std=c++11 -O2 -D_GLIBCXX_ASSERTIONS tests/quality.cpp -o build/quality -lm
 	./build/quality
+	$(CXX) -std=c++11 -O2 -D_GLIBCXX_ASSERTIONS tests/optimization.cpp -o build/optimization -pthread -lm
+	./build/optimization
 
 # Ejemplos de audio (WAV) y medida de CPU del motor sin abrir Rack: make demo
 demo: tests/render.cpp src/GeminaEngine.hpp src/GeminaTables.hpp
@@ -39,3 +42,9 @@ test-rack:
 	./build/usability
 	$(CXX) -std=c++11 -O2 -I$(RACK_DIR)/include -I$(RACK_DIR)/dep/include tests/factory_presets.cpp -L$(RACK_DIR) -Wl,-rpath,$(abspath $(RACK_DIR)) -lRack -o build/factory_presets
 	./build/factory_presets
+
+.PHONY: test-step
+test-step:
+	mkdir -p build
+	$(CXX) -std=c++11 -O2 -pthread -I$(RACK_DIR)/include -I$(RACK_DIR)/dep/include tests/step_menu.cpp -L$(RACK_DIR) -Wl,-rpath,$(abspath $(RACK_DIR)) -lRack -o build/step_menu
+	./build/step_menu

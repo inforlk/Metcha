@@ -1,0 +1,28 @@
+# Metcha Gemina — Historial de cambios
+
+[English](../CHANGELOG.md)
+
+## 2.0.1
+
+- Centrados los botones y los indicadores LED de la fila central en Pure, Mono y Grid.
+- Renombrada la entrada de disparo a SYNC/TRIG y ajustada la marca del encoder PRESET en los tres temas.
+- La animación inicial se reproduce solo al insertar un módulo nuevo; al abrir un patch guardado se muestra directamente la pantalla operativa.
+- Selección de bancos de ondas optimizada, conservando los modos de calidad y el comportamiento sonoro.
+- La gestión de presets y las operaciones WAV intercambian datos con el motor de audio sin bloquear el procesamiento de muestras; STEP sigue procesando los disparos durante las operaciones del menú.
+- Optimizada la caché de afinación sin aproximar el tono; simplificados el índice circular del eco y la operación de bits del modo JOIN INLV.
+- Protegida la inicialización de las tablas de ondas de fábrica frente al primer uso concurrente.
+- El menú rápido muestra automáticamente la versión real del plugin.
+- Actualizados el patch de ejemplo Gemina Basic, las vistas previas de los paneles, el README y los dos manuales.
+- Se mantienen los identificadores Metcha (plugin) y Gemina (módulo) para conservar la compatibilidad con los patches de la 2.0.0.
+
+## 2.0.0
+
+- Tres temas minimalistas Pure, Mono y Grid, con LCD e indicadores sincronizados.
+- 128 bancos de ondas (1.024 formas), 16 modos JOIN, 96 acordes y hasta 16 canales de polifonía.
+- Pantalla contextual con menú numerado, previsualización de ondas, osciloscopio y espectro.
+- 256 sonidos de fábrica y 128 memorias de usuario; búsqueda, categorías, favoritos, renombrado e intercambio de bancos.
+- FM through-zero, acordes, percusión, eco, vocoder, plegado de onda y modos LFO.
+- Aleatorización inteligente con bloqueos, Undo/Redo y comparación A/B.
+- Importación y exportación de WAV personalizados y tres modos de calidad de audio.
+- Separación de controles y etiquetas mejorada, atenuadores CV a la izquierda de sus jacks, SHAPE 2 sobre AUX y título GEMINA ampliado.
+- Identificadores para VCV Library: plugin Metcha, módulo Gemina (los identificadores de patches de desarrollo antiguos no son compatibles).

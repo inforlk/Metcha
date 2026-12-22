@@ -8,8 +8,12 @@ int main(){
   for(int i=0;i<10;i++){m.stepPreset(0);assert(m.slot==k);}
  }
  m.presets[0].s.echo=45;
- m.menuCommands=65;
+ using E = MetchaGemina::Edit;
+ assert(m.enqueue({E::MacroRoute,0}));
+ assert(m.enqueue({E::Factory}));
  rack::engine::Module::ProcessArgs args={}; args.sampleRate=48000; args.sampleTime=1.f/48000;
+ m.process(args);
+ assert(m.set.comboB && m.presets[0].s.echo==45);
  m.process(args);
  MetchaGemina::Display view;
  m.readDisplay(view);

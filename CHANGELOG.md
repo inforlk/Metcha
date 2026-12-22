@@ -1,5 +1,20 @@
 # Metcha Gemina — Changelog
 
+[Español](docs/CHANGELOG.es.md)
+
+## 2.0.1
+
+- Centered the middle-row buttons and LED indicators across Pure, Mono and Grid.
+- Renamed the trigger input label to SYNC/TRIG and refined the preset encoder indicator across all three themes.
+- Startup animation runs only when inserting a new module, not when restoring a saved patch.
+- Optimized wavetable bank selection, retaining the existing quality modes and audio behavior.
+- Preset management and WAV operations now exchange data with the audio engine without blocking sample processing; STEP triggers continue to be processed during menu operations.
+- Cached unchanged tuning calculations without approximating pitch; streamlined echo ring indexing and the woven JOIN bit operation.
+- Guarded factory wavetable initialization against concurrent first use.
+- The quick-access menu now displays the actual plugin version automatically.
+- Updated the bundled Gemina Basic example patch, panel previews, README and both manuals.
+- Kept the Metcha plugin and Gemina module identifiers unchanged for compatibility with 2.0.0 patches.
+
 ## 2.0.0
 
 - Minimalist Pure, Mono and Grid panel themes, synchronized LCD and indicators.

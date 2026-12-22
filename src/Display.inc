@@ -13,11 +13,16 @@
   float shape=clamp(module->params[osc?MetchaGemina::SHAPE2_PARAM:MetchaGemina::SHAPE1_PARAM].getValue(),0.f,1.f)*7;
   int i=int(shape),j=std::min(i+1,7);float frac=shape-i;
   float x[96]={}; const float* a=nullptr;const float* b=nullptr;
-  std::unique_lock<std::mutex> l(module->guard,std::defer_lock);
-  if(bank==NB){if(!l.try_lock()||!module->wave)return;a=module->wave->get(0,i,0);b=module->wave->get(0,j,0);}
-  else {a=tables().get(clamp(bank,0,NB-1),i,0);b=tables().get(clamp(bank,0,NB-1),j,0);}
-  for(int n=0;n<96;n++){int k=n*512/96;x[n]=clamp(a[k]+(b[k]-a[k])*frac,-1.25f,1.25f);}
-  if(l.owns_lock())l.unlock();
+  auto interpolate = [&]() {
+   for(int n=0;n<96;n++){int k=n*512/96;x[n]=clamp(a[k]+(b[k]-a[k])*frac,-1.25f,1.25f);}
+  };
+  if(bank==NB){
+   MetchaGemina::MenuView::Read hold(module->menuView);
+   if(!module->menuView.status.custom)return;
+   a=module->menuView.wave.data()+512*i;b=module->menuView.wave.data()+512*j;interpolate();
+  } else {
+   a=tables().get(clamp(bank,0,NB-1),i,0);b=tables().get(clamp(bank,0,NB-1),j,0);interpolate();
+  }
   nvgBeginPath(vg);nvgMoveTo(vg,6,(top+bottom)/2);nvgLineTo(vg,box.size.x-6,(top+bottom)/2);
   nvgStrokeColor(vg,dimAccent());nvgStrokeWidth(vg,.6f);nvgStroke(vg);
   nvgBeginPath(vg);

@@ -84,6 +84,13 @@ jobs:
             ./build/quality
           fi
 
+      - name: Run Rack SDK integration tests
+        run: |
+          curl -fsSL -o "$RUNNER_TEMP/Rack-SDK.zip" https://vcvrack.com/downloads/Rack-SDK-${{ env.rack-sdk-version }}-lin-x64.zip
+          unzip -q "$RUNNER_TEMP/Rack-SDK.zip" -d "$RUNNER_TEMP"
+          make test-rack RACK_DIR="$RUNNER_TEMP/Rack-SDK"
+          make test-step RACK_DIR="$RUNNER_TEMP/Rack-SDK"
+
   build:
     needs: test
     timeout-minutes: 30

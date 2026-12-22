@@ -205,6 +205,20 @@ struct Engine {
 		lastDecay = -1;
 	}
 	int foldTail = 0;
+	// Cache de afinación exacta; se conserva std::exp2 y la fórmula RC4.
+	struct PitchCache {
+		float tune = 0, pitch1 = 0, pitch2 = 0, ratio = 0, osr = -1;
+		bool quant = false; int lfo = 0;
+		float f1 = 0, f2 = 0;
+		bool matches(float t, const Controls& c, const Settings& s, float rate) const {
+			return t == tune && c.pitch1 == pitch1 && c.pitch2 == pitch2 && c.ratio == ratio
+			    && rate == osr && s.quant == quant && s.lfo == lfo;
+		}
+		void store(float t, const Controls& c, const Settings& s, float rate) {
+			tune = t; pitch1 = c.pitch1; pitch2 = c.pitch2; ratio = c.ratio;
+			osr = rate; quant = s.quant; lfo = s.lfo;
+		}
+	} pitch;
 	float vAtt = 0, dSlew = 0, envK = 0, vRatio[8] = {}; int lastDecay = -1, lastChord = -1;
 	Engine() { setSampleRate(48000); }
 
@@ -213,7 +227,7 @@ struct Engine {
 		int m = (int) std::ceil(std::log2(256.0 / h));
 		return std::min(std::max(m, 0), NMIP - 1);
 	}
-	template<bool cubic = false>
+	template<bool cubic = false, bool ultraShape = false>
 	static inline float readTable(const float* t, double ph) {
 		double p = ph * WN; int i = (int) p; float f = (float) (p - i);
 		i &= WN - 1;
@@ -221,23 +235,39 @@ struct Engine {
 			// Catmull-Rom periódico, incluida la unión entre muestras 511 y 0.
 			const float a = t[(i + WN - 1) & (WN - 1)], b = t[i];
 			const float c = t[i + 1], d = t[(i + 2) & (WN - 1)];
+#if defined(__ASSOCIATIVE_MATH__) && defined(__GNUC__) && __GNUC__ >= 12 && !defined(__clang__)
+			// Preservar el redondeo de la 2.0.1 Linux (GCC 14, -funsafe-math-optimizations).
+			// Al extraer la selección de banco, GCC reagruparía el polinomio.
+			// El banco de destino de AUX Shape en Ultra tenía un orden distinto.
+			// Las barreras son solo de optimización. No sincronizan los hilos.
+			const float k = f * (3.f * (b - c) + (d - a));
+			if (ultraShape) {
+				const float u = __builtin_assoc_barrier(2.f * a - 5.f * b);
+				const float v = __builtin_assoc_barrier(4.f * c - d);
+				return b + (0.5f * f) * ((c - a) + f * (__builtin_assoc_barrier(u + k) + v));
+			}
+			const float pos = __builtin_assoc_barrier(2.f * a + 4.f * c);
+			const float neg = __builtin_assoc_barrier(5.f * b + d);
+			const float mid = __builtin_assoc_barrier(pos + k) - neg;
+			return b + (0.5f * f) * ((c - a) + f * mid);
+#else
 			return b + 0.5f * f * ((c - a) + f * ((2*a - 5*b + 4*c - d)
 			       + f * (3*(b - c) + d - a)));
+#endif
 		}
 		return t[i] + (t[i + 1] - t[i]) * f;
 	}
 	// lectura con forma (posición entre ondas) y MULTI (ondas encadenadas)
-	template<bool cubic = false>
-	float readOsc(int bank, float shape, int multi, double ph, int mip) const {
-		const Tables& T = bank==NB && userTable ? *userTable : tables(); if(bank==NB) bank=0;
+	template<bool cubic = false, bool ultraShape = false>
+	float readOsc(const float* t, float shape, int multi, double ph) const {
 		int M = 1 << multi;
 		ph -= std::floor(ph);
 		double pm = ph * M; int seg = (int) pm; double loc = pm - seg;
 		float pos = shape * (NW - 1); int w0 = (int) pos; float fr = pos - w0;
 		int a = (w0 + seg) & (NW - 1), b = (w0 + 1 + seg) & (NW - 1);
-		float sa = readTable<cubic>(T.get(bank, a, mip), loc);
+		float sa = readTable<cubic, ultraShape>(t + a * NMIP * WS, loc);
 		if (fr < 1e-4f) return sa;
-		return sa + (readTable<cubic>(T.get(bank, b, mip), loc) - sa) * fr;
+		return sa + (readTable<cubic, ultraShape>(t + b * NMIP * WS, loc) - sa) * fr;
 	}
 	static inline float wrap(double& p) {
 		if (p >= 1 || p < 0) { p -= std::floor(p); return 1; }
@@ -261,9 +291,9 @@ struct Engine {
 		case CB_MIN: return std::min(a, b);
 		case CB_PONG: return a > 0 ? a : (b < 0 ? b : 0);
 		case CB_INLV: {
-			uint16_t x = toU(a), y = toU(b), r = 0;
-			for (int i = 15; i >= 0; i--) r |= (((i & 1) ? x : y) >> i & 1) << i;
-			return fromU(r);
+			// Interleave the same alternating bits without a per-bit loop.
+			const uint16_t x = toU(a), y = toU(b);
+			return fromU(uint16_t((x & 0xAAAAu) | (y & 0x5555u)));
 		}
 		case CB_AND: return fromU(toU(a) & toU(b));
 		case CB_XOR: return fromU(toU(a) ^ toU(b));
@@ -303,12 +333,23 @@ struct Engine {
 		}
 	} banks[2];
 
-	template<bool cubic>
-	float sampleBank(int index, float shape, int multi, double phase, int mip) const {
+	// Punteros válidos solo durante el render de este canal y muestra.
+	// Las 8 voces y las submuestras comparten banco y nivel espectral.
+	struct BankSources { const float* current; const float* old; float mix; };
+	BankSources prepareBank(int index, int mip) const {
 		const BankFade& b = banks[index];
-		float now = readOsc<cubic>(b.to, shape, multi, phase, mip);
+		auto level = [&](int bank) {
+			const Tables& t = bank == NB && userTable ? *userTable : tables();
+			return t.get(bank == NB ? 0 : bank, 0, mip);
+		};
+		return {level(b.to), b.mix < 1.f ? level(b.from) : nullptr, b.mix};
+	}
+	template<bool cubic, bool ultraShape = false>
+	float sampleBank(const BankSources& b, float shape, int multi, double phase) const {
+		float now = readOsc<cubic, ultraShape>(b.current, shape, multi, phase);
 		if (b.mix >= 1.f) return now;
-		float old = readOsc<cubic>(b.from, shape, multi, phase, mip);
+		// El banco de origen conserva el orden habitual durante la transición.
+		float old = readOsc<cubic>(b.old, shape, multi, phase);
 		return old + b.mix * (now - old);
 	}
 
@@ -367,18 +408,23 @@ struct Engine {
 		// frecuencias
 		bool lfo1 = s.lfo == LFO_OSC1 || s.lfo == LFO_BOTH, lfo2 = s.lfo == LFO_OSC2 || s.lfo == LFO_BOTH;
 		float tune = c.coarse + c.fine / 12.f;
-		float f1 = C4 * std::exp2(tune + c.pitch1) / (lfo1 ? 128.f : 1.f);
-		float ratio;
-		if (s.quant) {
-			int qi = std::min(std::max((int) std::lround(c.ratio * 15), 0), 15);
-			ratio = QRATIO[qi];
-		} else {
-			ratio = std::exp2((c.ratio - 0.5f) * 6.f);
+		if (!pitch.matches(tune, c, s, osr)) {
+			pitch.store(tune, c, s, osr);
+			float f1 = C4 * std::exp2(tune + c.pitch1) / (lfo1 ? 128.f : 1.f);
+			float ratio;
+			if (s.quant) {
+				int qi = std::min(std::max((int) std::lround(c.ratio * 15), 0), 15);
+				ratio = QRATIO[qi];
+			} else {
+				ratio = std::exp2((c.ratio - 0.5f) * 6.f);
+			}
+			// Rack normaliza pitch2 a pitch1 cuando no hay cable en V/OCT 2.
+			float f2 = lfo2 ? C4 / 128.f * std::exp2(c.pitch2) * ratio * (lfo1 ? std::exp2(tune) : 1.f)
+			                : C4 * std::exp2(tune + c.pitch2) * ratio;
+			f1 = std::min(f1, osr * 0.45f); f2 = std::min(f2, osr * 0.45f);
+			pitch.f1 = f1; pitch.f2 = f2;
 		}
-		// Rack normaliza pitch2 a pitch1 cuando no hay cable en V/OCT 2.
-		float f2 = lfo2 ? C4 / 128.f * std::exp2(c.pitch2) * ratio * (lfo1 ? std::exp2(tune) : 1.f)
-		                : C4 * std::exp2(tune + c.pitch2) * ratio;
-		f1 = std::min(f1, osr * 0.45f); f2 = std::min(f2, osr * 0.45f);
+		const float f1 = pitch.f1, f2 = pitch.f2;
 
 		// sincronía externa (flanco de subida) y disparo de percusión
 		bool ext = c.syncHigh && !prevSync; prevSync = c.syncHigh;
@@ -410,6 +456,8 @@ struct Engine {
 		const int mip2 = mipFor(inc2 * (1 << s.multi[1]) * scale);
 		const float sh1 = std::min(std::max(c.shape1, 0.f), 1.f), sh2 = std::min(std::max(c.shape2, 0.f), 1.f);
 
+		const auto src1 = prepareBank(0, mip1);
+		const auto src2 = prepareBank(1, s.modA == MA_SHAPE ? 0 : mip2);
 		float y1[OS], y2[OS], yc[OS];
 		for (int k = 0; k < OS; k++) {
 			// pulso de sincronía (interno o externo)
@@ -432,8 +480,8 @@ struct Engine {
 			double rp2 = ph2;
 			if (s.modA == MA_PHASE) rp2 += c.modA * 0.5f;
 			float o2;
-			if (s.modA == MA_SHAPE) o2 = sampleBank<(OS > 2)>(1, sh2, s.multi[1], c.modA * 0.5 + 0.5, 0);
-			else o2 = sampleBank<(OS > 2)>(1, sh2, s.multi[1], rp2, mip2);
+			if (s.modA == MA_SHAPE) o2 = sampleBank<(OS > 2), (OS == 8)>(src2, sh2, s.multi[1], c.modA * 0.5 + 0.5);
+			else o2 = sampleBank<(OS > 2)>(src2, sh2, s.multi[1], rp2);
 			bool w2 = false;
 			if (!holding) { ph2 += inc2 * dir; w2 = wrap(ph2) > 0; }
 
@@ -442,7 +490,7 @@ struct Engine {
 			float sum = 0; bool w1 = false;
 			for (int v = 0; v < nVoices; v++) {
 				double rp = (combo==CB_PHASE ? .35*((s.modA==MA_COMBO)?c.modA:o2) : 0.) + ph1[v] + tilt * 0.45f * fb1[v];
-				float x = sampleBank<(OS > 2)>(0, sh1, s.multi[0], rp, mip1);
+				float x = sampleBank<(OS > 2)>(src1, sh1, s.multi[0], rp);
 				fb1[v] = x; sum += x;
 				if (!holding) {
 					ph1[v] += (inc1[v] + fmAmt) * dir;
@@ -486,11 +534,11 @@ struct Engine {
 			float l = echo / 99.f;
 			int n = (int) dl.size();
 			double rp = (double) dw - dTime; if (rp < 0) rp += n;
-			int i0 = (int) rp; float fr = rp - i0; int i1 = (i0 + 1) % n;
+			int i0 = (int) rp; float fr = rp - i0; int i1 = i0 + 1 < n ? i0 + 1 : 0;
 			float d = dl[i0] + (dl[i1] - dl[i0]) * fr;
 			float in = echo >= 99 ? 0.f : x;
 			dl[dw] = in + d * (echo >= 99 ? 1.f : l * 0.98f);
-			dw = (dw + 1) % n;
+			if (++dw == n) dw = 0;
 			x = echo > 0 ? x * (1 - l) + d * l : x;
 		}
 		// drive (solo con acordes): ganancia 1..3 y saturación cúbica

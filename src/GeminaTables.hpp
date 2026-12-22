@@ -267,7 +267,9 @@ struct Tables {
 
 inline Tables& tables() {
 	static Tables t;
-	t.build();
+	// Guardia estática C++11: una única construcción incluso con instancias concurrentes.
+	static const bool initialized = (t.build(), true);
+	(void)initialized;
 	return t;
 }
 

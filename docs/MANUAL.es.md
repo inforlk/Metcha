@@ -1,4 +1,4 @@
-# Metcha Gemina: Manual
+# Metcha Gemina: Manual — 2.0.1
 
 [English](MANUAL.md) · [Volver al README](../README.md)
 
@@ -26,7 +26,7 @@ Pulsa el LCD o haz clic derecho para abrir el mismo menú:
 11. WAV import / export
 12. Quick guide
 
-Dispone de 256 sonidos de fábrica y 128 memorias personales (384 en total). Fábrica: 1–64 y 129–320. Usuario: 65–128 y 321–384. Consulta el [catálogo de fábrica](PRESETS.csv). Los sonidos de percusión requieren un pulso en SYNC. Busca por nombre, número o categoría; clasifica, renombra, marca favoritos e importa/exporta bancos. Guarda el sonido en la memoria elegida con confirmación.
+Dispone de 256 sonidos de fábrica y 128 memorias personales (384 en total). Fábrica: 1–64 y 129–320. Usuario: 65–128 y 321–384. Consulta el [catálogo de fábrica](PRESETS.csv). Los sonidos de percusión requieren un pulso en SYNC/TRIG. Busca por nombre, número o categoría; clasifica, renombra, marca favoritos e importa/exporta bancos. Guarda el sonido en la memoria elegida con confirmación.
 
 Asigna la modulación en el menú **5 - MACRO destinations**. Undo/Redo recupera la última modificación rápida; A/B compara dos sonidos temporales (sin incluir cables, CV externos ni bancos guardados). Smart randomize permite bloquear grupos de controles; la afinación está bloqueada por defecto. Guarda una copia de tus patches y bancos antes de instalar.
 
@@ -65,7 +65,7 @@ tono baja ese número de veces y el timbre se vuelve una secuencia de ondas.
 **Modos de sync**: Sy:Reset (reinicia los dos), Sy:Half (divide las fases a la mitad),
 Sy:Rvrse (invierte el sentido), Sy:Wait (toca un ciclo y espera), Sy:Kick (empuja las
 fases), Sy:1>2 (el osc 1 reinicia al osc 2), Sy:2>1 (el osc 2 reinicia al osc 1),
-Sy:Off. La fuente es el jack SYNC, o el oscilador 1 si **SYNC 1** está encendido.
+Sy:Off. La fuente es el jack SYNC/TRIG, o el oscilador 1 si **SYNC 1** está encendido.
 
 **Fuentes de PULSE**: p1+ (osc 1 positivo), cyc (fin de ciclo del osc 1, por defecto),
 p2+, p2-, or, and, xor, bits (bit de glitch).
@@ -102,7 +102,7 @@ un comb corto hasta 8 segundos en modo LFO, con deslizamiento al cambiar.
 | CHORD | color del tema | El osc 1 pasa a 8 voces con el tipo de acorde; TILT pasa a DRIVE |
 | QUANT | color del tema | RATIO salta entre 16 razones: 1/8, 3/16, 1/4, 5/16, 3/8, 1/2, 5/8, 3/4, 1, 5/4, 3/2, 2, 3, 4, 6, 8 |
 | LFO | 1 / 2 | Va pasando: LFO en osc 2 → en osc 1 → en los dos → apagado (128 veces más lento) |
-| PERC | color del tema | MAIN pasa por una envolvente de caída disparada por SYNC |
+| PERC | color del tema | MAIN pasa por una envolvente de caída disparada por SYNC/TRIG |
 
 QUANT solo cuantiza RATIO. V/OCT 2 sigue controlando el segundo oscilador.
 
@@ -115,7 +115,7 @@ Gira el encoder para elegir una de las 384 memorias.
 - **LOAD**: carga la posición.
 - **MORPH**: MACRO pasa del panel (`Pnl`) al preset elegido (`Prs`).
 - **STEP**: pulsa varias veces para modo (apagado, adelante, atrás, ida y vuelta,
-  aleatorio, MACRO), primera posición, última y divisor. Cada disparo en SYNC avanza preset.
+  aleatorio, MACRO), primera posición, última y divisor. Cada disparo en SYNC/TRIG avanza preset.
 
 Pulsa el encoder otra vez para volver. Los presets se guardan en el patch. Clic derecho →
 *Reset presets to factory* recupera los 256 presets de fábrica (y borra las posiciones personales; exporta antes de usarlo), entre ellos Init, GlassFM, RingBell,
@@ -128,7 +128,7 @@ VoxTalk, ChipArp, LFOwob, Cello, StrChord, LFOramp.
   del knob, escalado por el atenuador junto a cada jack. MACRO: ±5 V = recorrido completo.
 - FM 1 y AUX: entradas de audio de ±5 V. La luz amarilla de arriba del bloque OUT avisa cuando pasan de 5 V.
 - V/OCT 1 / V/OCT 2: 1 V/oct; V/OCT 2 sigue a V/OCT 1 si no está conectada.
-- SYNC: flanco de subida por encima de unos 0,3 V.
+- SYNC/TRIG: flanco de subida por encima de unos 0,3 V.
 - Entrada FOLD: fuente del plegador, normalizada a MAIN.
 - Salidas: MAIN, OSC 2 y FOLD son audio de ±6 V; PULSE es 0 / 5 V.
 
@@ -140,17 +140,17 @@ VoxTalk, ChipArp, LFOwob, Cello, StrChord, LFOramp.
 
 ## 9. Panel
 
-Gemina tiene tres temas de panel: Pure, Mono y Grid, seleccionables en **8 - Panel Theme**. Al añadir el módulo, la pantalla muestra una breve intro con GEMINA (unos 2,6 s).
+Gemina tiene tres temas de panel: Pure, Mono y Grid, seleccionables en **8 - Panel Theme**. Por defecto, la pantalla muestra la breve intro de GEMINA (unos 2,6 s) solo al añadir un módulo nuevo. Al abrir un patch guardado muestra directamente la pantalla operativa; cambiar presets o temas no reinicia la intro. Puede desactivarse en **9 - Display → Startup animation**.
 
 ## 10. Calidad de audio
 
 Haz clic derecho en el módulo y elige una opción de **Audio quality**. Eco (2×, lineal) es el modo predeterminado, también al abrir patches anteriores. Normal (4×) y Ultra (8×) usan interpolación cúbica y consumen más CPU. El sobremuestreo se aplica a los osciladores, JOIN y FOLD. La calidad se guarda por módulo en el patch. Al subirla pueden cambiar el timbre y la latencia de los filtros. Los bancos se mezclan durante 5 ms al cambiar. Al cargar un preset o cambiar de calidad se aplica una rampa de 2 ms a las salidas de audio, sin alterar PULSE.
 
-## Gemina 2.3.0
+## Controles y funciones adicionales
 
-Abre el menú con el botón derecho. OSC 1 bank y OSC 2 bank dan acceso a 128 bancos de ocho ondas. Chords activa uno de 96 acordes. JOIN ofrece 16 modos. ADD y SUB promedian la suma y la diferencia, MAX elige el mayor, OR y NAND combinan bits, MORPH mezcla con MACRO, FOLD pliega la suma y PHASE modula la fase del primer oscilador. Revisa los patches que modulan JOIN, cuyo rango se ha ampliado.
+Abre el menú con el botón derecho. OSC 1 bank y OSC 2 bank dan acceso a 128 bancos de ocho ondas. Chords activa uno de 96 acordes. JOIN ofrece 16 modos. ADD y SUB promedian la suma y la diferencia, MAX elige el mayor, OR y NAND combinan bits, MORPH mezcla con MACRO, FOLD pliega la suma y PHASE modula la fase del primer oscilador.
 
-Las cuatro salidas admiten hasta 16 canales. El primer canal de SYNC controla la secuencia común. **9 - Display** permite elegir brillo, animación y vista de la primera voz de MAIN. Vuelve a Text para ver los ajustes.
+Las cuatro salidas admiten hasta 16 canales. El primer canal de SYNC/TRIG controla la secuencia común. **9 - Display** permite elegir brillo, animación y vista de la primera voz de MAIN. Vuelve a Text para ver los ajustes.
 
 Presets carga sonidos directamente. En una instancia nueva, las memorias 1–64 y 129–320 contienen sonidos de fábrica; 65–128 y 321–384 están disponibles para el usuario. Manage presets permite cambiar el nombre (ocho caracteres ASCII), marcar favoritos e intercambiar bancos JSON. Exporta una copia antes de importar o restablecer las memorias. Smart randomize conserva la afinación y la sincronización.
 

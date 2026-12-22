@@ -1,8 +1,8 @@
 # Metcha — Gemina
 
-**Dual wavetable oscillator for VCV Rack 2 · Version 2.0.0 · GPL-3.0-or-later**
+**Dual wavetable oscillator for VCV Rack 2 · Version 2.0.1 · GPL-3.0-or-later**
 
-[Download](https://github.com/inforlk/Metcha-Gemina/releases) · [English manual](docs/MANUAL.md) · [Manual en español](docs/MANUAL.es.md) · [Factory presets](docs/PRESETS.csv) · [Example patch](patches/Gemina%20Basic.vcv)
+[VCV Library](https://library.vcvrack.com/Metcha) · [Download](https://github.com/inforlk/Metcha-Gemina/releases) · [English manual](docs/MANUAL.md) · [Manual en español](docs/MANUAL.es.md) · [Factory presets](docs/PRESETS.csv) · [Example patch](patches/Gemina%20Basic.vcv)
 
 ![Metcha Gemina Pure panel — rendered preview](res/preview.png)
 
@@ -32,20 +32,20 @@ Click the display or right-click the module and choose **8 - Panel Theme**. The 
 
 ## Getting started
 
+For official Library releases, subscribe to [Metcha in the VCV Library](https://library.vcvrack.com/Metcha), then use **Library → Update all** in Rack and restart. GitHub packages are also available for manual installation.
+
 1. Download the package for your system from [Releases](https://github.com/inforlk/Metcha-Gemina/releases).
 2. In VCV Rack, select **Help → Open user folder**, close Rack, and put the `.vcvplugin` file in the corresponding `plugins-<os>-<cpu>` folder.
 3. Restart Rack. Search for **Gemina** by **Metcha** in the module browser.
 4. Connect a pitch signal to **V/OCT 1**, then connect **MAIN** to a mixer or audio output. Try SHAPE 1, SHAPE 2, RATIO and JOIN.
-5. Connect a trigger to **SYNC** for percussion presets.
+5. Connect a trigger to **SYNC/TRIG** for percussion presets.
 
 | Platform | Package |
 |---|---|
-| Windows x64 | `Gemina-2.0.0-win-x64.vcvplugin` |
-| Linux x64 | `Gemina-2.0.0-lin-x64.vcvplugin` |
-| macOS Intel | `Gemina-2.0.0-mac-x64.vcvplugin` |
-| macOS Apple Silicon | `Gemina-2.0.0-mac-arm64.vcvplugin` |
-
-If you installed an earlier development build, back up your patches and plugin folder before replacing it. While Rack is closed, remove the old `MetchaGemina` plugin folder from the platform-specific plugins directory to avoid duplicate modules. This release uses the plugin identifier `Metcha` and module identifier `Gemina`; patches using the old identifiers will not load this module automatically.
+| Windows x64 | `Gemina-2.0.1-win-x64.vcvplugin` |
+| Linux x64 | `Gemina-2.0.1-lin-x64.vcvplugin` |
+| macOS Intel | `Gemina-2.0.1-mac-x64.vcvplugin` |
+| macOS Apple Silicon | `Gemina-2.0.1-mac-arm64.vcvplugin` |
 
 ## Controls and menu
 
@@ -96,6 +96,6 @@ GitHub Actions runs tests and builds Windows, Linux and both macOS architectures
 
 ## License and credits
 
-Metcha Gemina is open-source software by Pablo (Metcha), distributed under [GPL-3.0-or-later](LICENSE). See [CHANGELOG](CHANGELOG.md).
+Metcha Gemina is open-source software by Pablo (Metcha), distributed under [GPL-3.0-or-later](LICENSE). See the changelog: [English](CHANGELOG.md) · [Español](docs/CHANGELOG.es.md).
 
 VCV Rack is a separate application. This repository is the independent source and release channel for Metcha Gemina.
