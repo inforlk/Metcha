@@ -84,6 +84,10 @@ jobs:
             ./build/quality
           fi
 
+      - name: Install Linux Rack SDK audio runtime dependencies
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y --no-install-recommends libjack-jackd2-0 libpulse0
       - name: Run Rack SDK integration tests
         run: |
           curl -fsSL -o "$RUNNER_TEMP/Rack-SDK.zip" https://vcvrack.com/downloads/Rack-SDK-${{ env.rack-sdk-version }}-lin-x64.zip
