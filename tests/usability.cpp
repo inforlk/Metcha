@@ -80,6 +80,7 @@ int main() {
  m.randomLocks=63;Preset before; m.capture(before); m.smart();
  for(int i=0;i<8;i++)assert(m.params[M::presetParam(i)].getValue()==before.knob[i]);
  assert(m.set.bank[0]==before.s.bank[0]&&m.set.bank[1]==before.s.bank[1]&&m.set.combo==before.s.combo&&m.set.echo==before.s.echo);
+ puts("PASS previous 2.0.2 usability tests");fflush(stdout);
  // Preview saves exactly one original sound, not bank data or undo state.
  m.loadPreset(2);m.params[M::SHAPE1_PARAM].setValue(.37f);m.presetMode=true;m.morph=true;m.focus=M::P_SLOT;
  M::SoundState original; m.captureSound(original);auto recentBefore=m.recent;auto previousUndo=m.undoSound;
@@ -94,7 +95,15 @@ int main() {
  // Recent history is unique, newest first, bounded and manual-load only.
  for(int i=10;i<20;i++)m.loadPreset(i);
  m.loadPreset(15);assert(m.recent[0]==15&&m.recent[1]==19&&m.recent[7]==12);
- m.model=modelMetchaGemina;m.previewPreset(30);auto* patchJson=m.toJson();
+ m.previewPreset(30);
+ // The headless test has no Rack Engine; exercise the serialization hook
+ // with the same parameter array layout as Module::toJson().
+ auto* patchJson=json_object();json_object_set_new(patchJson,"data",m.dataToJson());
+ auto* list=json_array();for(int k=0;k<NKNOB;k++){
+  int id=M::presetParam(k);
+  json_array_append_new(list,json_pack("{s:i,s:f}","id",id,"value",double(m.params[id].getValue())));
+ }
+ json_object_set_new(patchJson,"params",list);m.serializePreviewOriginal(patchJson);
  assert(json_integer_value(json_object_get(json_object_get(patchJson,"data"),"loadedSlot"))==15);
  auto* serializedParams=json_object_get(patchJson,"params");int checked=0;
  for(size_t n=0;n<json_array_size(serializedParams);n++){
@@ -104,6 +113,7 @@ int main() {
   }
  }
  assert(checked==NKNOB);json_decref(patchJson);assert(m.previewing&&m.loadedSlot==15);m.cancelPreview();
+ puts("PASS preview, recent history and serialization");fflush(stdout);
  // Lock protects both panel SAVE and menu SAVE, bank import, and factory reset.
  m.loadPreset(70);auto protectedPreset=m.presets[70];
  assert(m.enqueue({M::Edit::LockPreset,70}));m.process(args);assert(m.presets[70].locked);
@@ -114,6 +124,7 @@ int main() {
  M::Edit import(M::Edit::Import);import.bank=m.factory;import.bank[70].knob[4]=.94f;import.bank[71].knob[4]=.94f;
  assert(m.enqueue(std::move(import)));m.process(args);assert(samePresetSound(m.presets[70],protectedPreset)&&m.presets[71].knob[4]==.94f);
  assert(m.enqueue({M::Edit::Factory}));m.process(args);assert(m.presets[70].locked&&samePresetSound(m.presets[70],protectedPreset));
+ puts("PASS lock protection");fflush(stdout);
  // Amount controls interpolation and locks (100% remains the default).
  assert(m.enqueue({M::Edit::RandomAmount,25}));m.process(args);
  m.randomLocks=0;m.params[M::SHAPE1_PARAM].setValue(0.f);m.smart();

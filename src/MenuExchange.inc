@@ -211,20 +211,23 @@ void processBypass(const ProcessArgs& args) override {
 	if (menuDirty) publishMenu();
 	Module::processBypass(args);
 }
+// Preserve the pre-audition knobs in Rack's serialized parameter array.
+void serializePreviewOriginal(json_t* root){
+ if(!previewing)return;
+ auto* list=json_object_get(root,"params");
+ for(size_t n=0;n<json_array_size(list);n++){
+  auto* entry=json_array_get(list,n);
+  auto* id=json_object_get(entry,"id");
+  if(!json_is_integer(id))continue;
+  for(int k=0;k<NKNOB;k++)if(json_integer_value(id)==presetParam(k))
+   json_object_set_new(entry,"value",json_real(previewOriginal.sound.knob[k]));
+ }
+}
 json_t* toJson() override {
-	flushEdits();
- // Rack autosaves periodically. Serialize the original sound without
+ flushEdits();
+ // Rack autosaves periodically; serialize the original sound without
  // interrupting the audition or changing live parameters.
  json_t* root=Module::toJson();
- if(previewing){
-  auto* list=json_object_get(root,"params");
-  for(size_t n=0;n<json_array_size(list);n++){
-   auto* entry=json_array_get(list,n);
-   auto* id=json_object_get(entry,"id");
-   if(!json_is_integer(id))continue;
-   for(int k=0;k<NKNOB;k++)if(json_integer_value(id)==presetParam(k))
-    json_object_set_new(entry,"value",json_real(previewOriginal.sound.knob[k]));
-  }
- }
+ serializePreviewOriginal(root);
  return root;
 }
