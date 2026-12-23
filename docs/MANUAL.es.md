@@ -1,4 +1,7 @@
-# Metcha Gemina: Manual — 2.0.1
+# Metcha Gemina: Manual — 2.0.2
+
+**Compatibilidad 2.0.2:** Los identificadores de parámetros y entradas se han reordenado. Los patches anteriores pueden restaurar valores o conexiones incorrectas; utiliza Gemina Basic actualizado. El formato de bancos de presets no cambia.
+
 
 [English](MANUAL.md) · [Volver al README](../README.md)
 

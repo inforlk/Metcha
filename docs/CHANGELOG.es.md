@@ -6,7 +6,8 @@
 
 - Intercambiada la entrada V/OCT 2 con la entrada CV FM 2>1 y su atenuador en los tres temas.
 - Intercambiadas las entradas CV MACRO y RATIO junto con sus atenuadores en Pure, Mono y Grid.
-- Actualizadas las vistas previas; se mantienen los controles principales, el DSP y los identificadores de parámetros y puertos para conservar la compatibilidad con los patches.
+- Actualizadas las vistas previas; se mantienen las posiciones de los controles principales y el motor de sonido.
+- Renombrados y renumerados controles, entradas CV y LED según el orden del panel; los mapeos explícitos conservan el comportamiento de presets y botones. Actualizado Gemina Basic. Los patches anteriores pueden cargar con valores o conexiones incorrectas. Se mantienen los identificadores de plugin y módulo.
 
 ## 2.0.1
 

@@ -7,13 +7,13 @@ int main(){
  auto a=tables().get(b,w,0);float peak=0;for(int i=0;i<512;i++){assert(std::isfinite(a[i]));peak=std::max(peak,std::abs(a[i]));}assert(peak>.1f);}
  for(int i=0;i<96;i++)assert(CHORD_BASE[i].n>=1&&CHORD_BASE[i].n<=6);
  M::ProcessArgs args={};args.sampleRate=48000;args.sampleTime=1.f/48000;
- auto& pitch=m.inputs[M::PITCH1_INPUT];pitch.channels=16;for(int i=0;i<16;i++)pitch.setVoltage(i/12.f,i);
+ auto& pitch=m.inputs[M::VOCT1_INPUT];pitch.channels=16;for(int i=0;i<16;i++)pitch.setVoltage(i/12.f,i);
  for(auto& o:m.outputs)o.channels=1;
  for(int k=0;k<64;k++){
  m.apply(m.presets[k]);m.set.combo=k%16;
  for(int j=0;j<320;j++){m.process(args);for(auto& o:m.outputs){assert(o.getChannels()==16);for(int i=0;i<16;i++)assert(std::isfinite(o.getVoltage(i)));}}
  }
- assert(m.outputs[0].getVoltage(0)!=m.outputs[0].getVoltage(15));
+ assert(m.outputs[M::MAIN_OUTPUT].getVoltage(0)!=m.outputs[M::MAIN_OUTPUT].getVoltage(15));
  m.slot=127;m.presets[127].favorite=true;m.set.chordType=95;m.set.bank[0]=128;
  std::vector<float> x(4096);for(int i=0;i<4096;i++)x[i]=sin(2*M_PI*i/512);
  auto bytes=wave230::encode(x.data());auto y=wave230::decode(bytes,512);

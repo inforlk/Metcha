@@ -34,17 +34,36 @@
   text(vg,box.size.x-6,8,8,muted(),right,NVG_ALIGN_RIGHT);
  }
  bool drawContext(NVGcontext* vg){
-  int id=module->contextParam.load();if(id<0||id>=16)return false;
-  const char* names[]={"PITCH","FINE","FM 2 > 1","OSC 2 RATIO","OSC 1 SHAPE","OSC 2 SHAPE","FOLD","MACRO",
-   "RATIO CV","FM 2 > 1 CV","FM 1 CV","FOLD CV","AUX CV","SHAPE 1 CV","SHAPE 2 CV","MACRO CV"};
+  using M=MetchaGemina;
+  int id=module->contextParam.load();
+  const char* name=nullptr;
+  switch(id){
+   case M::PITCH_PARAM: name="PITCH"; break;
+   case M::FINE_PARAM: name="FINE"; break;
+   case M::FM2_TO_1_PARAM: name="FM 2 > 1"; break;
+   case M::RATIO_PARAM: name="OSC 2 RATIO"; break;
+   case M::SHAPE1_PARAM: name="OSC 1 SHAPE"; break;
+   case M::SHAPE2_PARAM: name="OSC 2 SHAPE"; break;
+   case M::FOLD_PARAM: name="FOLD"; break;
+   case M::MACRO_PARAM: name="MACRO"; break;
+   case M::RATIO_ATT_PARAM: name="RATIO CV"; break;
+   case M::FM2_TO_1_ATT_PARAM: name="FM 2 > 1 CV"; break;
+   case M::FM_ATT_PARAM: name="FM 1 CV"; break;
+   case M::FOLD_CV_ATT_PARAM: name="FOLD CV"; break;
+   case M::AUX_ATT_PARAM: name="AUX CV"; break;
+   case M::SHAPE1_ATT_PARAM: name="SHAPE 1 CV"; break;
+   case M::SHAPE2_ATT_PARAM: name="SHAPE 2 CV"; break;
+   case M::MACRO_ATT_PARAM: name="MACRO CV"; break;
+   default: return false;
+  }
   float v=module->params[id].getValue();char value[40];
-  if(id==0)std::snprintf(value,sizeof(value),"%+.2f oct",v);
-  else if(id==1)std::snprintf(value,sizeof(value),"%+.2f st",v);
-  else if(id==3)std::snprintf(value,sizeof(value),"%.3g : 1",snapshot.set.quant?QRATIO[clamp(int(std::lround(v*15)),0,15)]:std::exp2((v-.5f)*6.f));
+  if(id==M::PITCH_PARAM)std::snprintf(value,sizeof(value),"%+.2f oct",v);
+  else if(id==M::FINE_PARAM)std::snprintf(value,sizeof(value),"%+.2f st",v);
+  else if(id==M::RATIO_PARAM)std::snprintf(value,sizeof(value),"%.3g : 1",snapshot.set.quant?QRATIO[clamp(int(std::lround(v*15)),0,15)]:std::exp2((v-.5f)*6.f));
   else std::snprintf(value,sizeof(value),"%d%%",int(std::lround(v*100)));
-  header(vg,names[id],value);
-  if(id==4||id==5){waveform(vg,id==5,16,box.size.y-4);return true;}
-  if(id==7){
+  header(vg,name,value);
+  if(id==M::SHAPE1_PARAM||id==M::SHAPE2_PARAM){waveform(vg,id==M::SHAPE2_PARAM,16,box.size.y-4);return true;}
+  if(id==M::MACRO_PARAM){
    const auto& s=snapshot.set;std::string targets;const bool flags[]={s.comboB,s.tiltB,s.driveB,s.echoB,s.detuneB,s.decayB};
    const char* labels[]={"JOIN","TILT","DRIVE","ECHO","DETUNE","DECAY"};
    for(int i=0;i<6;i++)if(flags[i]){if(!targets.empty())targets+=" ";targets+=labels[i];}

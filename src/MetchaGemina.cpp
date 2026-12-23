@@ -62,22 +62,44 @@ static std::vector<Preset> factoryPresets() {
 
 struct MetchaGemina : Module {
 	enum ParamId {
-		COARSE_PARAM, FINE_PARAM, INTFM_PARAM, RATIO_PARAM, SHAPE1_PARAM, SHAPE2_PARAM, FOLD_PARAM, MODB_PARAM,
-		RATIO_ATT_PARAM, INTFM_ATT_PARAM, FM1_ATT_PARAM, FOLDCV_ATT_PARAM, MODA_ATT_PARAM, SHAPE1_ATT_PARAM, SHAPE2_ATT_PARAM, MODB_ATT_PARAM,
-		WAVEBANK_PARAM, SYNCPULSE_PARAM, MODA_PARAM, MULTI_PARAM, COMBO_PARAM, TILT_PARAM, DELAY_PARAM, PERCDECAY_PARAM,
-		INTSYNC_PARAM, CHORD_PARAM, QUANT_PARAM, LFO_PARAM, PERC_PARAM,
+		// Upper buttons: row 1 and row 2
+		TABLE_PARAM, SYNC_PARAM, JOIN_PARAM, TILT_PARAM, AUX_PARAM, CYCLE_PARAM, ECHO_PARAM, DETUNE_PARAM,
+		// Main knobs: left to right
+		PITCH_PARAM, FINE_PARAM, SHAPE1_PARAM, SHAPE2_PARAM, FOLD_PARAM, FM2_TO_1_PARAM, RATIO_PARAM, MACRO_PARAM,
+		// Middle buttons: left to right
+		CHORD_PARAM, PERC_PARAM, LFO_PARAM, SYNC1_PARAM, QUANT_PARAM,
+		// CV attenuators: upper row, then lower row
+		SHAPE1_ATT_PARAM, SHAPE2_ATT_PARAM, FM2_TO_1_ATT_PARAM, FM_ATT_PARAM, FOLD_CV_ATT_PARAM, AUX_ATT_PARAM, RATIO_ATT_PARAM, MACRO_ATT_PARAM,
 		PARAMS_LEN
 	};
 	enum InputId {
-		RATIO_INPUT, INTFM_INPUT, FM1_INPUT, FOLDCV_INPUT, MODA_INPUT, SHAPE1_INPUT, SHAPE2_INPUT, MODB_INPUT,
-		PITCH1_INPUT, PITCH2_INPUT, SYNC_INPUT, FOLD_INPUT,
+		// Upper jack row: left to right
+		VOCT1_INPUT, SYNC_TRIG_INPUT, SHAPE1_INPUT, SHAPE2_INPUT, FM2_TO_1_INPUT, VOCT2_INPUT,
+		// Lower jack row: left to right
+		FM_INPUT, FOLD_CV_INPUT, FOLD_IN_INPUT, AUX_INPUT, RATIO_INPUT, MACRO_INPUT,
 		INPUTS_LEN
 	};
-	enum OutputId { OUT1_OUTPUT, OUT2_OUTPUT, PULSE_OUTPUT, FOLD_OUTPUT, OUTPUTS_LEN };
+	enum OutputId {
+		// Center output block: upper row, then lower row
+		MAIN_OUTPUT, OSC2_OUTPUT, PULSE_OUTPUT, FOLD_OUTPUT,
+		OUTPUTS_LEN
+	};
 	enum LightId {
-		RED_LIGHT, INTSYNC_LIGHT, CHORD_LIGHT, QUANT_LIGHT, LFO1_LIGHT, LFO2_LIGHT, PERC_LIGHT, PEAK_LIGHT, PULSE_LIGHT,
+		// Preset, middle row, then output LEDs
+		PRESET_LIGHT, CHORD_LIGHT, PERC_LIGHT, LFO1_LIGHT, LFO2_LIGHT, SYNC1_LIGHT, QUANT_LIGHT, MAIN_LIGHT, PULSE_LIGHT,
 		LIGHTS_LEN
 	};
+    // Preset-bank wire format is independent of panel IDs. Keep this order for existing banks.
+    static ParamId presetParam(int index) {
+        static const ParamId ids[NKNOB] = {PITCH_PARAM, FINE_PARAM, FM2_TO_1_PARAM, RATIO_PARAM, SHAPE1_PARAM, SHAPE2_PARAM, FOLD_PARAM, MACRO_PARAM};
+        return ids[index];
+    }
+    // Preserve button processing priority while making the actual button ID explicit.
+    static ParamId buttonParam(int index) {
+        static const ParamId ids[13] = {TABLE_PARAM, SYNC_PARAM, AUX_PARAM, CYCLE_PARAM, JOIN_PARAM, TILT_PARAM, ECHO_PARAM, DETUNE_PARAM, SYNC1_PARAM, CHORD_PARAM, QUANT_PARAM, LFO_PARAM, PERC_PARAM};
+        return ids[index];
+    }
+
 	enum Focus {
 		F_BANK1, F_BANK2, F_MULTI1, F_MULTI2, F_CHORDTYPE, F_SYNC, F_PULSE, F_MODA, F_COMBO, F_TILT, F_DRIVE,
 		F_ECHO, F_DETUNE, F_DECAY,
@@ -151,28 +173,52 @@ struct MetchaGemina : Module {
 		for(auto& a:trace)a.store(0);
   config(PARAMS_LEN, INPUTS_LEN, OUTPUTS_LEN, LIGHTS_LEN);
 		tables();   // genera las wavetables aquí, no en el hilo de audio
-		configParam(COARSE_PARAM, -4.f, 4.f, 0.f, "Pitch (coarse)", " oct");
+		configButton(TABLE_PARAM, "Table / Save");
+		configButton(SYNC_PARAM, "Sync + pulse / Step");
+		configButton(JOIN_PARAM, "Join mode");
+		configButton(TILT_PARAM, "Tilt / Chord drive");
+		configButton(AUX_PARAM, "Aux / Morph");
+		configButton(CYCLE_PARAM, "Cycle / Load / Chord type");
+		configButton(ECHO_PARAM, "Echo");
+		configButton(DETUNE_PARAM, "Chord detune / Perc. decay");
+		configParam(PITCH_PARAM, -4.f, 4.f, 0.f, "Pitch (coarse)", " oct");
 		configParam(FINE_PARAM, -1.f, 1.f, 0.f, "Fine", " semitones");
-		configParam(INTFM_PARAM, 0.f, 1.f, 0.f, "FM 2>1 (osc 2 -> osc 1)", "%", 0, 100);
-		configParam(RATIO_PARAM, 0.f, 1.f, 0.5f, "Ratio osc 2 / osc 1 (echo time)");
 		configParam(SHAPE1_PARAM, 0.f, 1.f, 0.f, "Shape 1 (wave in bank)", "%", 0, 100);
 		configParam(SHAPE2_PARAM, 0.f, 1.f, 0.f, "Shape 2 (wave in bank)", "%", 0, 100);
 		configParam(FOLD_PARAM, 0.f, 1.f, 0.f, "Fold", "%", 0, 100);
-		configParam(MODB_PARAM, -1.f, 1.f, 0.f, "Macro", "%", 0, 100);
-		const char* att[8] = {"Ratio", "FM 2>1", "FM 1", "Fold CV", "Aux", "Shape 1", "Shape 2", "Macro"};
-		for (int i = 0; i < 8; i++) configParam(RATIO_ATT_PARAM + i, 0.f, 1.f, 1.f, std::string(att[i]) + " CV attenuator", "%", 0, 100);
-		const char* bn[13] = {"Table / Save", "Sync + pulse / Step", "Aux / Morph", "Cycle / Load / Chord type", "Join mode",
-		                      "Tilt / Chord drive", "Echo", "Chord detune / Perc. decay", "Sync 1 (osc 1 syncs osc 2)", "Chord mode",
-		                      "Quantize ratio", "LFO mode", "Percussion mode"};
-		for (int i = 0; i < 13; i++) configButton(WAVEBANK_PARAM + i, bn[i]);
-		const char* in[12] = {"Ratio CV", "FM 2>1 CV", "FM 1 (linear, audio)", "Fold CV", "Aux (audio)", "Shape 1 CV", "Shape 2 CV",
-		                      "Macro CV", "V/oct 1", "V/oct 2 (normalled to V/oct 1)", "Sync / trigger", "Fold in (normalled to Main)"};
-		for (int i = 0; i < 12; i++) configInput(i, in[i]);
-		configOutput(OUT1_OUTPUT, "Main (joined)");
-		configOutput(OUT2_OUTPUT, "Osc 2");
+		configParam(FM2_TO_1_PARAM, 0.f, 1.f, 0.f, "FM 2>1 (osc 2 -> osc 1)", "%", 0, 100);
+		configParam(RATIO_PARAM, 0.f, 1.f, 0.5f, "Ratio osc 2 / osc 1 (echo time)");
+		configParam(MACRO_PARAM, -1.f, 1.f, 0.f, "Macro", "%", 0, 100);
+		configButton(CHORD_PARAM, "Chord mode");
+		configButton(PERC_PARAM, "Percussion mode");
+		configButton(LFO_PARAM, "LFO mode");
+		configButton(SYNC1_PARAM, "Sync 1 (osc 1 syncs osc 2)");
+		configButton(QUANT_PARAM, "Quantize ratio");
+		configParam(SHAPE1_ATT_PARAM, 0.f, 1.f, 1.f, "Shape 1 CV attenuator", "%", 0, 100);
+		configParam(SHAPE2_ATT_PARAM, 0.f, 1.f, 1.f, "Shape 2 CV attenuator", "%", 0, 100);
+		configParam(FM2_TO_1_ATT_PARAM, 0.f, 1.f, 1.f, "FM 2>1 CV attenuator", "%", 0, 100);
+		configParam(FM_ATT_PARAM, 0.f, 1.f, 1.f, "FM CV attenuator", "%", 0, 100);
+		configParam(FOLD_CV_ATT_PARAM, 0.f, 1.f, 1.f, "Fold CV attenuator", "%", 0, 100);
+		configParam(AUX_ATT_PARAM, 0.f, 1.f, 1.f, "Aux CV attenuator", "%", 0, 100);
+		configParam(RATIO_ATT_PARAM, 0.f, 1.f, 1.f, "Ratio CV attenuator", "%", 0, 100);
+		configParam(MACRO_ATT_PARAM, 0.f, 1.f, 1.f, "Macro CV attenuator", "%", 0, 100);
+		configInput(VOCT1_INPUT, "V/oct 1");
+		configInput(SYNC_TRIG_INPUT, "Sync / trigger");
+		configInput(SHAPE1_INPUT, "Shape 1 CV");
+		configInput(SHAPE2_INPUT, "Shape 2 CV");
+		configInput(FM2_TO_1_INPUT, "FM 2>1 CV");
+		configInput(VOCT2_INPUT, "V/oct 2 (normalled to V/oct 1)");
+		configInput(FM_INPUT, "FM (linear, audio)");
+		configInput(FOLD_CV_INPUT, "Fold CV");
+		configInput(FOLD_IN_INPUT, "Fold in (normalled to Main)");
+		configInput(AUX_INPUT, "Aux (audio)");
+		configInput(RATIO_INPUT, "Ratio CV");
+		configInput(MACRO_INPUT, "Macro CV");
+		configOutput(MAIN_OUTPUT, "Main (joined)");
+		configOutput(OSC2_OUTPUT, "Osc 2");
 		configOutput(PULSE_OUTPUT, "Pulse");
 		configOutput(FOLD_OUTPUT, "Fold");
-		configBypass(PITCH1_INPUT, OUT1_OUTPUT);
+		configBypass(VOCT1_INPUT, MAIN_OUTPUT);
 		publishMenu();
 	}
 
@@ -190,53 +236,53 @@ struct MetchaGemina : Module {
 
 	// --------------------------------------------------------------- presets
 	void capture(Preset& p) {
-		for (int i = 0; i < NKNOB; i++) p.knob[i] = params[COARSE_PARAM + i].getValue();
+		for (int i = 0; i < NKNOB; i++) p.knob[i] = params[presetParam(i)].getValue();
 		p.s = set;
 	}
 	void apply(const Preset& p) {
-		for (int i = 0; i < NKNOB; i++) params[COARSE_PARAM + i].setValue(p.knob[i]);
+		for (int i = 0; i < NKNOB; i++) params[presetParam(i)].setValue(p.knob[i]);
 		for(auto& v:voices)v.smoothChange();
 		set = p.s;
 	}
 	void message(const char* m) { std::snprintf(msg, 9, "%s", m); msgTime = 1.2f; }
 
 	// --------------------------------------------------------------- botones
-	void press(int b) {
+	void press(ParamId b) {
 		menuDirty = true;
 		if (presetMode) {
 			switch (b) {
-			case 0:   // SAVE
+			case TABLE_PARAM:   // SAVE
 				if (focus != P_SAVE) { focus = P_SAVE; saveYes = false; }
 				else { if (saveYes) { capture(presets[slot]); bankDirty = true; message("Saved!"); } focus = P_SLOT; }
 				return;
-			case 1:   // STEP
+			case SYNC_PARAM:   // STEP
 				focus = focus == P_STEPMODE ? P_STEPBEGIN : focus == P_STEPBEGIN ? P_STEPEND : focus == P_STEPEND ? P_STEPDIV : P_STEPMODE;
 				return;
-			case 2: morph = !morph; focus = P_SLOT; message(morph ? "Morph on" : "Morphoff"); return;
-			case 3: loadPreset(slot); return;
+			case AUX_PARAM: morph = !morph; focus = P_SLOT; message(morph ? "Morph on" : "Morphoff"); return;
+			case CYCLE_PARAM: loadPreset(slot); return;
 			default: break;
 			}
 		}
 		switch (b) {
-		case 0: focus = focus == F_BANK1 ? F_BANK2 : F_BANK1; lcdOsc = focus == F_BANK2; break;
-		case 1: focus = focus == F_SYNC ? F_PULSE : F_SYNC; break;
-		case 2: focus = F_MODA; break;
-		case 3: focus = focus == F_MULTI1 ? F_MULTI2 : focus == F_MULTI2 ? F_CHORDTYPE : F_MULTI1;
+		case TABLE_PARAM: focus = focus == F_BANK1 ? F_BANK2 : F_BANK1; lcdOsc = focus == F_BANK2; break;
+		case SYNC_PARAM: focus = focus == F_SYNC ? F_PULSE : F_SYNC; break;
+		case AUX_PARAM: focus = F_MODA; break;
+		case CYCLE_PARAM: focus = focus == F_MULTI1 ? F_MULTI2 : focus == F_MULTI2 ? F_CHORDTYPE : F_MULTI1;
 			if (focus != F_CHORDTYPE) lcdOsc = focus == F_MULTI2;
 			break;
-		case 4: focus = F_COMBO; break;
-		case 5: if (set.chord) focus = F_DRIVE; else focus = F_TILT; break;
-		case 6: focus = F_ECHO; break;
-		case 7:
+		case JOIN_PARAM: focus = F_COMBO; break;
+		case TILT_PARAM: if (set.chord) focus = F_DRIVE; else focus = F_TILT; break;
+		case ECHO_PARAM: focus = F_ECHO; break;
+		case DETUNE_PARAM:
 			if (set.chord && set.perc) focus = focus == F_DETUNE ? F_DECAY : F_DETUNE;
 			else if (set.perc) focus = F_DECAY;
 			else focus = F_DETUNE;
 			break;
-		case 8: set.intSync = !set.intSync; break;
-		case 9: set.chord = !set.chord; break;
-		case 10: set.quant = !set.quant; break;
-		case 11: set.lfo = (set.lfo + 1) % 4; break;
-		case 12: set.perc = !set.perc; break;
+		case SYNC1_PARAM: set.intSync = !set.intSync; break;
+		case CHORD_PARAM: set.chord = !set.chord; break;
+		case QUANT_PARAM: set.quant = !set.quant; break;
+		case LFO_PARAM: set.lfo = (set.lfo + 1) % 4; break;
+		case PERC_PARAM: set.perc = !set.perc; break;
 		}
 		normalFocus = focus;
 		if (isLeft(focus)) left = focus; else if (focus <= F_DECAY) right = focus;
@@ -297,7 +343,7 @@ struct MetchaGemina : Module {
 	void process(const ProcessArgs& args) override {
 		consumeEdits();
 		for (int i = 0; i < 13; i++)
-			if (btn[i].process(params[WAVEBANK_PARAM + i].getValue() > 0)) press(i);
+			if (btn[i].process(params[buttonParam(i)].getValue() > 0)) press(buttonParam(i));
 		int ep = encPress.exchange(0);
 		if (ep) togglePresetMode();
 		int ed = encDelta.exchange(0);
@@ -308,17 +354,17 @@ struct MetchaGemina : Module {
   for(auto& output:outputs)output.setChannels(channels);
   for(int channel=0;channel<channels;channel++){
   auto cv = [&](int in, int att) { return inputs[in].getPolyVoltage(channel) * params[att].getValue(); };
-		float modB = clamp(params[MODB_PARAM].getValue() + cv(MODB_INPUT, MODB_ATT_PARAM) / 5.f, -1.f, 1.f);
+		float modB = clamp(params[MACRO_PARAM].getValue() + cv(MACRO_INPUT, MACRO_ATT_PARAM) / 5.f, -1.f, 1.f);
 		if(!channel) modBNow = modB;
 		if(!channel) comboNow = clamp(set.combo + (int) std::lround(modB * 15), 0, 15);
 
-		bool sh = gates[channel].process(inputs[SYNC_INPUT].getPolyVoltage(channel), 0.1f, 0.3f);
+		bool sh = gates[channel].process(inputs[SYNC_TRIG_INPUT].getPolyVoltage(channel), 0.1f, 0.3f);
 		bool syncHigh = gates[channel].isHigh();
 		if (!channel && sh && presetMode && stepMode != ST_OFF) stepPreset(modB);
 
 		// valores de los knobs (con morph hacia el preset elegido si está activo)
 		float k[NKNOB];
-		for (int i = 0; i < NKNOB; i++) k[i] = params[COARSE_PARAM + i].getValue();
+		for (int i = 0; i < NKNOB; i++) k[i] = params[presetParam(i)].getValue();
 		Settings s = set;
 		bool morphing = presetMode && morph;
 		if (morphing) {
@@ -338,25 +384,25 @@ struct MetchaGemina : Module {
 
 		Controls c;
 		c.coarse = k[0]; c.fine = k[1];
-		c.intfm = clamp(k[2] + cv(INTFM_INPUT, INTFM_ATT_PARAM) / 10.f, 0.f, 1.f);
+		c.intfm = clamp(k[2] + cv(FM2_TO_1_INPUT, FM2_TO_1_ATT_PARAM) / 10.f, 0.f, 1.f);
 		c.ratio = clamp(k[3] + cv(RATIO_INPUT, RATIO_ATT_PARAM) / 10.f, 0.f, 1.f);
 		c.shape1 = clamp(k[4] + cv(SHAPE1_INPUT, SHAPE1_ATT_PARAM) / 10.f, 0.f, 1.f);
 		c.shape2 = clamp(k[5] + cv(SHAPE2_INPUT, SHAPE2_ATT_PARAM) / 10.f, 0.f, 1.f);
-		c.fold = clamp(k[6] + cv(FOLDCV_INPUT, FOLDCV_ATT_PARAM) / 10.f, 0.f, 1.f);
+		c.fold = clamp(k[6] + cv(FOLD_CV_INPUT, FOLD_CV_ATT_PARAM) / 10.f, 0.f, 1.f);
 		c.modB = morphing ? 0.f : modB;
-		float fm1V = inputs[FM1_INPUT].getPolyVoltage(channel), modAV = inputs[MODA_INPUT].getPolyVoltage(channel);
-		c.fm1 = clamp(fm1V * params[FM1_ATT_PARAM].getValue() / 5.f, -1.f, 1.f);
-		c.modA = clamp(modAV * params[MODA_ATT_PARAM].getValue() / 5.f, -1.f, 1.f);
-		c.pitch1 = inputs[PITCH1_INPUT].getPolyVoltage(channel);
-		c.pitch2 = inputs[PITCH2_INPUT].isConnected() ? inputs[PITCH2_INPUT].getPolyVoltage(channel) : c.pitch1;
-		c.foldInConn = inputs[FOLD_INPUT].isConnected();
-		c.foldIn = inputs[FOLD_INPUT].getPolyVoltage(channel);
+		float fm1V = inputs[FM_INPUT].getPolyVoltage(channel), modAV = inputs[AUX_INPUT].getPolyVoltage(channel);
+		c.fm1 = clamp(fm1V * params[FM_ATT_PARAM].getValue() / 5.f, -1.f, 1.f);
+		c.modA = clamp(modAV * params[AUX_ATT_PARAM].getValue() / 5.f, -1.f, 1.f);
+		c.pitch1 = inputs[VOCT1_INPUT].getPolyVoltage(channel);
+		c.pitch2 = inputs[VOCT2_INPUT].isConnected() ? inputs[VOCT2_INPUT].getPolyVoltage(channel) : c.pitch1;
+		c.foldInConn = inputs[FOLD_IN_INPUT].isConnected();
+		c.foldIn = inputs[FOLD_IN_INPUT].getPolyVoltage(channel);
 		c.syncHigh = syncHigh;
 
 		auto& eng=voices[channel];eng.setQuality(quality.load(std::memory_order_relaxed));
 		Out o = eng.process(c, s);
-		outputs[OUT1_OUTPUT].setVoltage(o.out1,channel);
-		outputs[OUT2_OUTPUT].setVoltage(o.out2,channel);
+		outputs[MAIN_OUTPUT].setVoltage(o.out1,channel);
+		outputs[OSC2_OUTPUT].setVoltage(o.out2,channel);
 		outputs[PULSE_OUTPUT].setVoltage(o.pulse,channel);
 		outputs[FOLD_OUTPUT].setVoltage(o.fold,channel);
 
@@ -369,14 +415,14 @@ struct MetchaGemina : Module {
 		peakHold -= args.sampleTime;
 		bool lfo1 = s.lfo == LFO_OSC1 || s.lfo == LFO_BOTH, lfo2 = s.lfo == LFO_OSC2 || s.lfo == LFO_BOTH;
 		float dt = args.sampleTime;
-		lights[RED_LIGHT].setBrightness(presetMode ? 1.f : 0.f);
-		lights[INTSYNC_LIGHT].setBrightness(s.intSync);
+		lights[PRESET_LIGHT].setBrightness(presetMode ? 1.f : 0.f);
+		lights[SYNC1_LIGHT].setBrightness(s.intSync);
 		lights[CHORD_LIGHT].setBrightness(s.chord);
 		lights[QUANT_LIGHT].setBrightness(s.quant);
 		lights[PERC_LIGHT].setBrightness(s.perc);
 		lights[LFO1_LIGHT].setBrightness(lfo1);
 		lights[LFO2_LIGHT].setBrightness(lfo2);
-		lights[PEAK_LIGHT].setBrightnessSmooth(lfo1 ? (o.out1 > 0) : (peakHold > 0), dt);
+		lights[MAIN_LIGHT].setBrightnessSmooth(lfo1 ? (o.out1 > 0) : (peakHold > 0), dt);
 		lights[PULSE_LIGHT].setBrightnessSmooth(lfo2 ? (o.out2 > 0) : o.pulse / 5.f, dt);
   }
 		if (menuDirty) publishMenu();
@@ -736,41 +782,64 @@ struct MetchaGeminaWidget : ModuleWidget {
 		setPanel(createPanel(asset::plugin(pluginInstance, "res/MetchaGemina.svg")));
 
 		using M = MetchaGemina;
-		addParam(createParamCentered<FKnob>(mm2px(L::INTFM_PARAM), module, M::INTFM_PARAM));
-		addParam(createParamCentered<FKnobBig>(mm2px(L::COARSE_PARAM), module, M::COARSE_PARAM));
-		addParam(createParamCentered<FKnob>(mm2px(L::SHAPE2_PARAM), module, M::SHAPE2_PARAM));
-		addParam(createParamCentered<FKnob>(mm2px(L::RATIO_PARAM), module, M::RATIO_PARAM));
+		addParam(createParamCentered<FButton>(mm2px(L::TABLE_PARAM), module, M::TABLE_PARAM));
+		addParam(createParamCentered<FButton>(mm2px(L::SYNC_PARAM), module, M::SYNC_PARAM));
+		addParam(createParamCentered<FButton>(mm2px(L::JOIN_PARAM), module, M::JOIN_PARAM));
+		addParam(createParamCentered<FButton>(mm2px(L::TILT_PARAM), module, M::TILT_PARAM));
+		addParam(createParamCentered<FButton>(mm2px(L::AUX_PARAM), module, M::AUX_PARAM));
+		addParam(createParamCentered<FButton>(mm2px(L::CYCLE_PARAM), module, M::CYCLE_PARAM));
+		addParam(createParamCentered<FButton>(mm2px(L::ECHO_PARAM), module, M::ECHO_PARAM));
+		addParam(createParamCentered<FButton>(mm2px(L::DETUNE_PARAM), module, M::DETUNE_PARAM));
+		addParam(createParamCentered<FKnobBig>(mm2px(L::PITCH_PARAM), module, M::PITCH_PARAM));
 		addParam(createParamCentered<FKnob>(mm2px(L::FINE_PARAM), module, M::FINE_PARAM));
 		addParam(createParamCentered<FKnob>(mm2px(L::SHAPE1_PARAM), module, M::SHAPE1_PARAM));
+		addParam(createParamCentered<FKnob>(mm2px(L::SHAPE2_PARAM), module, M::SHAPE2_PARAM));
 		addParam(createParamCentered<FKnob>(mm2px(L::FOLD_PARAM), module, M::FOLD_PARAM));
-		addParam(createParamCentered<FKnobModB>(mm2px(L::MODB_PARAM), module, M::MODB_PARAM));
-		const Vec att[8] = {L::RATIO_ATT_PARAM, L::INTFM_ATT_PARAM, L::FM1_ATT_PARAM, L::FOLDCV_ATT_PARAM,
-		                    L::MODA_ATT_PARAM, L::SHAPE1_ATT_PARAM, L::SHAPE2_ATT_PARAM, L::MODB_ATT_PARAM};
-		for (int i = 0; i < 8; i++) addParam(createParamCentered<FTrim>(mm2px(att[i]), module, M::RATIO_ATT_PARAM + i));
-		const Vec bt[13] = {L::WAVEBANK_PARAM, L::SYNCPULSE_PARAM, L::MODA_PARAM, L::MULTI_PARAM, L::COMBO_PARAM, L::TILT_PARAM,
-		                    L::DELAY_PARAM, L::PERCDECAY_PARAM, L::INTSYNC_PARAM, L::CHORD_PARAM, L::QUANT_PARAM, L::LFO_PARAM, L::PERC_PARAM};
-		for (int i = 0; i < 13; i++) {
-			addParam(createParamCentered<FButton>(mm2px(bt[i]), module, M::WAVEBANK_PARAM + i));
-		}
-		const Vec in[12] = {L::RATIO_INPUT, L::INTFM_INPUT, L::FM1_INPUT, L::FOLDCV_INPUT, L::MODA_INPUT, L::SHAPE1_INPUT,
-		                    L::SHAPE2_INPUT, L::MODB_INPUT, L::PITCH1_INPUT, L::PITCH2_INPUT, L::SYNC_INPUT, L::FOLD_INPUT};
-		for (int i = 0; i < 12; i++) addInput(createInputCentered<FJack>(mm2px(in[i]), module, i));
-		const Vec out[4] = {L::OUT1_OUTPUT, L::OUT2_OUTPUT, L::PULSE_OUTPUT, L::FOLD_OUTPUT};
-		for (int i = 0; i < 4; i++) addOutput(createOutputCentered<FJack>(mm2px(out[i]), module, i));
-
-		addChild(createLightCentered<ThemeLed>(mm2px(L::RED_LIGHT), module, M::RED_LIGHT));
-		addChild(createLightCentered<ThemeLed>(mm2px(L::INTSYNC_LIGHT), module, M::INTSYNC_LIGHT));
+		addParam(createParamCentered<FKnob>(mm2px(L::FM2_TO_1_PARAM), module, M::FM2_TO_1_PARAM));
+		addParam(createParamCentered<FKnob>(mm2px(L::RATIO_PARAM), module, M::RATIO_PARAM));
+		addParam(createParamCentered<FKnobModB>(mm2px(L::MACRO_PARAM), module, M::MACRO_PARAM));
+		addParam(createParamCentered<FButton>(mm2px(L::CHORD_PARAM), module, M::CHORD_PARAM));
+		addParam(createParamCentered<FButton>(mm2px(L::PERC_PARAM), module, M::PERC_PARAM));
+		addParam(createParamCentered<FButton>(mm2px(L::LFO_PARAM), module, M::LFO_PARAM));
+		addParam(createParamCentered<FButton>(mm2px(L::SYNC1_PARAM), module, M::SYNC1_PARAM));
+		addParam(createParamCentered<FButton>(mm2px(L::QUANT_PARAM), module, M::QUANT_PARAM));
+		addParam(createParamCentered<FTrim>(mm2px(L::SHAPE1_ATT_PARAM), module, M::SHAPE1_ATT_PARAM));
+		addParam(createParamCentered<FTrim>(mm2px(L::SHAPE2_ATT_PARAM), module, M::SHAPE2_ATT_PARAM));
+		addParam(createParamCentered<FTrim>(mm2px(L::FM2_TO_1_ATT_PARAM), module, M::FM2_TO_1_ATT_PARAM));
+		addParam(createParamCentered<FTrim>(mm2px(L::FM_ATT_PARAM), module, M::FM_ATT_PARAM));
+		addParam(createParamCentered<FTrim>(mm2px(L::FOLD_CV_ATT_PARAM), module, M::FOLD_CV_ATT_PARAM));
+		addParam(createParamCentered<FTrim>(mm2px(L::AUX_ATT_PARAM), module, M::AUX_ATT_PARAM));
+		addParam(createParamCentered<FTrim>(mm2px(L::RATIO_ATT_PARAM), module, M::RATIO_ATT_PARAM));
+		addParam(createParamCentered<FTrim>(mm2px(L::MACRO_ATT_PARAM), module, M::MACRO_ATT_PARAM));
+		addInput(createInputCentered<FJack>(mm2px(L::VOCT1_INPUT), module, M::VOCT1_INPUT));
+		addInput(createInputCentered<FJack>(mm2px(L::SYNC_TRIG_INPUT), module, M::SYNC_TRIG_INPUT));
+		addInput(createInputCentered<FJack>(mm2px(L::SHAPE1_INPUT), module, M::SHAPE1_INPUT));
+		addInput(createInputCentered<FJack>(mm2px(L::SHAPE2_INPUT), module, M::SHAPE2_INPUT));
+		addInput(createInputCentered<FJack>(mm2px(L::FM2_TO_1_INPUT), module, M::FM2_TO_1_INPUT));
+		addInput(createInputCentered<FJack>(mm2px(L::VOCT2_INPUT), module, M::VOCT2_INPUT));
+		addInput(createInputCentered<FJack>(mm2px(L::FM_INPUT), module, M::FM_INPUT));
+		addInput(createInputCentered<FJack>(mm2px(L::FOLD_CV_INPUT), module, M::FOLD_CV_INPUT));
+		addInput(createInputCentered<FJack>(mm2px(L::FOLD_IN_INPUT), module, M::FOLD_IN_INPUT));
+		addInput(createInputCentered<FJack>(mm2px(L::AUX_INPUT), module, M::AUX_INPUT));
+		addInput(createInputCentered<FJack>(mm2px(L::RATIO_INPUT), module, M::RATIO_INPUT));
+		addInput(createInputCentered<FJack>(mm2px(L::MACRO_INPUT), module, M::MACRO_INPUT));
+		addOutput(createOutputCentered<FJack>(mm2px(L::MAIN_OUTPUT), module, M::MAIN_OUTPUT));
+		addOutput(createOutputCentered<FJack>(mm2px(L::OSC2_OUTPUT), module, M::OSC2_OUTPUT));
+		addOutput(createOutputCentered<FJack>(mm2px(L::PULSE_OUTPUT), module, M::PULSE_OUTPUT));
+		addOutput(createOutputCentered<FJack>(mm2px(L::FOLD_OUTPUT), module, M::FOLD_OUTPUT));
+		addChild(createLightCentered<ThemeLed>(mm2px(L::PRESET_LIGHT), module, M::PRESET_LIGHT));
 		addChild(createLightCentered<ThemeLed>(mm2px(L::CHORD_LIGHT), module, M::CHORD_LIGHT));
-		addChild(createLightCentered<ThemeLed>(mm2px(L::QUANT_LIGHT), module, M::QUANT_LIGHT));
+		addChild(createLightCentered<ThemeLed>(mm2px(L::PERC_LIGHT), module, M::PERC_LIGHT));
 		addChild(createLightCentered<ThemeLed>(mm2px(L::LFO1_LIGHT), module, M::LFO1_LIGHT));
 		addChild(createLightCentered<ThemeLed>(mm2px(L::LFO2_LIGHT), module, M::LFO2_LIGHT));
-		addChild(createLightCentered<ThemeLed>(mm2px(L::PERC_LIGHT), module, M::PERC_LIGHT));
-		addChild(createLightCentered<ThemeLed>(mm2px(L::PEAK_LIGHT), module, M::PEAK_LIGHT));
+		addChild(createLightCentered<ThemeLed>(mm2px(L::SYNC1_LIGHT), module, M::SYNC1_LIGHT));
+		addChild(createLightCentered<ThemeLed>(mm2px(L::QUANT_LIGHT), module, M::QUANT_LIGHT));
+		addChild(createLightCentered<ThemeLed>(mm2px(L::MAIN_LIGHT), module, M::MAIN_LIGHT));
 		addChild(createLightCentered<ThemeLed>(mm2px(L::PULSE_LIGHT), module, M::PULSE_LIGHT));
 
 		FEncoder* enc = new FEncoder;
 		enc->module = module;
-		enc->box.pos = mm2px(L::ENC_PARAM) - enc->box.size.div(2);
+		enc->box.pos = mm2px(L::PRESET_ENCODER) - enc->box.size.div(2);
 		addChild(enc);
 		FLcd* lcd = new FLcd;
 		lcd->module = module;

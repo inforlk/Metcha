@@ -17,13 +17,13 @@ static void init(M& m, int channels, int quality) {
 	m.stepEnd = 4;
 	m.quality = quality;
 	for (auto& o : m.outputs) o.channels = 1;
-	auto& in = m.inputs[M::PITCH1_INPUT];
+	auto& in = m.inputs[M::VOCT1_INPUT];
 	in.channels = channels;
 	for (int c = 0; c < channels; ++c) in.setVoltage(c / 12.f, c);
-	m.inputs[M::SYNC_INPUT].channels = 1;
+	m.inputs[M::SYNC_TRIG_INPUT].channels = 1;
 }
 static void tick(M& m, Args args, bool high) {
-	m.inputs[M::SYNC_INPUT].setVoltage(high ? 5.f : 0.f);
+	m.inputs[M::SYNC_TRIG_INPUT].setVoltage(high ? 5.f : 0.f);
 	m.process(args);
 }
 static void checkSame(M& a, M& b, int n) {

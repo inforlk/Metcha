@@ -24,7 +24,7 @@ for theme,(name,base) in enumerate(panels):
   if n.endswith('_LIGHT'):
    color=led_colors[theme]
    s+=f'<circle cx="{x}" cy="{y}" r=".88" fill="{color}" opacity=".72"/>';continue
-  k='Jack' if re.search('INPUT|OUTPUT',n) else 'Trim' if '_ATT_' in n else 'KnobBig' if re.search('COARSE',n) else 'Encoder' if 'ENC_PARAM' in n else 'KnobMacro' if 'MODB_PARAM' in n else 'Knob' if re.search('FINE|SHAPE|INTFM|FOLD_PARAM|RATIO_PARAM',n) else 'Button_0'
+  k='Jack' if re.search('INPUT|OUTPUT',n) else 'Trim' if '_ATT_' in n else 'KnobBig' if re.search('PITCH_PARAM',n) else 'Encoder' if 'PRESET_ENCODER' in n else 'KnobMacro' if 'MACRO_PARAM' in n else 'Knob' if re.search('FINE|SHAPE|FM2_TO_1|FOLD_PARAM|RATIO_PARAM',n) else 'Button_0'
   t=(root/f'res/components/{k}.svg').read_text();w,h=[float(re.search(fr'{att}="([\d.]+)',t)[1]) for att in ['width','height']]
   s+=f'<g transform="translate({x-w/2} {y-h/2})">'+re.split(r'<svg[^>]*>',t)[1].split('</svg>')[0]+'</g>'
  layout=(root/'src/layout.hpp').read_text()

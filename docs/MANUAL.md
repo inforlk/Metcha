@@ -1,4 +1,7 @@
-# Metcha Gemina: Manual — 2.0.1
+# Metcha Gemina: Manual — 2.0.2
+
+**2.0.2 compatibility:** Parameter and input IDs have been reordered. Earlier patches may restore incorrect control settings or connections; use the updated Gemina Basic patch. Preset-bank format is unchanged.
+
 
 [Español](MANUAL.es.md) · [Back to README](../README.md)
 
