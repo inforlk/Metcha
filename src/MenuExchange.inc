@@ -4,6 +4,9 @@ struct MenuStatus {
 	Settings set;
 	int slot = 0, loadedSlot = 0, abActive = 0;
 	unsigned randomLocks = 0;
+ int randomAmount=100;
+ std::array<int,RECENT_COUNT> recent{};
+ bool previewing=false;
 	bool undoValid = false, redoValid = false, custom = false, comparing = false;
 };
 struct MenuView {
@@ -61,6 +64,7 @@ void publishMenu() {
 	s.redoValid = redoValid;
 	s.abActive = abActive;
 	s.randomLocks = randomLocks;
+ s.randomAmount=randomAmount;s.recent=recent;s.previewing=previewing;
 	s.custom = bool(wave);
 	if (bankDirty)
 		std::copy(presets.begin(), presets.end(), menuView.bank.begin());
@@ -77,7 +81,7 @@ struct Edit {
 	enum Kind {
 		Load, Bank, Join, Chord, MacroRoute, Randomize, RandomLockBit,
 		LoadWave, Import, Save, Rename, Category, Favorite, Undo, Redo,
-		Compare, Factory, Initialize, StartCompare
+		Compare, Factory, Initialize, StartCompare, Preview, AcceptPreview, CancelPreview, RandomAmount, LockPreset
 	};
 	Kind kind;
 	int index, value;
@@ -120,6 +124,7 @@ void swapWave(std::unique_ptr<Tables>& prepared, std::vector<float>& original) {
 void applyEdit(Edit& e) {
 	const int i = e.index;
 	menuDirty = true;
+ if(e.kind!=Edit::Preview&&e.kind!=Edit::AcceptPreview&&e.kind!=Edit::CancelPreview)cancelPreview();
 	switch (e.kind) {
 	case Edit::Load:
 		loadPreset(i);
@@ -158,14 +163,11 @@ void applyEdit(Edit& e) {
 		break;
 	case Edit::Import:
 		// 64, 128 o 384. Respetar las memorias que no forman parte del banco.
-		std::copy(e.bank.begin(), e.bank.end(), presets.begin());
+		for(size_t k=0;k<e.bank.size()&&k<presets.size();k++)if(!presets[k].locked)presets[k]=e.bank[k];
 		bankDirty = true;
 		break;
 	case Edit::Save:
-		capture(presets[i]);
-		slot = loadedSlot = i;
-		message("Saved!");
-		bankDirty = true;
+		savePreset(i);
 		break;
 	case Edit::Rename:
 		std::memcpy(presets[i].name, e.name, sizeof(e.name));
@@ -178,10 +180,12 @@ void applyEdit(Edit& e) {
 	case Edit::Compare: switchAB(); break;
 	case Edit::StartCompare: startAB(); break;
 	case Edit::Initialize: initializeSound(); break;
-	case Edit::Factory:
-		std::copy(factory.begin(), factory.end(), presets.begin());
-		bankDirty = true;
-		break;
+	case Edit::Factory: resetBank(); break;
+ case Edit::Preview: previewPreset(i); break;
+ case Edit::AcceptPreview: acceptPreview(); break;
+ case Edit::CancelPreview: cancelPreview(); break;
+ case Edit::RandomAmount: if(i==25||i==50||i==75||i==100)randomAmount=i;break;
+ case Edit::LockPreset: if(i>=0&&i<PRESET_SLOTS){presets[i].locked=!presets[i].locked;bankDirty=true;}break;
 	}
 }
 
@@ -209,5 +213,18 @@ void processBypass(const ProcessArgs& args) override {
 }
 json_t* toJson() override {
 	flushEdits();
-	return Module::toJson();
+ // Rack autosaves periodically. Serialize the original sound without
+ // interrupting the audition or changing live parameters.
+ json_t* root=Module::toJson();
+ if(previewing){
+  auto* list=json_object_get(root,"params");
+  for(size_t n=0;n<json_array_size(list);n++){
+   auto* entry=json_array_get(list,n);
+   auto* id=json_object_get(entry,"id");
+   if(!json_is_integer(id))continue;
+   for(int k=0;k<NKNOB;k++)if(json_integer_value(id)==presetParam(k))
+    json_object_set_new(entry,"value",json_real(previewOriginal.sound.knob[k]));
+  }
+ }
+ return root;
 }

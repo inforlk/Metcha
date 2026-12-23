@@ -33,6 +33,12 @@ Dispone de 256 sonidos de fábrica y 128 memorias personales (384 en total). Fá
 
 En **6 - Presets → Random preset**, elige un sonido de fábrica, un favorito o una categoría. Los buscadores también ofrecen **Random matching preset**, que respeta la búsqueda y los filtros activos. Si hay más de una opción, evita cargar inmediatamente el mismo preset. **Initialize sound (INIT)** inicia el sonido por defecto sin sobrescribir memorias, cambiar atenuadores CV ni desconectar cables. Sale del modo preset (STEP y MORPH dejan de actuar hasta volver a activarlo); Undo recupera el sonido anterior.
 
+**Preview presets** (menú 6): selecciona un sonido para preescucharlo y gira el encoder para probar otras memorias. El LCD indica PREVIEW. Pulsa CYCLE / LOAD o elige **Keep previewed sound** para confirmar el sonido (incluidos los ajustes de los knobs principales); pulsa el encoder o elige **Cancel preview - restore sound** para recuperar el sonido anterior, aunque no estuviera guardado. STEP y MORPH se pausan durante la preescucha; otras ediciones del menú o botones cancelan la prueba. Si guardas el patch durante la preescucha se guarda el sonido original, sin interrumpir la reproducción. **Recent presets** muestra las ocho últimas memorias distintas cargadas manualmente (incluidas las preescuchas confirmadas), guardadas en el patch; no incluye STEP ni preescuchas descartadas.
+
+Para proteger una memoria, selecciónala y elige **6 - Presets → Manage presets → Lock selected preset**. Las memorias bloqueadas muestran [L] en el buscador. Desbloquéalas antes de sobrescribir. SAVE del panel y del menú, la importación de bancos y la restauración de fábrica respetan los bloqueos; puedes seguir cambiando nombre, categoría y favorito. Los bloqueos se guardan en patches y bancos exportados; los bancos antiguos sin el indicador opcional se siguen admitiendo. Exporta el WAV personalizado por separado.
+
+En **7 - Sound tools → Smart randomize → Randomize amount**, elige 25%, 50%, 75% o 100% (por defecto) y después **Generate new sound**. Una intensidad menor desplaza los controles continuos solo parcialmente hacia el objetivo aleatorio y reduce la probabilidad de cambiar modos discretos; se respetan los grupos bloqueados. Pasa el ratón por los controles para consultar sus tooltips nativos de Rack.
+
 Asigna la modulación en el menú **5 - MACRO destinations**. Undo/Redo recupera la última modificación rápida; A/B compara dos sonidos temporales (ocho knobs principales y ajustes de sonido, sin incluir cables, atenuadores CV, CV externos ni bancos guardados). Usa **7 - Sound tools → Start new A/B comparison** para capturar el sonido actual como A. Cambia a B, edita y alterna entre ambos. El LCD muestra temporalmente los dos y resalta el activo. Iniciar una nueva comparación sustituye las dos capturas temporales, no el banco. Smart randomize permite bloquear grupos de controles; la afinación está bloqueada por defecto. Guarda una copia de tus patches y bancos antes de instalar.
 
 ## 1. Primeros pasos
@@ -123,7 +129,7 @@ Gira el encoder para elegir una de las 384 memorias.
   aleatorio, MACRO), primera posición, última y divisor. Cada disparo en SYNC/TRIG avanza preset.
 
 Pulsa el encoder otra vez para volver. Los presets se guardan en el patch. Clic derecho →
-*Reset presets to factory* recupera los 256 presets de fábrica (y borra las posiciones personales; exporta antes de usarlo), entre ellos Init, GlassFM, RingBell,
+*Reset presets to factory* recupera los presets de fábrica no bloqueados y borra las posiciones personales no bloqueadas (exporta antes de usarlo), entre ellos Init, GlassFM, RingBell,
 PongBass, XorGrit, Chord7, MinPad, PercKick, SyncLead, Glitch, EchoComb, FoldSaw, TiltFb,
 VoxTalk, ChipArp, LFOwob, Cello, StrChord, LFOramp.
 

@@ -16,8 +16,8 @@ Gemina is a 28 HP digital oscillator designed for sound exploration, with two in
 | Sound engine | Performance and workflow |
 |---|---|
 | 128 banks · 1,024 generated waveforms | 256 factory sounds · 128 user slots |
-| 16 JOIN modes · 96 chord types | Searchable presets, categories, favorites and filtered random selection |
-| Through-zero linear FM, fold, echo and vocoder | Non-destructive INIT, smart randomize, Undo/Redo and A/B |
+| 16 JOIN modes · 96 chord types | Search, preset preview, recent presets, favorites and filtered random selection |
+| Through-zero linear FM, fold, echo and vocoder | Non-destructive INIT, adjustable smart randomize, preset locks, Undo/Redo and A/B |
 | Independent LFO modes, SYNC, percussion | WAV and preset-bank import/export |
 | Eco (2×), Normal (4×), Ultra (8×) quality | Contextual LCD with value bars, unsaved marker, A/B view, oscilloscope and spectrum |
 

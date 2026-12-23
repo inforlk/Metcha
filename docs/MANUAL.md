@@ -33,6 +33,12 @@ There are 256 factory sounds and 128 personal slots (384 total). Factory slots a
 
 Under **6 - Presets → Random preset**, choose a factory sound, a favorite or a category. Each preset browser also provides **Random matching preset**, respecting the current search and filters. When there is more than one candidate, it avoids immediately loading the current preset again. **Initialize sound (INIT)** starts with the default sound without overwriting any preset, changing the CV attenuators or disconnecting cables. It exits preset mode (STEP and MORPH no longer act until preset mode is entered again); Undo restores the previous sound.
 
+**Preview presets** (menu 6): choose a sound to audition, then turn the encoder to audition other slots. The LCD shows PREVIEW. Press CYCLE / LOAD or choose **Keep previewed sound** to commit the audition (including any main-knob edits); press the encoder or choose **Cancel preview - restore sound** to restore the previous unsaved sound. STEP and MORPH pause while auditioning; other sound/menu edits cancel the audition. Saving a patch during preview stores the original sound, without interrupting playback. **Recent presets** lists the eight most recent distinct manual loads (including accepted previews), saved in the patch; STEP and unaccepted previews do not enter this list.
+
+To protect a slot, select it and choose **6 - Presets → Manage presets → Lock selected preset**. Locked entries show [L] in the browser. Unlock before overwriting. Both SAVE paths, imported banks and factory reset skip protected slots; rename/category/favorite edits are still allowed. Locks are stored in patches and exported banks; older banks without the optional lock flag still import. Back up the shared custom WAV separately.
+
+Under **7 - Sound tools → Smart randomize → Randomize amount**, select 25%, 50%, 75% or 100% (default), then **Generate new sound**. Lower amounts move continuous controls only partway towards a random target and reduce the chance of changing discrete modes; locked control groups remain unchanged. Hover the controls for native Rack tooltips.
+
 Use the explicit MACRO destinations menu to route modulation. Undo/Redo covers the last quick sound change; A/B compares two temporary sound snapshots (eight main knobs and sound settings, not cables, CV attenuators, external CV or stored banks). Use **7 - Sound tools → Start new A/B comparison** to take the current sound as A. Switch to B, edit, then switch between A and B. The display briefly shows both sides and highlights the active one. Starting a new comparison replaces the temporary snapshots, not the preset bank. Smart randomize can lock selected control groups; pitch is locked by default. Back up your patches and banks before installing.
 
 ## 1. Quick start
@@ -122,7 +128,7 @@ the encoder to choose one of 384 slots.
   MACRO), first slot, last slot and clock divider. Each SYNC/TRIG trigger then steps the presets.
 
 Click the encoder again to go back. Presets are stored in the patch. Right-click →
-*Reset presets to factory* restores the 256 factory presets (and clears user slots; export first), including Init, GlassFM, RingBell,
+*Reset presets to factory* restores unlocked factory presets and clears unlocked user slots (export first), including Init, GlassFM, RingBell,
 PongBass, XorGrit, Chord7, MinPad, PercKick, SyncLead, Glitch, EchoComb, FoldSaw, TiltFb,
 VoxTalk, ChipArp, LFOwob, Cello, StrChord, LFOramp.
 

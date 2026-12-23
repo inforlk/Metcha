@@ -80,10 +80,52 @@ int main() {
  m.randomLocks=63;Preset before; m.capture(before); m.smart();
  for(int i=0;i<8;i++)assert(m.params[M::presetParam(i)].getValue()==before.knob[i]);
  assert(m.set.bank[0]==before.s.bank[0]&&m.set.bank[1]==before.s.bank[1]&&m.set.combo==before.s.combo&&m.set.echo==before.s.echo);
+ // Preview saves exactly one original sound, not bank data or undo state.
+ m.loadPreset(2);m.params[M::SHAPE1_PARAM].setValue(.37f);m.presetMode=true;m.morph=true;m.focus=M::P_SLOT;
+ M::SoundState original; m.captureSound(original);auto recentBefore=m.recent;auto previousUndo=m.undoSound;
+ assert(m.enqueue({M::Edit::Preview,3}));m.process(args);
+ assert(m.previewing&&m.loadedSlot==2&&m.slot==3&&!m.morph&&m.recent==recentBefore);
+ m.turn(2);assert(m.previewSlot==5);m.publishDisplay();m.readDisplay(shown);assert(shown.previewing);
+ m.togglePresetMode();Preset restored;m.capture(restored);
+ assert(!m.previewing&&m.presetMode&&m.morph&&m.slot==original.slot&&samePresetSound(restored,original.sound));
+ assert(samePresetSound(m.undoSound.sound,previousUndo.sound)&&m.recent==recentBefore);
+ m.previewPreset(4);m.press(M::CYCLE_PARAM);assert(!m.previewing&&m.loadedSlot==4&&m.recent[0]==4);
+ m.undo();m.capture(restored);assert(samePresetSound(restored,original.sound));
+ // Recent history is unique, newest first, bounded and manual-load only.
+ for(int i=10;i<20;i++)m.loadPreset(i);
+ m.loadPreset(15);assert(m.recent[0]==15&&m.recent[1]==19&&m.recent[7]==12);
+ m.model=modelMetchaGemina;m.previewPreset(30);auto* patchJson=m.toJson();
+ assert(json_integer_value(json_object_get(json_object_get(patchJson,"data"),"loadedSlot"))==15);
+ auto* serializedParams=json_object_get(patchJson,"params");int checked=0;
+ for(size_t n=0;n<json_array_size(serializedParams);n++){
+  auto* entry=json_array_get(serializedParams,n);
+  for(int k=0;k<NKNOB;k++)if(json_integer_value(json_object_get(entry,"id"))==M::presetParam(k)){
+   assert(std::fabs(json_number_value(json_object_get(entry,"value"))-m.previewOriginal.sound.knob[k])<1e-6);checked++;
+  }
+ }
+ assert(checked==NKNOB);json_decref(patchJson);assert(m.previewing&&m.loadedSlot==15);m.cancelPreview();
+ // Lock protects both panel SAVE and menu SAVE, bank import, and factory reset.
+ m.loadPreset(70);auto protectedPreset=m.presets[70];
+ assert(m.enqueue({M::Edit::LockPreset,70}));m.process(args);assert(m.presets[70].locked);
+ m.params[M::SHAPE1_PARAM].setValue(.81f);m.presetMode=true;m.focus=M::P_SLOT;
+ m.press(M::TABLE_PARAM);m.turn(1);m.press(M::TABLE_PARAM);
+ assert(samePresetSound(m.presets[70],protectedPreset)&&m.presets[70].locked);
+ assert(m.enqueue({M::Edit::Save,70}));m.process(args);assert(samePresetSound(m.presets[70],protectedPreset));
+ M::Edit import(M::Edit::Import);import.bank=m.factory;import.bank[70].knob[4]=.94f;import.bank[71].knob[4]=.94f;
+ assert(m.enqueue(std::move(import)));m.process(args);assert(samePresetSound(m.presets[70],protectedPreset)&&m.presets[71].knob[4]==.94f);
+ assert(m.enqueue({M::Edit::Factory}));m.process(args);assert(m.presets[70].locked&&samePresetSound(m.presets[70],protectedPreset));
+ // Amount controls interpolation and locks (100% remains the default).
+ assert(m.enqueue({M::Edit::RandomAmount,25}));m.process(args);
+ m.randomLocks=0;m.params[M::SHAPE1_PARAM].setValue(0.f);m.smart();
+ assert(m.params[M::SHAPE1_PARAM].getValue()<=.25f&&m.randomAmount==25);
+ m.randomLocks=63;m.capture(before);m.smart();m.capture(restored);assert(samePresetSound(before,restored));
+ assert(!m.getParamQuantity(M::SHAPE1_PARAM)->description.empty());
+ auto history=m.recent;
  m.panelTheme=2;m.randomLocks=19;m.presets[100].category=5;m.presets[100].favorite=true;
  auto* j=m.dataToJson();M copy;copy.dataFromJson(j);
  assert(!copy.showStartupIntro(0.));
  copy.loadPreset(2);copy.panelTheme=0;assert(!copy.showStartupIntro(0.));copy.panelTheme=2;
+ assert(copy.presets[70].locked&&copy.randomAmount==25&&copy.recent[0]==2&&history[0]==70);
  assert(copy.panelTheme==2&&copy.randomLocks==19&&copy.presets[100].category==5&&copy.presets[100].favorite);
  // Legacy appearance and routing migrate; repeated presses always focus only.
  json_object_del(j,"theme");json_object_del(j,"themeSchema");json_object_del(j,"easy");json_object_del(j,"randomLocks");json_object_set_new(j,"light",json_integer(1));
@@ -122,11 +164,11 @@ int main() {
    assert(count==THEME_COUNT+1);
   }
   if(item->text=="6 - Presets"){
-   std::unique_ptr<ui::Menu> sub(item->createChildMenu());bool randomFound=false,initFound=false;
+   std::unique_ptr<ui::Menu> sub(item->createChildMenu());bool randomFound=false,initFound=false,previewFound=false,recentFound=false;
    for(auto* row:sub->children)if(auto* action=dynamic_cast<ui::MenuItem*>(row)){
-    randomFound|=action->text=="Random preset";initFound|=action->text=="Initialize sound (INIT)";
+    randomFound|=action->text=="Random preset";initFound|=action->text=="Initialize sound (INIT)";previewFound|=action->text=="Preview presets";recentFound|=action->text=="Recent presets";
    }
-   assert(randomFound&&initFound);
+   assert(randomFound&&initFound&&previewFound&&recentFound);
   }
   if(item->text=="7 - Sound tools"){
    std::unique_ptr<ui::Menu> sub(item->createChildMenu());bool found=false;
@@ -142,5 +184,5 @@ int main() {
   }
  }
  assert(labels.size()==12);for(int i=0;i<12;i++)assert(labels[i]==expected[i]);
- printf("PASS 2.0.2: startup intro insert-only, ordered I/O IDs, Easy-only migration, live LCD colors, 12 ordered menu items, preset search/categories/random, INIT, dirty tracking, Undo/Redo, A/B, random locks, 2.3 patch migration and 2.4 JSON roundtrip\n");
+ printf("PASS 2.0.2: startup intro insert-only, ordered I/O IDs, Easy-only migration, live LCD colors, 12 ordered menu items, preset preview/recents/locks, random amount, preset search/categories/random, INIT, dirty tracking, Undo/Redo, A/B, random locks, 2.3 patch migration and 2.4 JSON roundtrip\n");
 }

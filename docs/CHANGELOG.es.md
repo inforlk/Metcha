@@ -4,6 +4,12 @@
 
 ## 2.0.2
 
+- Añadida preescucha reversible de presets: explora con el encoder, confirma con LOAD o cancela pulsando el encoder. STEP y MORPH se pausan durante la preescucha; al guardar el patch se conserva el sonido original si no se ha confirmado.
+- Añadidos los ocho últimos presets cargados manualmente por módulo, sin contar STEP automático ni preescuchas no confirmadas.
+- Añadida intensidad ajustable de Smart randomize (25/50/75/100%); los valores continuos cambian proporcionalmente y los modos discretos de forma probabilística. Ampliados los bloqueos existentes.
+- Protección por memoria contra sobrescritura (SAVE del panel, SAVE del menú, importación de bancos y restauración de fábrica). Metadato de bloqueo opcional compatible con bancos anteriores.
+- Añadidas descripciones de los controles en los tooltips de Rack sin cambiar los paneles, identificadores ni algoritmo de síntesis.
+
 - Mejorado el LCD contextual con barras de valor, indicador de sonido modificado y pantalla temporal de comparación A/B; se mantienen las formas de onda y los destinos MACRO.
 - Añadida selección aleatoria de presets filtrada (fábrica, favoritos, categoría y resultados de búsqueda), sin repetir inmediatamente si hay alternativas.
 - Añadidos INIT no destructivo y un inicio explícito de comparación A/B, conservando Undo/Redo. La memoria cargada se identifica aparte de la seleccionada al explorar presets. Estas mejoras no cambian el formato de bancos, el panel ni el DSP.

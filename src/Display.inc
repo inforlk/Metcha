@@ -115,6 +115,12 @@
   valueBar(vg,v,lo,hi,box.size.y*.82f);
   return true;
  }
+ void drawPreview(NVGcontext* vg){
+  char title[24];std::snprintf(title,sizeof(title),"PREVIEW %03d",snapshot.slot+1);
+  header(vg,title,"AUDITION");
+  text(vg,6,box.size.y*.46f,18,accent(),snapshot.presetName);
+  text(vg,6,box.size.y*.82f,10,secondary(),"LOAD: keep / Encoder: cancel");
+ }
  void drawEasy(NVGcontext* vg){
   if(snapshot.msgTime>0){header(vg,"GEMINA");text(vg,box.size.x/2,box.size.y*.58f,19,accent(),snapshot.msg,NVG_ALIGN_CENTER);return;}
   if(snapshot.presetMode){char a[24];std::snprintf(a,sizeof(a),snapshot.slot==snapshot.loadedSlot?"PRESET %03d":"SELECT %03d",snapshot.slot+1);header(vg,a);

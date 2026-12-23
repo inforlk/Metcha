@@ -37,7 +37,7 @@
     int k=page*PAGE+r;indices[r]=k<count?matches[k]:-1;auto* item=rows[r];
     item->disabled=indices[r]<0;
     if(item->disabled){item->text="-";item->rightText="";}
-    else {int i=indices[r];item->text=string::f("%03d  %s%s",i+1,copy[i].name,copy[i].favorite?"  *":"");item->rightText=i==loaded?"Loaded":i==selected?"Selected":CATEGORIES[copy[i].category];}
+    else {int i=indices[r];item->text=string::f("%03d  %s%s",i+1,copy[i].name,copy[i].favorite?"  *":"");if(copy[i].locked)item->text+=" [L]";item->rightText=i==loaded?"Loaded":i==selected?"Selected":CATEGORIES[copy[i].category];}
    }
   }
  };
@@ -45,18 +45,18 @@
   SearchBox* field=nullptr;int delta=0;
   void onAction(const ActionEvent& e) override {if(!disabled)field->page+=delta;e.unconsume();}
  };
- static void presetBrowser(Menu* menu,M* m,int category=-1,bool favorites=false,int slotFilter=0){
+ static void presetBrowser(Menu* menu,M* m,int category=-1,bool favorites=false,int slotFilter=0,bool preview=false){
   auto* field=new SearchBox;field->copy=m->menuView.copyBank(&field->selected,&field->loaded);
   field->category=category;field->favorites=favorites;field->slotFilter=slotFilter;field->placeholder="Search name, number, category";field->box.size=Vec(238,22);field->indices.fill(-1);
   menu->addChild(field);field->status=createMenuLabel("Sounds");menu->addChild(field->status);
-  field->randomRow=createMenuItem("Random matching preset","",[=](){
+  field->randomRow=createMenuItem(preview?"Preview random matching preset":"Random matching preset","",[=](){
    auto matches=matchingPresets(field->copy,field->getText(),field->category,field->favorites,field->slotFilter);
    int i=randomPresetSlot(std::move(matches),m->menuView.get().loadedSlot,random::u32());
-   if(i>=0)submit(m,{Edit::Load,i});
+   if(i>=0)submit(m,{preview?Edit::Preview:Edit::Load,i});
   });
   field->randomRow->disabled=true;menu->addChild(field->randomRow);
   for(int r=0;r<SearchBox::PAGE;r++){
-   auto* row=createMenuItem("-", "",[=](){int i=field->indices[r];if(i>=0)submit(m,{Edit::Load,i});});
+   auto* row=createMenuItem("-", "",[=](){int i=field->indices[r];if(i>=0)submit(m,{preview?Edit::Preview:Edit::Load,i});});
    row->disabled=true;field->rows[r]=row;menu->addChild(row);
   }
   for(int d:{-1,1}){auto* item=new PageItem;item->text=d<0?"Previous page":"Next page";item->field=field;item->delta=d;menu->addChild(item);if(d<0)field->back=item;else field->next=item;}
@@ -134,8 +134,11 @@
  }
  static void randomMenu(Menu* sub,M* m){
   sub->addChild(createMenuItem("Generate new sound","",[=](){submit(m,{Edit::Randomize});}));
+  sub->addChild(createSubmenuItem("Randomize amount",std::to_string(m->menuView.get().randomAmount)+"%",[=](Menu* child){
+   for(int a:{25,50,75,100})child->addChild(createCheckMenuItem(std::to_string(a)+"%","",[=](){return m->menuView.get().randomAmount==a;},[=](){submit(m,{Edit::RandomAmount,a});}));
+  }));
   sub->addChild(createMenuLabel("Keep these controls unchanged"));
-  const char* labels[]={"Pitch / Fine","Wavetable banks","JOIN / routing","Shape 1 / 2","FM / Ratio / Quant","Fold / Macro / Tilt / Drive / Echo"};
+  const char* labels[]={"Pitch / Fine","Wavetable banks / cycles","JOIN / chord mode","Shape 1 / 2","FM / Ratio / Quant","Fold / Macro / FX / AUX routing"};
   for(int i=0;i<6;i++)sub->addChild(createCheckMenuItem(labels[i],"",[=](){return bool(m->menuView.get().randomLocks&(1u<<i));},[=](){submit(m,{Edit::RandomLockBit,i});}));
  }
  static void appearance(Menu* sub,M* m){
@@ -178,7 +181,7 @@
      wave230::require(json_is_string(n)&&json_string_length(n)<=8&&json_array_size(k)==8&&json_is_object(json_object_get(p,"settings")));
      for(int j=0;j<8;j++)wave230::require(json_is_number(json_array_get(k,j)));
     }
-    if(osdialog_message(OSDIALOG_WARNING,OSDIALOG_YES_NO,"Replace the corresponding preset slots?")){
+    if(osdialog_message(OSDIALOG_WARNING,OSDIALOG_YES_NO,"Replace the corresponding unlocked preset slots? Locked slots are preserved.")){
      Edit e(Edit::Import);
      e.bank=m->menuView.copyBank();
      e.bank.resize(json_array_size(a));
@@ -202,7 +205,9 @@
     std::string input(value);free(value);int chosen=0;
     try{size_t consumed=0;chosen=std::stoi(input,&consumed);if(consumed!=input.size())chosen=0;}catch(...){}
     if(chosen<1||chosen>PRESET_SLOTS){osdialog_message(OSDIALOG_WARNING,OSDIALOG_OK,"Enter a slot number from 1 to 384.");return;}
-    std::string name=m->menuView.copyBank()[chosen-1].name;
+    auto target=m->menuView.copyBank()[chosen-1];
+    if(target.locked){osdialog_message(OSDIALOG_WARNING,OSDIALOG_OK,"This preset is locked. Unlock it before saving.");return;}
+    std::string name=target.name;
     std::string question="Overwrite slot "+std::to_string(chosen)+" ("+name+") with the current sound?";
     if(!osdialog_message(OSDIALOG_WARNING,OSDIALOG_YES_NO,question.c_str()))return;
     submit(m,{Edit::Save,chosen-1});
@@ -213,6 +218,7 @@
     Edit e(Edit::Rename,id);std::snprintf(e.name,sizeof(e.name),"%s",n.c_str());submit(m,std::move(e));
    }));
    sub->addChild(createSubmenuItem("Set category",CATEGORIES[copy[id].category],[=](Menu* child){for(int c=0;c<8;c++)child->addChild(createMenuItem(CATEGORIES[c],copy[id].category==c?"Selected":"",[=](){submit(m,{Edit::Category,id,c});}));}));
+   sub->addChild(createMenuItem(copy[id].locked?"Unlock selected preset":"Lock selected preset","",[=](){submit(m,{Edit::LockPreset,id});}));
    sub->addChild(createMenuItem(copy[id].favorite?"Remove favorite":"Add favorite","",[=](){submit(m,{Edit::Favorite,id});}));
    sub->addChild(createMenuItem("Import bank...","",[=](){files(m,2);}));
    sub->addChild(createMenuItem("Export bank...","",[=](){files(m,3);}));
@@ -237,13 +243,26 @@
  }
  static void allPresets(Menu* sub,M* m){
   sub->addChild(createSubmenuItem("Search all presets","384",[=](Menu* child){presetBrowser(child,m);}));
+  const auto status=m->menuView.get();
+  sub->addChild(createSubmenuItem("Preview presets","",[=](Menu* child){presetBrowser(child,m,-1,false,0,true);}));
+  if(status.previewing){
+   sub->addChild(createMenuItem("Keep previewed sound","",[=](){submit(m,{Edit::AcceptPreview});}));
+   sub->addChild(createMenuItem("Cancel preview - restore sound","",[=](){submit(m,{Edit::CancelPreview});}));
+  }
+  sub->addChild(createSubmenuItem("Recent presets","",[=](Menu* child){
+   auto bank=m->menuView.copyBank();auto state=m->menuView.get();bool any=false;
+   for(int i:state.recent)if(i>=0&&i<PRESET_SLOTS){
+    any=true;child->addChild(createMenuItem(string::f("%03d  %s",i+1,bank[i].name),i==state.loadedSlot?"Loaded":"",[=](){submit(m,{Edit::Load,i});}));
+   }
+   if(!any)child->addChild(createMenuLabel("No presets loaded yet"));
+  }));
   sub->addChild(createSubmenuItem("Categories / favorites","",[=](Menu* child){presetsMenu(child,m);}));
   sub->addChild(createSubmenuItem("Random preset","",[=](Menu* child){randomPresetsMenu(child,m);}));
   sub->addChild(createMenuItem("Initialize sound (INIT)","",[=](){submit(m,{Edit::Initialize});}));
   sub->addChild(createSubmenuItem("Manage presets","",[=](Menu* child){managePresets(child,m);}));
   sub->addChild(new MenuSeparator);
   sub->addChild(createMenuItem("Reset presets to factory...","",[=](){
-   if(osdialog_message(OSDIALOG_WARNING,OSDIALOG_YES_NO,"Reset all 384 slots? Personal presets and edits will be lost."))submit(m,{Edit::Factory});
+   if(osdialog_message(OSDIALOG_WARNING,OSDIALOG_YES_NO,"Reset all unlocked slots? Personal presets and edits in unlocked slots will be lost. Locked slots are preserved."))submit(m,{Edit::Factory});
   }));
  }
  // Both the LCD and the Rack context menu use this same compact hierarchy.
@@ -263,5 +282,5 @@
   menu->addChild(createSubmenuItem("10 - Audio quality",qualityNames[clamp(m->quality.load(),0,2)],[=](Menu* sub){qualityMenu(sub,m);}));
   menu->addChild(createSubmenuItem("11 - WAV import / export","",[=](Menu* sub){wavMenu(sub,m);}));
   menu->addChild(new MenuSeparator);
-  menu->addChild(createMenuItem("12 - Quick guide...","",[](){osdialog_message(OSDIALOG_INFO,OSDIALOG_OK,"Click the LCD to open the numbered main menu. 1-5 select waveforms, JOIN, chords and MACRO routes. 6 browses, randomly selects, initializes and manages presets. An asterisk marks unsaved sound edits. 7 contains randomize, Undo/Redo and A/B. 8 changes the theme; 9 changes the display. Turn/drag the encoder to edit the selected setting. Press the encoder for preset Save, Step, Morph and Load. Set MACRO routes from menu 5. A/B compares sounds, not cables or stored preset banks.");}));
+  menu->addChild(createMenuItem("12 - Quick guide...","",[](){osdialog_message(OSDIALOG_INFO,OSDIALOG_OK,"Click the LCD to open the numbered main menu. 1-5 select waveforms, JOIN, chords and MACRO routes. 6 browses, previews, randomly selects, initializes and manages presets. Preview: LOAD keeps the sound; press the encoder to cancel. Recent presets lists the last eight manual loads. An asterisk marks unsaved sound edits. 7 contains randomize, Undo/Redo and A/B. 8 changes the theme; 9 changes the display. Turn/drag the encoder to edit the selected setting. Press the encoder for preset Save, Step, Morph and Load. Set MACRO routes from menu 5. A/B compares sounds, not cables or stored preset banks.");}));
  }

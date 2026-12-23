@@ -4,6 +4,12 @@
 
 ## 2.0.2
 
+- Added reversible audible preset preview: browse with the encoder, keep with LOAD or cancel by pressing the encoder. STEP and MORPH pause during preview; patch saves retain the original sound unless the preview is accepted.
+- Added the eight most recently loaded presets, per module, excluding automatic STEP and unaccepted previews.
+- Added adjustable Smart randomize intensity (25/50/75/100%); continuous values move proportionally and discrete modes switch probabilistically. Expanded the scope of the existing locks.
+- Added per-slot overwrite protection (panel SAVE, menu SAVE, bank import and factory reset). Optional lock metadata is compatible with older banks.
+- Added descriptive Rack control tooltips without changing panel artwork, control IDs or the synthesis algorithm.
+
 - Enhanced the contextual LCD with value bars, a modified-sound marker and a temporary A/B comparison screen; shape waveform and MACRO targets remain available.
 - Added filtered random preset selection (factory, favorites, category and search results), with no immediate repetition when alternatives exist.
 - Added non-destructive INIT and an explicit new A/B comparison action, retaining Undo/Redo. Browsing, loading and saving now track the loaded preset separately from the selected slot. No preset-bank format, panel or DSP changes were needed for these usability improvements.
