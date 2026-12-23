@@ -2,6 +2,12 @@
 
 [English](../CHANGELOG.md)
 
+## 2.0.2
+
+- Intercambiada la entrada V/OCT 2 con la entrada CV FM 2>1 y su atenuador en los tres temas.
+- Intercambiadas las entradas CV MACRO y RATIO junto con sus atenuadores en Pure, Mono y Grid.
+- Actualizadas las vistas previas; se mantienen los controles principales, el DSP y los identificadores de parámetros y puertos para conservar la compatibilidad con los patches.
+
 ## 2.0.1
 
 - Centrados los botones y los indicadores LED de la fila central en Pure, Mono y Grid.

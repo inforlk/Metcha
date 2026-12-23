@@ -2,6 +2,12 @@
 
 [Español](docs/CHANGELOG.es.md)
 
+## 2.0.2
+
+- Swapped the V/OCT 2 input with the FM 2>1 CV input and its attenuator in all three panel themes.
+- Swapped the MACRO and RATIO CV inputs together with their attenuators in Pure, Mono and Grid.
+- Updated the panel previews; main knobs, DSP, parameter and port IDs remain unchanged, preserving saved patch compatibility.
+
 ## 2.0.1
 
 - Centered the middle-row buttons and LED indicators across Pure, Mono and Grid.

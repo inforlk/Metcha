@@ -62,8 +62,8 @@ for y,items in [
  (118.3,[('FM1',10.7,'FM','FM1'),('FOLDCV',28.0,'FOLD CV','FOLDCV'),('FOLD',45.3,'FOLD IN',None)])]:
     for n,x,l,a in items:port(n,x,y,l,a)
 for y,items in [
- (102.5,[('SHAPE2',96.94,'SHAPE 2','SHAPE2'),('PITCH2',114.24,'V/OCT 2',None),('INTFM',131.54,'FM 2>1','INTFM')]),
- (118.3,[('MODA',96.94,'AUX','MODA'),('MODB',114.24,'MACRO','MODB'),('RATIO',131.54,'RATIO','RATIO')])]:
+ (102.5,[('SHAPE2',96.94,'SHAPE 2','SHAPE2'),('INTFM',114.24,'FM 2>1','INTFM'),('PITCH2',131.54,'V/OCT 2',None)]),
+ (118.3,[('MODA',96.94,'AUX','MODA'),('RATIO',114.24,'RATIO','RATIO'),('MODB',131.54,'MACRO','MODB')])]:
     for n,x,l,a in items:port(n,x,y,l,a,'right')
 for n,x,y,l in [('OUT1',63.6,102.5,'MAIN'),('OUT2',78.64,102.5,'OSC 2'),('PULSE',63.6,118.3,'PULSE'),('FOLD',78.64,118.3,'FOLD')]:
     port(n,x,y,l,output=True)

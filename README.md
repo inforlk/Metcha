@@ -1,6 +1,6 @@
 # Metcha — Gemina
 
-**Dual wavetable oscillator for VCV Rack 2 · Version 2.0.1 · GPL-3.0-or-later**
+**Dual wavetable oscillator for VCV Rack 2 · Version 2.0.2 (development; stable: 2.0.1) · GPL-3.0-or-later**
 
 [VCV Library](https://library.vcvrack.com/Metcha) · [Download](https://github.com/inforlk/Metcha-Gemina/releases) · [English manual](docs/MANUAL.md) · [Manual en español](docs/MANUAL.es.md) · [Factory presets](docs/PRESETS.csv) · [Example patch](patches/Gemina%20Basic.vcv)
 

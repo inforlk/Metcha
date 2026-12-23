@@ -2,7 +2,7 @@
 Screen shows the static GEMINA startup logo using the module’s own LCD glyphs; not a screenshot.
 """
 from pathlib import Path
-import re, subprocess, sys
+import json, re, subprocess, sys
 from PIL import Image, ImageDraw, ImageFont
 root=Path(__file__).resolve().parents[1]
 out=Path(sys.argv[1]) if len(sys.argv)>1 else root/'preview'
@@ -51,7 +51,8 @@ w,h=boxes[0].size
 canvas=Image.new('RGB',(3*w+96,h+160),'#14171c')
 draw=ImageDraw.Draw(canvas);font='/usr/share/fonts/truetype/dejavu/DejaVuSans.ttf'
 title=ImageFont.truetype(font,34);label=ImageFont.truetype(font,25)
-draw.text((24,16),'METCHA GEMINA 2.0.0  /  PURE · MONO · GRID',font=title,fill='#f3f5f7')
+version=json.loads((root/'plugin.json').read_text())['version']
+draw.text((24,16),f'METCHA GEMINA {version}  /  PURE · MONO · GRID',font=title,fill='#f3f5f7')
 for i,((name,_),img) in enumerate(zip(panels,boxes)):
  x=24+i*(w+24);y=72
  canvas.paste(img,(x,y));draw.text((x+4,y+h+10),name,font=label,fill='#f3f5f7')
