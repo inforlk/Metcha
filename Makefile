@@ -15,6 +15,7 @@ endif
 
 .PHONY: test
 test:
+	python3 tests/demo_patch.py
 	mkdir -p build
 	$(CXX) -std=c++11 -O2 -D_GLIBCXX_ASSERTIONS tests/regression.cpp -o build/regression -lm
 	./build/regression

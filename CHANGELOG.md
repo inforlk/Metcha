@@ -17,7 +17,7 @@
 - Swapped the V/OCT 2 input with the FM 2>1 CV input and its attenuator in all three panel themes.
 - Swapped the MACRO and RATIO CV inputs together with their attenuators in Pure, Mono and Grid.
 - Updated the panel previews; main knob positions and the sound engine are unchanged.
-- Renamed and renumbered internal controls, CV inputs and LEDs in panel reading order; explicit preset and button mappings preserve their behavior. The bundled Gemina Basic patch was updated. Older patches may load with incorrect control settings or cable routing. Plugin and module slugs remain unchanged.
+- Renamed and renumbered internal controls, CV inputs and LEDs in panel reading order; explicit preset and button mappings preserve their behavior. The bundled Gemina Basic patch was regenerated for 2.0.2 with all three Gemina instances, original settings and cable routing verified against current IDs. The Audio module now uses the default audio device instead of a fixed ASIO device. Older patches may load with incorrect control settings or cable routing. Plugin and module slugs remain unchanged.
 
 ## 2.0.1
 
