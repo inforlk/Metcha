@@ -39,6 +39,44 @@ int main() {
  assert(m.abActive==1);m.set.combo=12;m.params[M::SHAPE1_PARAM].setValue(.9f);m.switchAB();
  assert(m.abActive==0&&m.set.combo==4&&m.params[M::SHAPE1_PARAM].getValue()==.2f);m.switchAB();
  assert(m.abActive==1&&m.set.combo==12&&m.params[M::SHAPE1_PARAM].getValue()==.9f);
+ // Filtered random selection uses the displayed candidates and
+ // avoids the currently loaded preset whenever there is an alternative.
+ auto bass=matchingPresets(m.factory,"",1);
+ assert(!bass.empty());for(int id:bass)assert(m.factory[id].category==1);
+ auto factoryOnly=matchingPresets(m.factory,"",-1,false,1);
+ assert(factoryOnly.size()==256);
+ auto userOnly=matchingPresets(m.factory,"",-1,false,2);assert(userOnly.size()==128);
+ auto favoriteCopy=m.factory;favoriteCopy[3].favorite=true;favoriteCopy[10].favorite=true;
+ auto favorites=matchingPresets(favoriteCopy,"",-1,true);
+ assert(favorites.size()==2&&randomPresetSlot(favorites,3,0)==10);
+ assert(randomPresetSlot({3},3,0)==3&&randomPresetSlot({},3,0)==-1);
+ auto search=matchingPresets(m.factory,"glassfm");assert(search.size()==1&&search[0]==1);
+ // Merely browsing another slot must not mark the loaded preset as edited.
+ m.loadPreset(3);assert(m.loadedSlot==3&&!m.presetModified());
+ m.slot=4;assert(!m.presetModified());
+ m.params[M::SHAPE2_PARAM].setValue(.13f);assert(m.presetModified());
+ m.params[M::SHAPE2_PARAM].setValue(m.presets[3].knob[5]);assert(!m.presetModified());
+ m.set.comboB=!m.set.comboB;assert(m.presetModified());m.set.comboB=!m.set.comboB;
+ m.params[M::FM_ATT_PARAM].setValue(.42f);assert(!m.presetModified()); // trims aren't stored
+ m.publishDisplay(); M::Display shown; m.readDisplay(shown);
+ assert(shown.slot==4&&shown.loadedSlot==3&&!shown.presetEdited);
+ auto savedBank=m.bankToJson(m.presets);
+ assert(m.enqueue(M::Edit(M::Edit::Initialize)));m.process(args);
+ assert(m.loadedSlot==-1&&m.presetModified()&&!m.presetMode&&!m.morph);
+ Preset initialized;m.capture(initialized);assert(samePresetSound(initialized,Preset{}));
+ assert(m.params[M::FM_ATT_PARAM].getValue()==.42f);
+ auto untouched=m.bankToJson(m.presets);assert(json_equal(savedBank,untouched));json_decref(untouched);json_decref(savedBank);
+ m.undo();assert(m.loadedSlot==3&&m.slot==4&&!m.presetModified());
+ m.redo();assert(m.loadedSlot==-1&&m.presetModified());
+ assert(m.enqueue(M::Edit(M::Edit::Save,70)));m.process(args);
+ assert(m.loadedSlot==70&&!m.presetModified());
+ {auto* state=m.dataToJson();std::unique_ptr<M> recovered(new M);recovered->apply(m.presets[70]);recovered->dataFromJson(state);json_decref(state);
+ assert(recovered->loadedSlot==70&&!recovered->presetModified());}
+ m.startAB();assert(m.abActive==0&&m.comparing()&&!m.abValid[1]);m.switchAB();
+ m.params[M::SHAPE1_PARAM].setValue(.77f);m.publishDisplay();m.readDisplay(shown);
+ assert(shown.comparing&&shown.compareMessage&&shown.abActive==1&&shown.abReady[0]&&shown.abReady[1]&&!shown.abEdited[0]&&shown.abEdited[1]);
+ m.switchAB();assert(m.abActive==0&&!m.presetModified());m.switchAB();assert(m.abActive==1&&m.presetModified());
+ m.startAB();assert(m.abActive==0&&!m.abValid[1]); // reset doesn't change the live sound
  m.randomLocks=63;Preset before; m.capture(before); m.smart();
  for(int i=0;i<8;i++)assert(m.params[M::presetParam(i)].getValue()==before.knob[i]);
  assert(m.set.bank[0]==before.s.bank[0]&&m.set.bank[1]==before.s.bank[1]&&m.set.combo==before.s.combo&&m.set.echo==before.s.echo);
@@ -83,6 +121,18 @@ int main() {
    }
    assert(count==THEME_COUNT+1);
   }
+  if(item->text=="6 - Presets"){
+   std::unique_ptr<ui::Menu> sub(item->createChildMenu());bool randomFound=false,initFound=false;
+   for(auto* row:sub->children)if(auto* action=dynamic_cast<ui::MenuItem*>(row)){
+    randomFound|=action->text=="Random preset";initFound|=action->text=="Initialize sound (INIT)";
+   }
+   assert(randomFound&&initFound);
+  }
+  if(item->text=="7 - Sound tools"){
+   std::unique_ptr<ui::Menu> sub(item->createChildMenu());bool found=false;
+   for(auto* row:sub->children)if(auto* action=dynamic_cast<ui::MenuItem*>(row))found|=action->text=="Start new A/B comparison";
+   assert(found);
+  }
   if(item->text=="9 - Display"){
    std::unique_ptr<ui::Menu> sub(item->createChildMenu());int count=0;
    for(auto* row:sub->children)if(auto* action=dynamic_cast<ui::MenuItem*>(row)){
@@ -92,5 +142,5 @@ int main() {
   }
  }
  assert(labels.size()==12);for(int i=0;i<12;i++)assert(labels[i]==expected[i]);
- printf("PASS 2.0.2: startup intro insert-only, ordered I/O IDs, Easy-only migration, live LCD colors, 12 ordered menu items, preset search/categories, Undo/Redo, A/B, random locks, 2.3 patch migration and 2.4 JSON roundtrip\n");
+ printf("PASS 2.0.2: startup intro insert-only, ordered I/O IDs, Easy-only migration, live LCD colors, 12 ordered menu items, preset search/categories/random, INIT, dirty tracking, Undo/Redo, A/B, random locks, 2.3 patch migration and 2.4 JSON roundtrip\n");
 }

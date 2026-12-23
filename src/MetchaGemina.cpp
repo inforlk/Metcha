@@ -22,6 +22,42 @@ struct Preset {
 	Settings s;
 };
 
+// Compare only the data stored in a preset; names, favorites, CV and trims
+// are deliberately outside the preset-bank sound format.
+static bool sameSettings(const Settings& a,const Settings& b) {
+ return a.bank[0]==b.bank[0]&&a.bank[1]==b.bank[1]&&
+  a.multi[0]==b.multi[0]&&a.multi[1]==b.multi[1]&&a.sync==b.sync&&
+  a.pulse==b.pulse&&a.modA==b.modA&&a.combo==b.combo&&a.tilt==b.tilt&&
+  a.drive==b.drive&&a.echo==b.echo&&a.chordType==b.chordType&&
+  a.detune==b.detune&&a.decay==b.decay&&a.comboB==b.comboB&&
+  a.tiltB==b.tiltB&&a.driveB==b.driveB&&a.echoB==b.echoB&&
+  a.detuneB==b.detuneB&&a.decayB==b.decayB&&a.quant==b.quant&&
+  a.intSync==b.intSync&&a.chord==b.chord&&a.perc==b.perc&&a.lfo==b.lfo;
+}
+static bool samePresetSound(const Preset& a,const Preset& b) {
+ if(!sameSettings(a.s,b.s))return false;
+ for(int k=0;k<NKNOB;k++)if(std::fabs(a.knob[k]-b.knob[k])>1e-5f)return false;
+ return true;
+}
+// Search and random selection share exactly the same predicate. Run only on
+// the UI thread, over a copied bank, never in the sample-processing path.
+static std::vector<int> matchingPresets(const std::vector<Preset>& bank,const std::string& query,
+                                       int category=-1,bool favorites=false,int slotFilter=0) {
+ std::vector<int> matches;
+ for(int i=0;i<int(bank.size());i++) {
+  const auto& p=bank[i];
+  if((slotFilter==1&&!isFactorySlot(i))||(slotFilter==2&&isFactorySlot(i)))continue;
+  if((category>=0&&p.category!=category)||(favorites&&!p.favorite))continue;
+  auto value=string::f("%03d %d %s %s",i+1,i+1,p.name,CATEGORIES[clamp(p.category,0,7)]);
+  if(matchesSearch(value,query))matches.push_back(i);
+ }
+ return matches;
+}
+static int randomPresetSlot(std::vector<int> matches,int current,uint32_t randomValue) {
+ if(matches.size()>1)matches.erase(std::remove(matches.begin(),matches.end(),current),matches.end());
+ return matches.empty()?-1:matches[randomValue%matches.size()];
+}
+
 // Presets de fábrica (diseño propio)
 #include "FactoryPresets.inc"
 static std::vector<Preset> factoryPresets() {
@@ -120,16 +156,27 @@ struct MetchaGemina : Module {
  void touch(int param){contextParam=param;contextSerial.fetch_add(1,std::memory_order_release);}
  enum RandomLock { LOCK_PITCH=1, LOCK_TABLES=2, LOCK_JOIN=4, LOCK_SHAPE=8, LOCK_FM=16, LOCK_FX=32 };
  unsigned randomLocks=LOCK_PITCH;
- struct SoundState { Preset sound; int slot=0; };
+ // The selected browser/STEP slot is independent of the sound loaded.
+ // -1 denotes INIT/unsaved; the stored bank is never changed by INIT.
+ int loadedSlot=0;
+ struct SoundState { Preset sound; int slot=0,loadedSlot=0; };
  SoundState undoSound,redoSound,ab[2];
  bool undoValid=false,redoValid=false,abValid[2]={false,false};
  int abActive=0;
- void remember(){capture(undoSound.sound);undoSound.slot=slot;undoValid=true;redoValid=false;}
- void restoreSound(const SoundState& st){apply(st.sound);slot=st.slot;morph=false;focus=normalFocus=F_COMBO;left=F_BANK1;right=F_COMBO;if(presetMode)focus=P_SLOT;}
- void undo(){if(!undoValid)return;capture(redoSound.sound);redoSound.slot=slot;redoValid=true;restoreSound(undoSound);undoValid=false;message("Undo");}
- void redo(){if(!redoValid)return;capture(undoSound.sound);undoSound.slot=slot;undoValid=true;restoreSound(redoSound);redoValid=false;message("Redo");}
- void switchAB(){int next=1-abActive;capture(ab[abActive].sound);ab[abActive].slot=slot;abValid[abActive]=true;if(abValid[next]){remember();restoreSound(ab[next]);}abActive=next;message(next?"Sound B":"Sound A");}
- void loadPreset(int i){remember();slot=i;apply(presets[i]);morph=false;focus=presetMode?P_SLOT:F_COMBO;normalFocus=F_COMBO;left=F_BANK1;right=F_COMBO;message(presets[i].name);}
+ bool comparing() const { return abValid[0]||abValid[1]; }
+ void captureSound(SoundState& st){capture(st.sound);st.slot=slot;st.loadedSlot=loadedSlot;}
+ bool modified(const SoundState& st) const {
+  return st.loadedSlot<0||st.loadedSlot>=PRESET_SLOTS||!samePresetSound(st.sound,presets[st.loadedSlot]);
+ }
+ bool presetModified(){SoundState st;captureSound(st);return modified(st);}
+ void remember(){captureSound(undoSound);undoValid=true;redoValid=false;}
+ void restoreSound(const SoundState& st){apply(st.sound);slot=st.slot;loadedSlot=st.loadedSlot;morph=false;focus=normalFocus=F_COMBO;left=F_BANK1;right=F_COMBO;if(presetMode)focus=P_SLOT;contextParam=-1;}
+ void undo(){if(!undoValid)return;captureSound(redoSound);redoValid=true;restoreSound(undoSound);undoValid=false;message("Undo");}
+ void redo(){if(!redoValid)return;captureSound(undoSound);undoValid=true;restoreSound(redoSound);redoValid=false;message("Redo");}
+ void startAB(){captureSound(ab[0]);abValid[0]=true;abValid[1]=false;abActive=0;contextParam=-1;menuDirty=true;message("Compare");compareMessage=true;}
+ void switchAB(){int next=1-abActive;captureSound(ab[abActive]);abValid[abActive]=true;if(abValid[next]){remember();restoreSound(ab[next]);}abActive=next;contextParam=-1;menuDirty=true;message(next?"Sound B":"Sound A");compareMessage=true;}
+ void initializeSound(){remember();apply(Preset{});loadedSlot=-1;presetMode=morph=false;focus=normalFocus=F_COMBO;left=F_BANK1;right=F_COMBO;contextParam=-1;menuDirty=true;message("Init");}
+ void loadPreset(int i){if(i<0||i>=PRESET_SLOTS)return;remember();slot=loadedSlot=i;apply(presets[i]);morph=false;focus=presetMode?P_SLOT:F_COMBO;normalFocus=F_COMBO;left=F_BANK1;right=F_COMBO;contextParam=-1;menuDirty=true;message(presets[i].name);}
 
  std::atomic<float> trace[512]; std::atomic<unsigned> writePos{0};
  void installWave(std::vector<float> x){
@@ -159,7 +206,7 @@ struct MetchaGemina : Module {
 	int lcdOsc = 0;               // banco que muestra la línea 1
 	bool presetMode = false, morph = false, saveYes = false;
 	int slot = 0, stepMode = ST_OFF, stepBegin = 0, stepEnd = 15, stepDiv = 1, stepCount = 0, stepDir = 1;
-	char msg[9] = {}; float msgTime = 0;
+	char msg[9] = {}; float msgTime = 0; bool compareMessage=false;
 	std::atomic<int> encDelta{0}, encPress{0};
 	dsp::BooleanTrigger btn[13];
 	dsp::SchmittTrigger syncTrig;
@@ -228,8 +275,8 @@ struct MetchaGemina : Module {
 		consumeEdits(true);
 		quality.store(gemina::ECO);
 		set = Settings(); presets = factory;
-		undoValid=redoValid=abValid[0]=abValid[1]=false;abActive=0;randomLocks=LOCK_PITCH;
-		focus = normalFocus = F_COMBO; left = F_BANK1; right = F_COMBO; presetMode = morph = false; slot = 0; stepMode = ST_OFF; lcdOsc = 0;
+		undoValid=redoValid=abValid[0]=abValid[1]=false;abActive=0;randomLocks=LOCK_PITCH;msgTime=0;compareMessage=false;
+		focus = normalFocus = F_COMBO; left = F_BANK1; right = F_COMBO; presetMode = morph = false; slot = loadedSlot = 0; stepMode = ST_OFF; lcdOsc = 0;
 		menuDirty = bankDirty = true;
 		publishMenu();
 	}
@@ -244,7 +291,7 @@ struct MetchaGemina : Module {
 		for(auto& v:voices)v.smoothChange();
 		set = p.s;
 	}
-	void message(const char* m) { std::snprintf(msg, 9, "%s", m); msgTime = 1.2f; }
+	void message(const char* m) { std::snprintf(msg, 9, "%s", m); msgTime = 1.2f; compareMessage=false; }
 
 	// --------------------------------------------------------------- botones
 	void press(ParamId b) {
@@ -253,7 +300,7 @@ struct MetchaGemina : Module {
 			switch (b) {
 			case TABLE_PARAM:   // SAVE
 				if (focus != P_SAVE) { focus = P_SAVE; saveYes = false; }
-				else { if (saveYes) { capture(presets[slot]); bankDirty = true; message("Saved!"); } focus = P_SLOT; }
+				else { if (saveYes) { capture(presets[slot]); loadedSlot=slot; bankDirty = true; message("Saved!"); } focus = P_SLOT; }
 				return;
 			case SYNC_PARAM:   // STEP
 				focus = focus == P_STEPMODE ? P_STEPBEGIN : focus == P_STEPBEGIN ? P_STEPEND : focus == P_STEPEND ? P_STEPDIV : P_STEPMODE;
@@ -337,6 +384,7 @@ struct MetchaGemina : Module {
 		case ST_MODB: slot = lo + std::min(n - 1, (int) ((modB + 1) / 2 * n)); break;
 		}
 		apply(presets[slot]);
+		loadedSlot=slot;
 	}
 
 	// --------------------------------------------------------------- audio
@@ -438,6 +486,9 @@ struct MetchaGemina : Module {
 		int focus = F_COMBO, left = F_BANK1, right = F_COMBO, slot = 0;
 		int stepMode = ST_OFF, stepBegin = 0, stepEnd = 15, stepDiv = 1, comboNow = 0;
 		bool presetMode = false, morph = false, saveYes = false;
+        int loadedSlot=0,abActive=0;
+        bool presetEdited=false,comparing=false,compareMessage=false,abReady[2]={false,false},abEdited[2]={false,false};
+        char abName[2][9]={{},{}};
 		float morphT = 0, modBNow = 0, msgTime = 0;
 		char presetName[9] = "Init", msg[9] = {};
 		int lcdCursor() const { return presetMode ? -1 : (isLeft(focus) ? 0 : 1); }
@@ -496,6 +547,19 @@ struct MetchaGemina : Module {
 		display.left = left;
 		display.right = right;
 		display.slot = slot;
+        display.loadedSlot=loadedSlot;
+        SoundState live;captureSound(live);
+        display.presetEdited=modified(live);
+        display.comparing=comparing();
+        display.compareMessage=compareMessage;
+        display.abActive=abActive;
+        if(display.comparing)for(int i=0;i<2;i++){
+         display.abReady[i]=i==abActive||abValid[i];
+         const auto& state=i==abActive?live:ab[i];
+         display.abEdited[i]=display.abReady[i]&&modified(state);
+         const char* name=!display.abReady[i]?"Empty":state.loadedSlot<0?"Init":presets[state.loadedSlot].name;
+         std::strncpy(display.abName[i],name,8);display.abName[i][8]=0;
+        }
 		display.stepMode = stepMode;
 		display.stepBegin = stepBegin;
 		display.stepEnd = stepEnd;
@@ -546,6 +610,7 @@ struct MetchaGemina : Module {
   json_object_set_new(root, "quality", json_integer(quality.load()));
 		json_object_set_new(root, "settings", settingsToJson(set));
 		json_object_set_new(root, "slot", json_integer(slot));
+        json_object_set_new(root, "loadedSlot", json_integer(loadedSlot));
 		json_object_set_new(root, "stepMode", json_integer(stepMode));
 		json_object_set_new(root, "stepBegin", json_integer(stepBegin));
 		json_object_set_new(root, "stepEnd", json_integer(stepEnd));
@@ -574,7 +639,7 @@ struct MetchaGemina : Module {
   editRead.store(editWrite.load(std::memory_order_acquire), std::memory_order_release);
   restoredFromJson=true;
 		auto option=[&](const char* key,int fallback,int lo,int hi){auto j=json_object_get(root,key);return j?clamp(int(json_integer_value(j)),lo,hi):fallback;};
-  viewMode=option("view",0,0,2);intro=option("intro",1,0,1);brightness=option("brightness",100,10,100);panelTheme=readTheme(option("theme",option("light",0,0,1)?2:0,0,3),option("themeSchema",0,0,THEME_SCHEMA));randomLocks=option("randomLocks",LOCK_PITCH,0,63);undoValid=redoValid=abValid[0]=abValid[1]=false;abActive=0;
+  viewMode=option("view",0,0,2);intro=option("intro",1,0,1);brightness=option("brightness",100,10,100);panelTheme=readTheme(option("theme",option("light",0,0,1)?2:0,0,3),option("themeSchema",0,0,THEME_SCHEMA));randomLocks=option("randomLocks",LOCK_PITCH,0,63);undoValid=redoValid=abValid[0]=abValid[1]=false;abActive=0;msgTime=0;compareMessage=false;
   auto wav=json_object_get(root,"wave");if(json_array_size(wav)==4096){std::vector<float> x(4096);for(int i=0;i<4096;i++)x[i]=clamp(float(json_number_value(json_array_get(wav,i))),-32.f,32.f);
    std::unique_ptr<Tables> t(new Tables);t->build(x.data());swapWave(t,x);}
   else {wave.reset();samples.clear();for(auto& v:voices)v.userTable=nullptr;}
@@ -582,7 +647,9 @@ struct MetchaGemina : Module {
 		quality.store(q >= 0 && q <= 2 ? (int) q : 0);
 		if (json_t* j = json_object_get(root, "settings")) settingsFromJson(j, set);
 		auto I = [&](const char* k, int& v, int lo, int hi) { json_t* x = json_object_get(root, k); if (x) v = clamp((int) json_integer_value(x), lo, hi); };
-		I("slot", slot, 0, PRESET_SLOTS-1); I("stepMode", stepMode, 0, 5);
+		I("slot", slot, 0, PRESET_SLOTS-1);
+        loadedSlot=option("loadedSlot",slot,-1,PRESET_SLOTS-1);
+        I("stepMode", stepMode, 0, 5);
 		I("stepBegin", stepBegin, 0, PRESET_SLOTS-1); I("stepEnd", stepEnd, 0, PRESET_SLOTS-1); I("stepDiv", stepDiv, 1, 8);
 		std::copy(factory.begin(),factory.end(),presets.begin());
 		loadBank(root);
@@ -716,6 +783,9 @@ struct FLcd : widget::OpaqueWidget {
   module->readDisplay(snapshot);
   unsigned serial=module->contextSerial.load(std::memory_order_acquire);
   if(serial!=lastTouch){lastTouch=serial;touchUntil=system::getTime()+1.6;}
+  if(snapshot.msgTime>0&&snapshot.comparing&&snapshot.compareMessage){
+    drawCompare(vg);return;
+  }
   if(system::getTime()<touchUntil&&drawContext(vg))return;
   if(!mode){drawEasy(vg);return;}
   if(mode){

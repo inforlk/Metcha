@@ -4,6 +4,10 @@
 
 ## 2.0.2
 
+- Enhanced the contextual LCD with value bars, a modified-sound marker and a temporary A/B comparison screen; shape waveform and MACRO targets remain available.
+- Added filtered random preset selection (factory, favorites, category and search results), with no immediate repetition when alternatives exist.
+- Added non-destructive INIT and an explicit new A/B comparison action, retaining Undo/Redo. Browsing, loading and saving now track the loaded preset separately from the selected slot. No preset-bank format, panel or DSP changes were needed for these usability improvements.
+
 - Swapped the V/OCT 2 input with the FM 2>1 CV input and its attenuator in all three panel themes.
 - Swapped the MACRO and RATIO CV inputs together with their attenuators in Pure, Mono and Grid.
 - Updated the panel previews; main knob positions and the sound engine are unchanged.

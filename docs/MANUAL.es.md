@@ -31,7 +31,9 @@ Pulsa el LCD o haz clic derecho para abrir el mismo menú:
 
 Dispone de 256 sonidos de fábrica y 128 memorias personales (384 en total). Fábrica: 1–64 y 129–320. Usuario: 65–128 y 321–384. Consulta el [catálogo de fábrica](PRESETS.csv). Los sonidos de percusión requieren un pulso en SYNC/TRIG. Busca por nombre, número o categoría; clasifica, renombra, marca favoritos e importa/exporta bancos. Guarda el sonido en la memoria elegida con confirmación.
 
-Asigna la modulación en el menú **5 - MACRO destinations**. Undo/Redo recupera la última modificación rápida; A/B compara dos sonidos temporales (sin incluir cables, CV externos ni bancos guardados). Smart randomize permite bloquear grupos de controles; la afinación está bloqueada por defecto. Guarda una copia de tus patches y bancos antes de instalar.
+En **6 - Presets → Random preset**, elige un sonido de fábrica, un favorito o una categoría. Los buscadores también ofrecen **Random matching preset**, que respeta la búsqueda y los filtros activos. Si hay más de una opción, evita cargar inmediatamente el mismo preset. **Initialize sound (INIT)** inicia el sonido por defecto sin sobrescribir memorias, cambiar atenuadores CV ni desconectar cables. Sale del modo preset (STEP y MORPH dejan de actuar hasta volver a activarlo); Undo recupera el sonido anterior.
+
+Asigna la modulación en el menú **5 - MACRO destinations**. Undo/Redo recupera la última modificación rápida; A/B compara dos sonidos temporales (ocho knobs principales y ajustes de sonido, sin incluir cables, atenuadores CV, CV externos ni bancos guardados). Usa **7 - Sound tools → Start new A/B comparison** para capturar el sonido actual como A. Cambia a B, edita y alterna entre ambos. El LCD muestra temporalmente los dos y resalta el activo. Iniciar una nueva comparación sustituye las dos capturas temporales, no el banco. Smart randomize permite bloquear grupos de controles; la afinación está bloqueada por defecto. Guarda una copia de tus patches y bancos antes de instalar.
 
 ## 1. Primeros pasos
 
@@ -45,7 +47,7 @@ Abre `patches/Gemina Basic.vcv` para tener un ejemplo listo.
 
 ## 2. Pantalla y encoder
 
-La pantalla muestra el ajuste seleccionado, preset, wavetable o modo JOIN. Al mover un knob aparece su valor; SHAPE muestra la forma de onda interpolada. Gira el encoder para cambiar el ajuste y púlsalo para entrar o salir del **modo preset** (luz del color del tema). Pulsa el LCD para abrir el menú numerado.
+La pantalla muestra el ajuste seleccionado, preset, wavetable o modo JOIN. Al mover un knob aparece su valor y una barra unipolar o bipolar; SHAPE muestra la forma de onda interpolada y MACRO conserva sus destinos. Tras la edición se recupera la vista anterior. Un asterisco indica modificaciones en los ocho knobs de preset o los ajustes del sonido respecto a la memoria cargada (INIT está sin guardar). El CV y los atenuadores no cambian este indicador; explorar otra memoria tampoco cambia el sonido cargado. En modo preset, SELECT indica una memoria aún no cargada. Gira el encoder para cambiar el ajuste y púlsalo para entrar o salir del **modo preset** (luz del color del tema). Pulsa el LCD para abrir el menú numerado.
 
 
 ## 3. Botones de la izquierda

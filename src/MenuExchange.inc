@@ -2,9 +2,9 @@
 // síntesis. La interfaz prepara ediciones y lee copias, nunca toca las voces.
 struct MenuStatus {
 	Settings set;
-	int slot = 0, abActive = 0;
+	int slot = 0, loadedSlot = 0, abActive = 0;
 	unsigned randomLocks = 0;
-	bool undoValid = false, redoValid = false, custom = false;
+	bool undoValid = false, redoValid = false, custom = false, comparing = false;
 };
 struct MenuView {
 	std::atomic_flag busy = ATOMIC_FLAG_INIT;
@@ -28,11 +28,12 @@ struct MenuView {
 		Read hold(*this);
 		return status;
 	}
-	std::vector<Preset> copyBank(int* selected = nullptr) {
+	std::vector<Preset> copyBank(int* selected = nullptr,int* loaded = nullptr) {
 		std::vector<Preset> copy(PRESET_SLOTS);
 		Read hold(*this);
 		std::copy(bank.begin(), bank.end(), copy.begin());
 		if (selected) *selected = status.slot;
+		if (loaded) *loaded = status.loadedSlot;
 		return copy;
 	}
 	void copyOsc1(float* dest) {
@@ -54,6 +55,8 @@ void publishMenu() {
 	auto& s = menuView.status;
 	s.set = set;
 	s.slot = slot;
+	s.loadedSlot = loadedSlot;
+	s.comparing = comparing();
 	s.undoValid = undoValid;
 	s.redoValid = redoValid;
 	s.abActive = abActive;
@@ -74,7 +77,7 @@ struct Edit {
 	enum Kind {
 		Load, Bank, Join, Chord, MacroRoute, Randomize, RandomLockBit,
 		LoadWave, Import, Save, Rename, Category, Favorite, Undo, Redo,
-		Compare, Factory
+		Compare, Factory, Initialize, StartCompare
 	};
 	Kind kind;
 	int index, value;
@@ -160,7 +163,7 @@ void applyEdit(Edit& e) {
 		break;
 	case Edit::Save:
 		capture(presets[i]);
-		slot = i;
+		slot = loadedSlot = i;
 		message("Saved!");
 		bankDirty = true;
 		break;
@@ -173,6 +176,8 @@ void applyEdit(Edit& e) {
 	case Edit::Undo: undo(); break;
 	case Edit::Redo: redo(); break;
 	case Edit::Compare: switchAB(); break;
+	case Edit::StartCompare: startAB(); break;
+	case Edit::Initialize: initializeSound(); break;
 	case Edit::Factory:
 		std::copy(factory.begin(), factory.end(), presets.begin());
 		bankDirty = true;
@@ -197,6 +202,8 @@ void flushEdits() {
 }
 void processBypass(const ProcessArgs& args) override {
 	consumeEdits();
+	if(msgTime>0)msgTime-=args.sampleTime;
+	if((displayCounter++ & 255u)==0)publishDisplay();
 	if (menuDirty) publishMenu();
 	Module::processBypass(args);
 }

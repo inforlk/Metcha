@@ -31,7 +31,9 @@ Click the LCD or right-click the module to open the same menu:
 
 There are 256 factory sounds and 128 personal slots (384 total). Factory slots are 1–64 and 129–320; user slots are 65–128 and 321–384. See the [factory preset catalogue](PRESETS.csv). Percussion requires a trigger at SYNC/TRIG. Search by name, number or category, mark favorites, rename and classify, or import/export banks. Save to a chosen slot with confirmation.
 
-Use the explicit MACRO destinations menu to route modulation. Undo/Redo covers the last quick sound change; A/B compares two temporary sound snapshots (not cables, external CV or stored banks). Smart randomize can lock selected control groups; pitch is locked by default. Back up your patches and banks before installing.
+Under **6 - Presets → Random preset**, choose a factory sound, a favorite or a category. Each preset browser also provides **Random matching preset**, respecting the current search and filters. When there is more than one candidate, it avoids immediately loading the current preset again. **Initialize sound (INIT)** starts with the default sound without overwriting any preset, changing the CV attenuators or disconnecting cables. It exits preset mode (STEP and MORPH no longer act until preset mode is entered again); Undo restores the previous sound.
+
+Use the explicit MACRO destinations menu to route modulation. Undo/Redo covers the last quick sound change; A/B compares two temporary sound snapshots (eight main knobs and sound settings, not cables, CV attenuators, external CV or stored banks). Use **7 - Sound tools → Start new A/B comparison** to take the current sound as A. Switch to B, edit, then switch between A and B. The display briefly shows both sides and highlights the active one. Starting a new comparison replaces the temporary snapshots, not the preset bank. Smart randomize can lock selected control groups; pitch is locked by default. Back up your patches and banks before installing.
 
 ## 1. Quick start
 
@@ -45,7 +47,7 @@ Open `patches/Gemina Basic.vcv` for a ready-made example.
 
 ## 2. The display and the encoder
 
-The display shows the currently selected setting, preset, wavetable or JOIN mode. Moving a knob briefly shows its value; SHAPE shows the interpolated waveform. Turn the encoder to edit the selected setting and click it to enter or leave **preset mode** (indicated by the theme-colored light). Click the LCD to open the numbered menu.
+The display shows the currently selected setting, preset, wavetable or JOIN mode. Moving a knob briefly shows its value and a unipolar or bipolar value bar; SHAPE shows the interpolated waveform and MACRO retains its routing targets. The display returns to the previous view after the edit. An asterisk marks changes to the eight preset knobs or sound settings relative to the loaded preset (INIT is unsaved). CV and attenuators do not alter this marker; merely browsing a different slot does not change the loaded sound. In preset mode, SELECT identifies a slot not yet loaded. Turn the encoder to edit the selected setting and click it to enter or leave **preset mode** (indicated by the theme-colored light). Click the LCD to open the numbered menu.
 
 
 ## 3. Left buttons

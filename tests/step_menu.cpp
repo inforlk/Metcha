@@ -61,7 +61,7 @@ static void pulse(int n, int q) {
 	auto angle = m.voices[0].ph1[0];
 	for (int i = 0; i < 48; ++i) {
 		both(true);
-		assert(m.slot == 1);
+		assert(m.slot == 1 && m.loadedSlot == 1);
 	}
 	assert(m.displayCounter - before == 48 && m.voices[0].ph1[0] != angle);
 	stage.store(2);

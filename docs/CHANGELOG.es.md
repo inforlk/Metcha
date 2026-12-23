@@ -4,6 +4,10 @@
 
 ## 2.0.2
 
+- Mejorado el LCD contextual con barras de valor, indicador de sonido modificado y pantalla temporal de comparación A/B; se mantienen las formas de onda y los destinos MACRO.
+- Añadida selección aleatoria de presets filtrada (fábrica, favoritos, categoría y resultados de búsqueda), sin repetir inmediatamente si hay alternativas.
+- Añadidos INIT no destructivo y un inicio explícito de comparación A/B, conservando Undo/Redo. La memoria cargada se identifica aparte de la seleccionada al explorar presets. Estas mejoras no cambian el formato de bancos, el panel ni el DSP.
+
 - Intercambiada la entrada V/OCT 2 con la entrada CV FM 2>1 y su atenuador en los tres temas.
 - Intercambiadas las entradas CV MACRO y RATIO junto con sus atenuadores en Pure, Mono y Grid.
 - Actualizadas las vistas previas; se mantienen las posiciones de los controles principales y el motor de sonido.

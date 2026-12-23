@@ -16,31 +16,28 @@
  }
  // Search stays inside Rack's own menu; pages are small enough to use at normal zoom.
  struct SearchBox:ui::TextField {
-  std::vector<Preset> copy;int selected=0,category=-1,page=0,slotFilter=0;bool favorites=false;
+  std::vector<Preset> copy;int selected=0,loaded=0,category=-1,page=0,slotFilter=0;bool favorites=false;
   static const int PAGE=10;
   std::array<int,PAGE> indices{};
   std::array<ui::MenuItem*,PAGE> rows{};
   ui::MenuLabel* status=nullptr;
-  ui::MenuItem* back=nullptr;ui::MenuItem* next=nullptr;
+  ui::MenuItem* back=nullptr;ui::MenuItem* next=nullptr;ui::MenuItem* randomRow=nullptr;
   std::string lastQuery;int lastPage=-99;
   void step() override {
    ui::TextField::step();
    auto q=getText();
    if(q!=lastQuery){page=0;lastQuery=q;lastPage=-99;}
    if(lastPage==page)return;
-   std::vector<int> matches;
-   for(int i=0;i<int(copy.size());i++){
-    const auto& p=copy[i];auto value=string::f("%03d %d %s %s",i+1,i+1,p.name,CATEGORIES[p.category]);
-    if((slotFilter==0||(slotFilter==1&&isFactorySlot(i))||(slotFilter==2&&!isFactorySlot(i)))&&(category<0||p.category==category)&&(!favorites||p.favorite)&&matchesSearch(value,q))matches.push_back(i);
-   }
+   auto matches=matchingPresets(copy,q,category,favorites,slotFilter);
    int count=int(matches.size()),pages=std::max(1,(count+PAGE-1)/PAGE);page=math::clamp(page,0,pages-1);lastPage=page;
    status->text=std::to_string(count)+" results  |  Page "+std::to_string(page+1)+"/"+std::to_string(pages);
    back->disabled=page==0;next->disabled=page+1>=pages;
+   randomRow->disabled=count==0;
    for(int r=0;r<PAGE;r++){
     int k=page*PAGE+r;indices[r]=k<count?matches[k]:-1;auto* item=rows[r];
     item->disabled=indices[r]<0;
     if(item->disabled){item->text="-";item->rightText="";}
-    else {int i=indices[r];item->text=string::f("%03d  %s%s",i+1,copy[i].name,copy[i].favorite?"  *":"");item->rightText=i==selected?"Selected":CATEGORIES[copy[i].category];}
+    else {int i=indices[r];item->text=string::f("%03d  %s%s",i+1,copy[i].name,copy[i].favorite?"  *":"");item->rightText=i==loaded?"Loaded":i==selected?"Selected":CATEGORIES[copy[i].category];}
    }
   }
  };
@@ -49,14 +46,35 @@
   void onAction(const ActionEvent& e) override {if(!disabled)field->page+=delta;e.unconsume();}
  };
  static void presetBrowser(Menu* menu,M* m,int category=-1,bool favorites=false,int slotFilter=0){
-  auto* field=new SearchBox;field->copy=m->menuView.copyBank(&field->selected);
+  auto* field=new SearchBox;field->copy=m->menuView.copyBank(&field->selected,&field->loaded);
   field->category=category;field->favorites=favorites;field->slotFilter=slotFilter;field->placeholder="Search name, number, category";field->box.size=Vec(238,22);field->indices.fill(-1);
   menu->addChild(field);field->status=createMenuLabel("Sounds");menu->addChild(field->status);
+  field->randomRow=createMenuItem("Random matching preset","",[=](){
+   auto matches=matchingPresets(field->copy,field->getText(),field->category,field->favorites,field->slotFilter);
+   int i=randomPresetSlot(std::move(matches),m->menuView.get().loadedSlot,random::u32());
+   if(i>=0)submit(m,{Edit::Load,i});
+  });
+  field->randomRow->disabled=true;menu->addChild(field->randomRow);
   for(int r=0;r<SearchBox::PAGE;r++){
    auto* row=createMenuItem("-", "",[=](){int i=field->indices[r];if(i>=0)submit(m,{Edit::Load,i});});
    row->disabled=true;field->rows[r]=row;menu->addChild(row);
   }
   for(int d:{-1,1}){auto* item=new PageItem;item->text=d<0?"Previous page":"Next page";item->field=field;item->delta=d;menu->addChild(item);if(d<0)field->back=item;else field->next=item;}
+ }
+ static void randomPresetsMenu(Menu* sub,M* m){
+  auto bank=m->menuView.copyBank();
+  auto add=[&](const std::string& label,int category,bool favorites,int slotFilter){
+   int count=int(matchingPresets(bank,"",category,favorites,slotFilter).size());
+   sub->addChild(createMenuItem(label,std::to_string(count),[=](){
+    auto matches=matchingPresets(m->menuView.copyBank(),"",category,favorites,slotFilter);
+    int i=randomPresetSlot(std::move(matches),m->menuView.get().loadedSlot,random::u32());
+    if(i>=0)submit(m,{Edit::Load,i});
+   },count==0));
+  };
+  add("Any factory sound",-1,false,1);
+  add("Favorites",-1,true,0);
+  sub->addChild(createMenuLabel("Sound categories"));
+  for(int i=1;i<=7;i++)add(CATEGORIES[i],i,false,0);
  }
  static void presetsMenu(Menu* sub,M* m){
   int counts[8]={};int fav=0;{for(const auto& p:m->menuView.copyBank()){counts[clamp(p.category,0,7)]++;if(p.favorite)fav++;}}
@@ -204,7 +222,9 @@
   const auto status=m->menuView.get();bool canUndo=status.undoValid,canRedo=status.redoValid;int ab=status.abActive;
   menu->addChild(createMenuItem("Undo last quick sound change","",[=](){submit(m,{Edit::Undo});},!canUndo));
   menu->addChild(createMenuItem("Redo quick sound change","",[=](){submit(m,{Edit::Redo});},!canRedo));
-  menu->addChild(createMenuItem(std::string("Compare A/B - switch to ")+(ab?"A":"B"),"",[=](){submit(m,{Edit::Compare});}));
+  menu->addChild(new MenuSeparator);
+  menu->addChild(createMenuItem(std::string("Compare A/B - switch to ")+(ab?"A":"B"),status.comparing?(ab?"Current: B":"Current: A"):"Start",[=](){submit(m,{Edit::Compare});}));
+  menu->addChild(createMenuItem("Start new A/B comparison","",[=](){submit(m,{Edit::StartCompare});}));
  }
  static void wavMenu(Menu* sub,M* m){
   sub->addChild(createMenuLabel("Load into OSC 1 (shared custom slot)"));
@@ -218,6 +238,8 @@
  static void allPresets(Menu* sub,M* m){
   sub->addChild(createSubmenuItem("Search all presets","384",[=](Menu* child){presetBrowser(child,m);}));
   sub->addChild(createSubmenuItem("Categories / favorites","",[=](Menu* child){presetsMenu(child,m);}));
+  sub->addChild(createSubmenuItem("Random preset","",[=](Menu* child){randomPresetsMenu(child,m);}));
+  sub->addChild(createMenuItem("Initialize sound (INIT)","",[=](){submit(m,{Edit::Initialize});}));
   sub->addChild(createSubmenuItem("Manage presets","",[=](Menu* child){managePresets(child,m);}));
   sub->addChild(new MenuSeparator);
   sub->addChild(createMenuItem("Reset presets to factory...","",[=](){
@@ -241,5 +263,5 @@
   menu->addChild(createSubmenuItem("10 - Audio quality",qualityNames[clamp(m->quality.load(),0,2)],[=](Menu* sub){qualityMenu(sub,m);}));
   menu->addChild(createSubmenuItem("11 - WAV import / export","",[=](Menu* sub){wavMenu(sub,m);}));
   menu->addChild(new MenuSeparator);
-  menu->addChild(createMenuItem("12 - Quick guide...","",[](){osdialog_message(OSDIALOG_INFO,OSDIALOG_OK,"Click the LCD to open the numbered main menu. 1-5 select waveforms, JOIN, chords and MACRO routes. 6 browses and manages presets. 7 contains randomize, Undo/Redo and A/B. 8 changes the theme; 9 changes the display. Turn/drag the encoder to edit the selected setting. Press the encoder for preset Save, Step, Morph and Load. Set MACRO routes from menu 5. A/B compares sounds, not cables or stored preset banks.");}));
+  menu->addChild(createMenuItem("12 - Quick guide...","",[](){osdialog_message(OSDIALOG_INFO,OSDIALOG_OK,"Click the LCD to open the numbered main menu. 1-5 select waveforms, JOIN, chords and MACRO routes. 6 browses, randomly selects, initializes and manages presets. An asterisk marks unsaved sound edits. 7 contains randomize, Undo/Redo and A/B. 8 changes the theme; 9 changes the display. Turn/drag the encoder to edit the selected setting. Press the encoder for preset Save, Step, Morph and Load. Set MACRO routes from menu 5. A/B compares sounds, not cables or stored preset banks.");}));
  }
