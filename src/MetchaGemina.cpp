@@ -148,6 +148,16 @@ struct MetchaGemina : Module {
  std::unique_ptr<Tables> wave;
  std::vector<float> samples;
  std::atomic<int> viewMode{0}, brightness{100}, panelTheme{geminaDefaultTheme().load()}, intro{1};
+ // Per-module UI preference: never modify immutable descriptions or the DSP.
+ std::atomic<bool> controlTooltips{true};
+ template<class Base>
+ struct DescribedQuantity : Base {
+  std::string getDescription() override {
+   auto* owner=static_cast<MetchaGemina*>(this->module);
+   return owner && !owner->controlTooltips.load() ? std::string{} : Base::getDescription();
+  }
+ };
+
  // Runtime-only: restored modules never show the insertion intro.
  std::atomic<bool> restoredFromJson{false};
  bool showStartupIntro(double elapsed) const { return !restoredFromJson.load() && intro.load() && elapsed < 2.6; }
@@ -282,35 +292,35 @@ struct MetchaGemina : Module {
 		for(auto& a:trace)a.store(0);
   config(PARAMS_LEN, INPUTS_LEN, OUTPUTS_LEN, LIGHTS_LEN);
 		tables();   // genera las wavetables aquí, no en el hilo de audio
-		configButton(TABLE_PARAM, "Table / Save");
-		configButton(SYNC_PARAM, "Sync + pulse / Step");
-		configButton(JOIN_PARAM, "Join mode");
-		configButton(TILT_PARAM, "Tilt / Chord drive");
-		configButton(AUX_PARAM, "Aux / Morph");
-		configButton(CYCLE_PARAM, "Cycle / Load / Chord type");
-		configButton(ECHO_PARAM, "Echo");
-		configButton(DETUNE_PARAM, "Chord detune / Perc. decay");
-		configParam(PITCH_PARAM, -4.f, 4.f, 0.f, "Pitch (coarse)", " oct");
-		configParam(FINE_PARAM, -1.f, 1.f, 0.f, "Fine", " semitones");
-		configParam(SHAPE1_PARAM, 0.f, 1.f, 0.f, "Shape 1 (wave in bank)", "%", 0, 100);
-		configParam(SHAPE2_PARAM, 0.f, 1.f, 0.f, "Shape 2 (wave in bank)", "%", 0, 100);
-		configParam(FOLD_PARAM, 0.f, 1.f, 0.f, "Fold", "%", 0, 100);
-		configParam(FM2_TO_1_PARAM, 0.f, 1.f, 0.f, "FM 2>1 (osc 2 -> osc 1)", "%", 0, 100);
-		configParam(RATIO_PARAM, 0.f, 1.f, 0.5f, "Ratio osc 2 / osc 1 (echo time)");
-		configParam(MACRO_PARAM, -1.f, 1.f, 0.f, "Macro", "%", 0, 100);
-		configButton(CHORD_PARAM, "Chord mode");
-		configButton(PERC_PARAM, "Percussion mode");
-		configButton(LFO_PARAM, "LFO mode");
-		configButton(SYNC1_PARAM, "Sync 1 (osc 1 syncs osc 2)");
-		configButton(QUANT_PARAM, "Quantize ratio");
-		configParam(SHAPE1_ATT_PARAM, 0.f, 1.f, 1.f, "Shape 1 CV attenuator", "%", 0, 100);
-		configParam(SHAPE2_ATT_PARAM, 0.f, 1.f, 1.f, "Shape 2 CV attenuator", "%", 0, 100);
-		configParam(FM2_TO_1_ATT_PARAM, 0.f, 1.f, 1.f, "FM 2>1 CV attenuator", "%", 0, 100);
-		configParam(FM_ATT_PARAM, 0.f, 1.f, 1.f, "FM CV attenuator", "%", 0, 100);
-		configParam(FOLD_CV_ATT_PARAM, 0.f, 1.f, 1.f, "Fold CV attenuator", "%", 0, 100);
-		configParam(AUX_ATT_PARAM, 0.f, 1.f, 1.f, "Aux CV attenuator", "%", 0, 100);
-		configParam(RATIO_ATT_PARAM, 0.f, 1.f, 1.f, "Ratio CV attenuator", "%", 0, 100);
-		configParam(MACRO_ATT_PARAM, 0.f, 1.f, 1.f, "Macro CV attenuator", "%", 0, 100);
+		configButton<DescribedQuantity<engine::SwitchQuantity>>(TABLE_PARAM, "Table / Save");
+		configButton<DescribedQuantity<engine::SwitchQuantity>>(SYNC_PARAM, "Sync + pulse / Step");
+		configButton<DescribedQuantity<engine::SwitchQuantity>>(JOIN_PARAM, "Join mode");
+		configButton<DescribedQuantity<engine::SwitchQuantity>>(TILT_PARAM, "Tilt / Chord drive");
+		configButton<DescribedQuantity<engine::SwitchQuantity>>(AUX_PARAM, "Aux / Morph");
+		configButton<DescribedQuantity<engine::SwitchQuantity>>(CYCLE_PARAM, "Cycle / Load / Chord type");
+		configButton<DescribedQuantity<engine::SwitchQuantity>>(ECHO_PARAM, "Echo");
+		configButton<DescribedQuantity<engine::SwitchQuantity>>(DETUNE_PARAM, "Chord detune / Perc. decay");
+		configParam<DescribedQuantity<engine::ParamQuantity>>(PITCH_PARAM, -4.f, 4.f, 0.f, "Pitch (coarse)", " oct");
+		configParam<DescribedQuantity<engine::ParamQuantity>>(FINE_PARAM, -1.f, 1.f, 0.f, "Fine", " semitones");
+		configParam<DescribedQuantity<engine::ParamQuantity>>(SHAPE1_PARAM, 0.f, 1.f, 0.f, "Shape 1 (wave in bank)", "%", 0, 100);
+		configParam<DescribedQuantity<engine::ParamQuantity>>(SHAPE2_PARAM, 0.f, 1.f, 0.f, "Shape 2 (wave in bank)", "%", 0, 100);
+		configParam<DescribedQuantity<engine::ParamQuantity>>(FOLD_PARAM, 0.f, 1.f, 0.f, "Fold", "%", 0, 100);
+		configParam<DescribedQuantity<engine::ParamQuantity>>(FM2_TO_1_PARAM, 0.f, 1.f, 0.f, "FM 2>1 (osc 2 -> osc 1)", "%", 0, 100);
+		configParam<DescribedQuantity<engine::ParamQuantity>>(RATIO_PARAM, 0.f, 1.f, 0.5f, "Ratio osc 2 / osc 1 (echo time)");
+		configParam<DescribedQuantity<engine::ParamQuantity>>(MACRO_PARAM, -1.f, 1.f, 0.f, "Macro", "%", 0, 100);
+		configButton<DescribedQuantity<engine::SwitchQuantity>>(CHORD_PARAM, "Chord mode");
+		configButton<DescribedQuantity<engine::SwitchQuantity>>(PERC_PARAM, "Percussion mode");
+		configButton<DescribedQuantity<engine::SwitchQuantity>>(LFO_PARAM, "LFO mode");
+		configButton<DescribedQuantity<engine::SwitchQuantity>>(SYNC1_PARAM, "Sync 1 (osc 1 syncs osc 2)");
+		configButton<DescribedQuantity<engine::SwitchQuantity>>(QUANT_PARAM, "Quantize ratio");
+		configParam<DescribedQuantity<engine::ParamQuantity>>(SHAPE1_ATT_PARAM, 0.f, 1.f, 1.f, "Shape 1 CV attenuator", "%", 0, 100);
+		configParam<DescribedQuantity<engine::ParamQuantity>>(SHAPE2_ATT_PARAM, 0.f, 1.f, 1.f, "Shape 2 CV attenuator", "%", 0, 100);
+		configParam<DescribedQuantity<engine::ParamQuantity>>(FM2_TO_1_ATT_PARAM, 0.f, 1.f, 1.f, "FM 2>1 CV attenuator", "%", 0, 100);
+		configParam<DescribedQuantity<engine::ParamQuantity>>(FM_ATT_PARAM, 0.f, 1.f, 1.f, "FM CV attenuator", "%", 0, 100);
+		configParam<DescribedQuantity<engine::ParamQuantity>>(FOLD_CV_ATT_PARAM, 0.f, 1.f, 1.f, "Fold CV attenuator", "%", 0, 100);
+		configParam<DescribedQuantity<engine::ParamQuantity>>(AUX_ATT_PARAM, 0.f, 1.f, 1.f, "Aux CV attenuator", "%", 0, 100);
+		configParam<DescribedQuantity<engine::ParamQuantity>>(RATIO_ATT_PARAM, 0.f, 1.f, 1.f, "Ratio CV attenuator", "%", 0, 100);
+		configParam<DescribedQuantity<engine::ParamQuantity>>(MACRO_ATT_PARAM, 0.f, 1.f, 1.f, "Macro CV attenuator", "%", 0, 100);
 		configInput(VOCT1_INPUT, "V/oct 1");
 		configInput(SYNC_TRIG_INPUT, "Sync / trigger");
 		configInput(SHAPE1_INPUT, "Shape 1 CV");
@@ -693,6 +703,7 @@ struct MetchaGemina : Module {
 	}
 	json_t* dataToJson() override {
 		json_t* root = json_object();
+        json_object_set_new(root,"controlTooltips",json_boolean(controlTooltips.load()));
 		json_object_set_new(root,"view",json_integer(viewMode.load()));json_object_set_new(root,"intro",json_integer(intro.load()));
   json_object_set_new(root,"light",json_integer(panelTheme.load()==1));json_object_set_new(root,"theme",json_integer(panelTheme.load()));json_object_set_new(root,"themeSchema",json_integer(THEME_SCHEMA));json_object_set_new(root,"easy",json_integer(1));json_object_set_new(root,"randomLocks",json_integer(randomLocks));json_object_set_new(root,"brightness",json_integer(brightness.load()));
   if(samples.size()==4096){json_t* a=json_array();for(float x:samples)json_array_append_new(a,json_real(x));json_object_set_new(root,"wave",a);}
@@ -730,6 +741,7 @@ struct MetchaGemina : Module {
  void dataFromJson(json_t* root) override {
   editRead.store(editWrite.load(std::memory_order_acquire), std::memory_order_release);
   restoredFromJson=true;
+  controlTooltips=!json_is_false(json_object_get(root,"controlTooltips"));
 		auto option=[&](const char* key,int fallback,int lo,int hi){auto j=json_object_get(root,key);return j?clamp(int(json_integer_value(j)),lo,hi):fallback;};
   viewMode=option("view",0,0,2);intro=option("intro",1,0,1);brightness=option("brightness",100,10,100);panelTheme=readTheme(option("theme",option("light",0,0,1)?2:0,0,3),option("themeSchema",0,0,THEME_SCHEMA));randomLocks=option("randomLocks",LOCK_PITCH,0,63);undoValid=redoValid=abValid[0]=abValid[1]=false;abActive=0;msgTime=0;compareMessage=false;
   previewing=false;previewSlot=-1;randomAmount=option("randomAmount",100,25,100);

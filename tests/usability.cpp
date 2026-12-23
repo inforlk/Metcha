@@ -130,11 +130,21 @@ int main() {
  m.randomLocks=0;m.params[M::SHAPE1_PARAM].setValue(0.f);m.smart();
  assert(m.params[M::SHAPE1_PARAM].getValue()<=.25f&&m.randomAmount==25);
  m.randomLocks=63;m.capture(before);m.smart();m.capture(restored);assert(samePresetSound(before,restored));
- assert(!m.getParamQuantity(M::SHAPE1_PARAM)->description.empty());
+ // Tooltips affect descriptions only, not the native label/value or switch settings.
+ assert(m.controlTooltips.load());
+ for(int id=0;id<M::PARAMS_LEN;id++)assert(!m.getParamQuantity(id)->getDescription().empty());
+ auto* shape=m.getParamQuantity(M::SHAPE1_PARAM);
+ const auto shapeLabel=shape->getLabel();
+ const auto shapeDescription=shape->getDescription();
+ m.controlTooltips=false;
+ for(int id=0;id<M::PARAMS_LEN;id++)assert(m.getParamQuantity(id)->getDescription().empty());
+ assert(shape->getLabel()==shapeLabel&&shape->description==shapeDescription);
+
  auto history=m.recent;
  m.panelTheme=2;m.randomLocks=19;m.presets[100].category=5;m.presets[100].favorite=true;
  auto* j=m.dataToJson();M copy;copy.dataFromJson(j);
  assert(!copy.showStartupIntro(0.));
+ assert(!copy.controlTooltips.load()&&copy.getParamQuantity(M::SHAPE1_PARAM)->getDescription().empty());
  copy.loadPreset(2);copy.panelTheme=0;assert(!copy.showStartupIntro(0.));copy.panelTheme=2;
  assert(copy.presets[70].locked&&copy.randomAmount==25&&copy.recent[0]==2&&history[0]==70);
  assert(copy.panelTheme==2&&copy.randomLocks==19&&copy.presets[100].category==5&&copy.presets[100].favorite);
@@ -142,7 +152,8 @@ int main() {
  json_object_del(j,"theme");json_object_del(j,"themeSchema");json_object_del(j,"easy");json_object_del(j,"randomLocks");json_object_set_new(j,"light",json_integer(1));
  auto* presets=json_object_get(j,"presets");while(json_array_size(presets)>LEGACY_PRESETS)json_array_remove(presets,json_array_size(presets)-1);
  for(int i=0;i<LEGACY_PRESETS;i++)json_object_del(json_array_get(presets,i),"category");
- M legacy;legacy.dataFromJson(j);assert(legacy.panelTheme==1&&legacy.randomLocks==M::LOCK_PITCH);
+ json_object_del(j,"controlTooltips");
+ M legacy;legacy.controlTooltips=false;legacy.dataFromJson(j);assert(legacy.controlTooltips.load()&&!legacy.getParamQuantity(M::TABLE_PARAM)->getDescription().empty());assert(legacy.panelTheme==1&&legacy.randomLocks==M::LOCK_PITCH);
  assert(legacy.presets[3].category==factoryCategory(3)&&legacy.presets[100].category==0&&legacy.presets[100].favorite);
  assert(legacy.presets.size()==PRESET_SLOTS&&legacy.presets[128].category==1);
  json_object_set_new(j,"easy",json_integer(0));
@@ -191,9 +202,14 @@ int main() {
    for(auto* row:sub->children)if(auto* action=dynamic_cast<ui::MenuItem*>(row)){
     assert(action->text.find("Advanced")==std::string::npos&&action->text.find("Easy")==std::string::npos);count++;
    }
-   assert(count==5);
+   assert(count==6);
+   auto* toggle=dynamic_cast<ui::MenuItem*>(sub->children.back());assert(toggle&&toggle->text=="Control tooltips");
+   // Invoke the actual menu callback without a window or event dispatch.
+   event::Action action;toggle->onAction(action);assert(m.controlTooltips.load());
+   assert(m.getParamQuantity(M::SHAPE1_PARAM)->getDescription()==shapeDescription);
+   toggle->onAction(action);assert(!m.controlTooltips.load());
   }
  }
  assert(labels.size()==12);for(int i=0;i<12;i++)assert(labels[i]==expected[i]);
- printf("PASS 2.0.2: startup intro insert-only, ordered I/O IDs, Easy-only migration, live LCD colors, 12 ordered menu items, preset preview/recents/locks, random amount, preset search/categories/random, INIT, dirty tracking, Undo/Redo, A/B, random locks, 2.3 patch migration and 2.4 JSON roundtrip\n");
+ printf("PASS 2.0.2: startup intro insert-only, ordered I/O IDs, Easy-only migration, live LCD colors, 12 ordered menu items, preset preview/recents/locks, optional control tooltips, random amount, preset search/categories/random, INIT, dirty tracking, Undo/Redo, A/B, random locks, 2.3 patch migration and 2.4 JSON roundtrip\n");
 }

@@ -8,7 +8,7 @@
 - Added the eight most recently loaded presets, per module, excluding automatic STEP and unaccepted previews.
 - Added adjustable Smart randomize intensity (25/50/75/100%); continuous values move proportionally and discrete modes switch probabilistically. Expanded the scope of the existing locks.
 - Added per-slot overwrite protection (panel SAVE, menu SAVE, bank import and factory reset). Optional lock metadata is compatible with older banks.
-- Added descriptive Rack control tooltips without changing panel artwork, control IDs or the synthesis algorithm.
+- Added descriptive Rack control tooltips with an optional toggle in 9 - Display (enabled by default, stored per module in the patch). Native control names and values remain visible when descriptions are disabled. No changes to panel artwork, control IDs or synthesis.
 
 - Enhanced the contextual LCD with value bars, a modified-sound marker and a temporary A/B comparison screen; shape waveform and MACRO targets remain available.
 - Added filtered random preset selection (factory, favorites, category and search results), with no immediate repetition when alternatives exist.

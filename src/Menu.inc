@@ -150,6 +150,7 @@
   for(int i=0;i<3;i++)sub->addChild(createCheckMenuItem(labels[i],"",[=](){return m->viewMode.load()==i;},[=](){m->viewMode=i;}));
   sub->addChild(createCheckMenuItem("Startup animation","",[=](){return m->intro.load()!=0;},[=](){m->intro=!m->intro.load();}));
   sub->addChild(createSubmenuItem("LCD brightness","",[=](Menu* child){for(int b:{25,50,75,100})child->addChild(createCheckMenuItem(std::to_string(b)+"%","",[=](){return m->brightness==b;},[=](){m->brightness=b;}));}));
+  sub->addChild(createCheckMenuItem("Control tooltips","",[=](){return m->controlTooltips.load();},[=](){m->controlTooltips=!m->controlTooltips.load();}));
  }
  static void files(M* m,int op,int frame=512){
   bool save=op%2, wav=op<2;

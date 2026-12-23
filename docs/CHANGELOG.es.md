@@ -8,7 +8,7 @@
 - Añadidos los ocho últimos presets cargados manualmente por módulo, sin contar STEP automático ni preescuchas no confirmadas.
 - Añadida intensidad ajustable de Smart randomize (25/50/75/100%); los valores continuos cambian proporcionalmente y los modos discretos de forma probabilística. Ampliados los bloqueos existentes.
 - Protección por memoria contra sobrescritura (SAVE del panel, SAVE del menú, importación de bancos y restauración de fábrica). Metadato de bloqueo opcional compatible con bancos anteriores.
-- Añadidas descripciones de los controles en los tooltips de Rack sin cambiar los paneles, identificadores ni algoritmo de síntesis.
+- Añadidas descripciones de los controles en los tooltips de Rack, opcionales en 9 - Display (activadas por defecto y guardadas por módulo en el patch). Al desactivarlas se mantienen los nombres y valores nativos. Sin cambios en los paneles, identificadores ni síntesis.
 
 - Mejorado el LCD contextual con barras de valor, indicador de sonido modificado y pantalla temporal de comparación A/B; se mantienen las formas de onda y los destinos MACRO.
 - Añadida selección aleatoria de presets filtrada (fábrica, favoritos, categoría y resultados de búsqueda), sin repetir inmediatamente si hay alternativas.
