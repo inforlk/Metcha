@@ -1,6 +1,6 @@
 # Metcha — Modules for VCV Rack 2
 
-**Version 2.0.2 · GitHub pre-release for manual testing · GPL-3.0-or-later**
+**Version 2.0.2 · Stable GitHub release · GPL-3.0-or-later**
 
 [VCV Library](https://library.vcvrack.com/Metcha) · [Downloads](https://github.com/inforlk/Metcha-Gemina/releases) · [English manuals](docs/INDEX.md) · [Manuales en español](docs/INDEX.es.md) · [Changelog](CHANGELOG.md)
 
@@ -20,7 +20,7 @@ Three modules in one plugin, with matching Pure, Mono and Grid panel themes.
 
 ## Installation
 
-The official VCV Library version remains **2.0.1 (Gemina only)**. This collection is a GitHub pre-release for manual testing.
+The official VCV Library version remains **2.0.1 (Gemina only)**. [Metcha 2.0.2 is available as a stable GitHub release](https://github.com/inforlk/Metcha-Gemina/releases/tag/v2.0.2). It has not yet been submitted to VCV Library.
 
 1. Download one installer for your platform.
 2. In VCV Rack, select **Help → Open user folder**, then close Rack.
