@@ -3,7 +3,7 @@
 name: Build VCV Rack Plugin
 on:
   push:
-    branches: [main]
+    branches: [main, "develop/**"]
     tags: ["v*"]
   pull_request:
   workflow_dispatch:
@@ -226,4 +226,4 @@ jobs:
         if: steps.validate.outputs.existing == 'false'
         run: |
           gh release create "$GITHUB_REF_NAME" release/*.vcvplugin \
-            --verify-tag --title "Metcha Gemina $GITHUB_REF_NAME" --notes-file release-notes.md
+            --verify-tag --title "Metcha $GITHUB_REF_NAME" --notes-file release-notes.md

@@ -1,10 +1,11 @@
-# Plugin independiente Metcha Gemina.
+# Metcha: Gemina, Quaterna, Bina.
 # Si no defines RACK_DIR, se busca el Rack SDK en ../Rack-SDK
 RACK_DIR ?= ../Rack-SDK
 
-SOURCES += $(wildcard src/*.cpp)
+SOURCES += $(wildcard src/*.cpp src/quaterna/*.cpp src/bina/*.cpp)
 
 DISTRIBUTABLES += $(wildcard res/*.svg) $(wildcard res/components/*.svg)
+DISTRIBUTABLES += $(wildcard res/Quaterna/*.svg res/Quaterna/components/*.svg res/Bina/*.svg res/Bina/components/*.svg)
 DISTRIBUTABLES += $(wildcard LICENSE*)
 DISTRIBUTABLES += $(wildcard docs/*) README.md CHANGELOG.md
 DISTRIBUTABLES += patches
@@ -23,6 +24,12 @@ test:
 	./build/quality
 	$(CXX) -std=c++11 -O2 -D_GLIBCXX_ASSERTIONS tests/optimization.cpp -o build/optimization -pthread -lm
 	./build/optimization
+	python3 tests/quaterna/demo_patch.py
+	python3 tests/bina/demo_patch.py
+	$(CXX) -std=c++11 -O2 -Wall -Wextra -D_GLIBCXX_ASSERTIONS -fsanitize=address,undefined -no-pie tests/quaterna/engine.cpp -o build/quaterna_engine
+	./build/quaterna_engine
+	$(CXX) -std=c++11 -O2 -Wall -Wextra -D_GLIBCXX_ASSERTIONS -fsanitize=address,undefined -no-pie tests/bina/engine.cpp -o build/bina_engine
+	./build/bina_engine
 
 # Ejemplos de audio (WAV) y medida de CPU del motor sin abrir Rack: make demo
 demo: tests/render.cpp src/GeminaEngine.hpp src/GeminaTables.hpp
@@ -43,6 +50,12 @@ test-rack:
 	./build/usability
 	$(CXX) -std=c++11 -O2 -I$(RACK_DIR)/include -I$(RACK_DIR)/dep/include tests/factory_presets.cpp -L$(RACK_DIR) -Wl,-rpath,$(abspath $(RACK_DIR)) -lRack -o build/factory_presets
 	./build/factory_presets
+	$(CXX) -std=c++11 -O2 -I$(RACK_DIR)/include -I$(RACK_DIR)/dep/include tests/quaterna/module.cpp -L$(RACK_DIR) -Wl,-rpath,$(abspath $(RACK_DIR)) -lRack -o build/quaterna_module
+	./build/quaterna_module
+	$(CXX) -std=c++11 -O2 -I$(RACK_DIR)/include -I$(RACK_DIR)/dep/include tests/bina/module.cpp -L$(RACK_DIR) -Wl,-rpath,$(abspath $(RACK_DIR)) -lRack -o build/bina_module
+	./build/bina_module
+	$(CXX) -std=c++11 -O1 -I$(RACK_DIR)/include -I$(RACK_DIR)/dep/include tests/collection.cpp $(SOURCES) -L$(RACK_DIR) -Wl,-rpath,$(abspath $(RACK_DIR)) -lRack -o build/collection
+	./build/collection
 
 .PHONY: test-step
 test-step:

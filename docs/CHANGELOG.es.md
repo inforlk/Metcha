@@ -1,9 +1,12 @@
-# Metcha Gemina — Historial de cambios
+# Metcha — Historial de cambios
 
 [English](../CHANGELOG.md)
 
 ## 2.0.2
 
+- Unificados Gemina, Quaterna (cuatro LFO gráficos) y Bina (dos LFO gráficos) en un solo plugin Metcha, con un instalador por plataforma. Conservados motores, temas y los identificadores originales de los controles de cada módulo.
+- Añadidos manuales y adaptados los patches de ejemplo de Quaterna y Bina al identificador Metcha. Los patches de las versiones independientes requieren migración; los de Gemina 2.0.2 no cambian.
+- Añadidas pruebas de motores, patches y registro conjunto de los tres módulos.
 - Ordenado el formato C++ de la interfaz, gestión de presets, intercambio de menús y preferencias; aclarado el bucle de búsqueda y declarados explícitamente los parámetros que no son botones; aclarada la copia limitada de los nombres de ocho caracteres en A/B. Sin cambios en el DSP, los paneles, los presets ni los identificadores de los controles.
 - Añadida preescucha reversible de presets: explora con el encoder, confirma con LOAD o cancela pulsando el encoder. STEP y MORPH se pausan durante la preescucha; al guardar el patch se conserva el sonido original si no se ha confirmado.
 - Añadidos los ocho últimos presets cargados manualmente por módulo, sin contar STEP automático ni preescuchas no confirmadas.

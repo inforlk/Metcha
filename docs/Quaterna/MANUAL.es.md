@@ -1,0 +1,59 @@
+# Metcha Quaterna — Manual
+
+[English](MANUAL.md)
+
+Cuatro LFO con curva dibujable, siempre a la vista. 32 HP.
+
+## Editar una curva
+
+| Acción | Resultado |
+|---|---|
+| Arrastrar un punto | Lo mueve. Los extremos solo suben y bajan |
+| Arrastrar el círculo pequeño de un tramo | Curva el tramo |
+| Doble clic en un hueco | Añade un punto (sin soltar, se puede arrastrar) |
+| Doble clic en un punto | Lo borra |
+| Doble clic en el círculo pequeño | Deja el tramo recto |
+| Mayús + arrastrar | Pinta escalones siguiendo la rejilla |
+| Ctrl mientras se arrastra | Ajusta el punto a la rejilla (o lo suelta, si el ajuste está activado) |
+| Clic derecho | Menú: tipo de tramo (curva, S o parábola), formas, copiar, voltear... |
+| Ctrl+Z | Deshace |
+
+## Cabecera de cada pantalla
+
+Un clic actúa y arrastrar arriba o abajo cambia el valor directamente:
+
+| Zona | Clic | Arrastrar |
+|---|---|---|
+| Número (1-4) | Activa o desactiva el LFO: en gris, sus salidas dan 0 V | - |
+| Velocidad | - | Cambia RATE (Ctrl: ajuste fino) |
+| FREE / TRIG / ONE | Modo siguiente | Cambia el modo |
+| 0-10V / ±5V | Cambia el rango | Cambia el rango |
+| GRID | Menú | Cambia las divisiones |
+| SHAPE | Menú de formas | Recorre los presets y tus curvas |
+
+SHAPE contiene ondas, parábolas y curvas, ritmos y escalones. En **My curves** se guarda la curva actual: se escribe un nombre y se pulsa Intro. Estas curvas quedan en `MetchaQuaterna.json`, en la carpeta de usuario de Rack, y sirven en todos los patches.
+
+## Controles de cada LFO
+
+- **RATE**: de 0,0078 a 128 Hz. Con SYNC, de 8 compases a 1/32, con tresillos (T) y puntillos (D).
+- **PHASE**: desplaza el punto de lectura.
+- **RISE**: entrada gradual tras cada disparo o reset, hasta 10 s.
+- **SMOOTH**: redondea esquinas y saltos, hasta 1 s.
+- **DEPTH**: cantidad de salida. En negativo invierte la curva.
+- **MODE**: FREE (libre), TRIG (vuelve a empezar con cada disparo) y ONE (una pasada por disparo, como una envolvente).
+- **SYNC**: usa el reloj en lugar de Hz.
+
+## Conexiones
+
+- **TRIG 1-4**: disparo. En FREE solo reinicia RISE.
+- **RATE 1-4 / ALL RATE**: 1 V/octava. Con SYNC, octavas enteras.
+- **PHASE 1-4**: 10 V equivalen a un ciclo.
+- **RISE 1-4 / SMOOTH 1-4**: 0-10 V, se suman al mando.
+- **DEPTH 1-4 / ALL DEPTH**: 0-10 V, multiplican al mando.
+- **CLOCK**: un pulso por negra (se cambia en el menú del módulo). Sin cable se usa el tempo interno, 120 BPM por defecto.
+- **RESET**: reinicia los cuatro LFO y la cuenta del reloj.
+- **OUT 1-4**, **POLY** (los cuatro en un cable), **MIX** (la media de los activos) y **END 1-4** (pulso de 1 ms al acabar cada ciclo).
+
+## Menú del módulo
+
+Tema (Pure, Mono, Grid), tipo de pulso de CLOCK, tempo interno y ajuste a la rejilla.

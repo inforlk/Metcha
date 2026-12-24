@@ -1,0 +1,59 @@
+# Metcha Quaterna — Manual
+
+[Español](MANUAL.es.md)
+
+Four LFOs with drawable curves, always visible. 32 HP.
+
+## Editing a curve
+
+| Action | Result |
+|---|---|
+| Drag a point | Moves it. End points only move vertically |
+| Drag a segment's small circle | Bends the segment |
+| Double-click empty space | Adds a point (keep holding to drag it) |
+| Double-click a point | Deletes it |
+| Double-click the small circle | Straightens the segment |
+| Shift + drag | Paints steps on the grid |
+| Ctrl while dragging | Snaps to the grid (or releases it, if snap is on) |
+| Right click | Menu: segment type (curve, S or parabola), shapes, copy, flip... |
+| Ctrl+Z | Undo |
+
+## Screen header
+
+Click to act, or drag up and down to change the value directly:
+
+| Area | Click | Drag |
+|---|---|---|
+| Number (1-4) | Turns the LFO on or off: greyed out, its outputs stay at 0 V | - |
+| Speed | - | Changes RATE (Ctrl: fine) |
+| FREE / TRIG / ONE | Next mode | Changes the mode |
+| 0-10V / ±5V | Switches the range | Switches the range |
+| GRID | Menu | Changes the divisions |
+| SHAPE | Shape menu | Steps through the presets and your curves |
+
+SHAPE holds waves, parabolas and curves, rhythms and steps. **My curves** saves the current curve: type a name and press Enter. They are stored in `MetchaQuaterna.json` in the Rack user folder and are available in every patch.
+
+## Controls of each LFO
+
+- **RATE**: 0.0078 to 128 Hz. With SYNC, 8 bars to 1/32, including triplets (T) and dotted (D).
+- **PHASE**: shifts the reading position.
+- **RISE**: fade-in after each trigger or reset, up to 10 s.
+- **SMOOTH**: rounds corners and jumps, up to 1 s.
+- **DEPTH**: output amount. Negative values invert the curve.
+- **MODE**: FREE, TRIG (restarts on each trigger) and ONE (one pass per trigger, like an envelope).
+- **SYNC**: follows the clock instead of Hz.
+
+## Jacks
+
+- **TRIG 1-4**: trigger. In FREE it only restarts RISE.
+- **RATE 1-4 / ALL RATE**: 1 V/octave. With SYNC, whole octaves.
+- **PHASE 1-4**: 10 V is one cycle.
+- **RISE 1-4 / SMOOTH 1-4**: 0-10 V, added to the knob.
+- **DEPTH 1-4 / ALL DEPTH**: 0-10 V, multiply the knob.
+- **CLOCK**: one pulse per quarter note (change it in the module menu). Unpatched, the internal tempo is used, 120 BPM by default.
+- **RESET**: restarts the four LFOs and the clock count.
+- **OUT 1-4**, **POLY** (all four on one cable), **MIX** (average of the active ones) and **END 1-4** (1 ms pulse at the end of each cycle).
+
+## Module menu
+
+Theme (Pure, Mono, Grid), CLOCK pulse type, internal tempo and snap to grid.

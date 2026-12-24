@@ -1,9 +1,12 @@
-# Metcha Gemina — Changelog
+# Metcha — Changelog
 
 [Español](docs/CHANGELOG.es.md)
 
 ## 2.0.2
 
+- Unified Gemina, Quaterna (four graphical LFOs) and Bina (two graphical LFOs) in one Metcha plugin, with one installer per platform. Preserved all three engines, panel themes and original module control IDs.
+- Added separate manuals and updated Quaterna and Bina example patches to use the Metcha plugin slug. Standalone patches referencing MetchaQuaterna or MetchaBina require migration; Gemina 2.0.2 patches are unchanged.
+- Added engine, example-patch and linked-plugin registration checks for the complete collection.
 - Cleaned up C++ formatting in the interface, preset handling, menu exchange and preferences; clarified the search loop and explicitly handled non-button parameters in the button dispatcher; clarified bounded copying of eight-character A/B preset names. No changes to DSP, panel, preset data or control identifiers.
 - Added reversible audible preset preview: browse with the encoder, keep with LOAD or cancel by pressing the encoder. STEP and MORPH pause during preview; patch saves retain the original sound unless the preview is accepted.
 - Added the eight most recently loaded presets, per module, excluding automatic STEP and unaccepted previews.
