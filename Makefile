@@ -39,7 +39,7 @@ test-rack:
 	./build/rack_smoke
 	$(CXX) -std=c++11 -O1 -I$(RACK_DIR)/include -I$(RACK_DIR)/dep/include tests/extended.cpp -L$(RACK_DIR) -Wl,-rpath,$(abspath $(RACK_DIR)) -lRack -o build/extended
 	./build/extended
-	$(CXX) -std=c++11 -O1 -I$(RACK_DIR)/include -I$(RACK_DIR)/dep/include tests/usability.cpp -L$(RACK_DIR) -Wl,-rpath,$(abspath $(RACK_DIR)) -lRack -o build/usability
+	$(CXX) -std=c++11 -O1 -Werror=misleading-indentation -Werror=switch -isystem $(RACK_DIR)/include -isystem $(RACK_DIR)/dep/include tests/usability.cpp -L$(RACK_DIR) -Wl,-rpath,$(abspath $(RACK_DIR)) -lRack -o build/usability
 	./build/usability
 	$(CXX) -std=c++11 -O2 -I$(RACK_DIR)/include -I$(RACK_DIR)/dep/include tests/factory_presets.cpp -L$(RACK_DIR) -Wl,-rpath,$(abspath $(RACK_DIR)) -lRack -o build/factory_presets
 	./build/factory_presets

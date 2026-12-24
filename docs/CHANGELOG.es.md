@@ -4,6 +4,7 @@
 
 ## 2.0.2
 
+- Ordenado el formato C++ de la interfaz, gestión de presets, intercambio de menús y preferencias; aclarado el bucle de búsqueda y declarados explícitamente los parámetros que no son botones. Sin cambios en el DSP, los paneles, los presets ni los identificadores de los controles.
 - Añadida preescucha reversible de presets: explora con el encoder, confirma con LOAD o cancela pulsando el encoder. STEP y MORPH se pausan durante la preescucha; al guardar el patch se conserva el sonido original si no se ha confirmado.
 - Añadidos los ocho últimos presets cargados manualmente por módulo, sin contar STEP automático ni preescuchas no confirmadas.
 - Añadida intensidad ajustable de Smart randomize (25/50/75/100%); los valores continuos cambian proporcionalmente y los modos discretos de forma probabilística. Ampliados los bloqueos existentes.

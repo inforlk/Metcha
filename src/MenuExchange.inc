@@ -4,9 +4,9 @@ struct MenuStatus {
 	Settings set;
 	int slot = 0, loadedSlot = 0, abActive = 0;
 	unsigned randomLocks = 0;
- int randomAmount=100;
- std::array<int,RECENT_COUNT> recent{};
- bool previewing=false;
+	int randomAmount = 100;
+	std::array<int, RECENT_COUNT> recent{};
+	bool previewing = false;
 	bool undoValid = false, redoValid = false, custom = false, comparing = false;
 };
 struct MenuView {
@@ -23,7 +23,9 @@ struct MenuView {
 			while (view.busy.test_and_set(std::memory_order_acquire))
 				std::this_thread::yield();
 		}
-		~Read() { view.busy.clear(std::memory_order_release); }
+		~Read() {
+			view.busy.clear(std::memory_order_release);
+		}
 		Read(const Read&) = delete;
 		Read& operator=(const Read&) = delete;
 	};
@@ -31,7 +33,7 @@ struct MenuView {
 		Read hold(*this);
 		return status;
 	}
-	std::vector<Preset> copyBank(int* selected = nullptr,int* loaded = nullptr) {
+	std::vector<Preset> copyBank(int* selected = nullptr, int* loaded = nullptr) {
 		std::vector<Preset> copy(PRESET_SLOTS);
 		Read hold(*this);
 		std::copy(bank.begin(), bank.end(), copy.begin());
@@ -64,7 +66,9 @@ void publishMenu() {
 	s.redoValid = redoValid;
 	s.abActive = abActive;
 	s.randomLocks = randomLocks;
- s.randomAmount=randomAmount;s.recent=recent;s.previewing=previewing;
+	s.randomAmount = randomAmount;
+	s.recent = recent;
+	s.previewing = previewing;
 	s.custom = bool(wave);
 	if (bankDirty)
 		std::copy(presets.begin(), presets.end(), menuView.bank.begin());
@@ -124,7 +128,7 @@ void swapWave(std::unique_ptr<Tables>& prepared, std::vector<float>& original) {
 void applyEdit(Edit& e) {
 	const int i = e.index;
 	menuDirty = true;
- if(e.kind!=Edit::Preview&&e.kind!=Edit::AcceptPreview&&e.kind!=Edit::CancelPreview)cancelPreview();
+	if (e.kind != Edit::Preview && e.kind != Edit::AcceptPreview && e.kind != Edit::CancelPreview) cancelPreview();
 	switch (e.kind) {
 	case Edit::Load:
 		loadPreset(i);
@@ -163,7 +167,7 @@ void applyEdit(Edit& e) {
 		break;
 	case Edit::Import:
 		// 64, 128 o 384. Respetar las memorias que no forman parte del banco.
-		for(size_t k=0;k<e.bank.size()&&k<presets.size();k++)if(!presets[k].locked)presets[k]=e.bank[k];
+		for (size_t k = 0; k<e.bank.size() && k<presets.size(); k++) if (!presets[k].locked) presets[k] = e.bank[k];
 		bankDirty = true;
 		break;
 	case Edit::Save:
@@ -181,11 +185,18 @@ void applyEdit(Edit& e) {
 	case Edit::StartCompare: startAB(); break;
 	case Edit::Initialize: initializeSound(); break;
 	case Edit::Factory: resetBank(); break;
- case Edit::Preview: previewPreset(i); break;
- case Edit::AcceptPreview: acceptPreview(); break;
- case Edit::CancelPreview: cancelPreview(); break;
- case Edit::RandomAmount: if(i==25||i==50||i==75||i==100)randomAmount=i;break;
- case Edit::LockPreset: if(i>=0&&i<PRESET_SLOTS){presets[i].locked=!presets[i].locked;bankDirty=true;}break;
+	case Edit::Preview: previewPreset(i); break;
+	case Edit::AcceptPreview: acceptPreview(); break;
+	case Edit::CancelPreview: cancelPreview(); break;
+	case Edit::RandomAmount:
+		if (i == 25 || i == 50 || i == 75 || i == 100) randomAmount = i;
+		break;
+	case Edit::LockPreset:
+		if (i >= 0 && i < PRESET_SLOTS) {
+			presets[i].locked = !presets[i].locked;
+			bankDirty = true;
+		}
+		break;
 	}
 }
 
@@ -206,28 +217,28 @@ void flushEdits() {
 }
 void processBypass(const ProcessArgs& args) override {
 	consumeEdits();
-	if(msgTime>0)msgTime-=args.sampleTime;
-	if((displayCounter++ & 255u)==0)publishDisplay();
+	if (msgTime>0) msgTime -= args.sampleTime;
+	if ((displayCounter++ & 255u) == 0) publishDisplay();
 	if (menuDirty) publishMenu();
 	Module::processBypass(args);
 }
 // Preserve the pre-audition knobs in Rack's serialized parameter array.
-void serializePreviewOriginal(json_t* root){
- if(!previewing)return;
- auto* list=json_object_get(root,"params");
- for(size_t n=0;n<json_array_size(list);n++){
-  auto* entry=json_array_get(list,n);
-  auto* id=json_object_get(entry,"id");
-  if(!json_is_integer(id))continue;
-  for(int k=0;k<NKNOB;k++)if(json_integer_value(id)==presetParam(k))
-   json_object_set_new(entry,"value",json_real(previewOriginal.sound.knob[k]));
- }
+void serializePreviewOriginal(json_t* root) {
+	if (!previewing) return;
+	auto* list = json_object_get(root, "params");
+	for (size_t n = 0; n<json_array_size(list); n++) {
+		auto* entry = json_array_get(list, n);
+		auto* id = json_object_get(entry, "id");
+		if (!json_is_integer(id)) continue;
+		for (int k = 0; k<NKNOB; k++) if (json_integer_value(id) == presetParam(k))
+			json_object_set_new(entry, "value", json_real(previewOriginal.sound.knob[k]));
+	}
 }
 json_t* toJson() override {
- flushEdits();
- // Rack autosaves periodically; serialize the original sound without
- // interrupting the audition or changing live parameters.
- json_t* root=Module::toJson();
- serializePreviewOriginal(root);
- return root;
+	flushEdits();
+	// Rack autosaves periodically; serialize the original sound without
+	// interrupting the audition or changing live parameters.
+	json_t* root = Module::toJson();
+	serializePreviewOriginal(root);
+	return root;
 }

@@ -14,48 +14,48 @@
 
 using namespace gemina;
 
-static const int NKNOB = 8;   // COARSE..MODB (lo que guarda un preset)
+static const int NKNOB = 8; // COARSE..MODB (lo que guarda un preset)
 
 struct Preset {
-	bool favorite=false, locked=false; int category=0; char name[9] = "Init";
+	bool favorite = false, locked = false; int category = 0; char name[9] = "Init";
 	float knob[NKNOB] = {0, 0, 0, 0.5f, 0, 0, 0, 0};
 	Settings s;
 };
 
 // Compare only the data stored in a preset; names, favorites, CV and trims
 // are deliberately outside the preset-bank sound format.
-static bool sameSettings(const Settings& a,const Settings& b) {
- return a.bank[0]==b.bank[0]&&a.bank[1]==b.bank[1]&&
-  a.multi[0]==b.multi[0]&&a.multi[1]==b.multi[1]&&a.sync==b.sync&&
-  a.pulse==b.pulse&&a.modA==b.modA&&a.combo==b.combo&&a.tilt==b.tilt&&
-  a.drive==b.drive&&a.echo==b.echo&&a.chordType==b.chordType&&
-  a.detune==b.detune&&a.decay==b.decay&&a.comboB==b.comboB&&
-  a.tiltB==b.tiltB&&a.driveB==b.driveB&&a.echoB==b.echoB&&
-  a.detuneB==b.detuneB&&a.decayB==b.decayB&&a.quant==b.quant&&
-  a.intSync==b.intSync&&a.chord==b.chord&&a.perc==b.perc&&a.lfo==b.lfo;
+static bool sameSettings(const Settings& a, const Settings& b) {
+	return a.bank[0] == b.bank[0] && a.bank[1] == b.bank[1]&&
+		a.multi[0] == b.multi[0] && a.multi[1] == b.multi[1] && a.sync == b.sync&&
+		a.pulse == b.pulse && a.modA == b.modA && a.combo == b.combo && a.tilt == b.tilt&&
+		a.drive == b.drive && a.echo == b.echo && a.chordType == b.chordType&&
+		a.detune == b.detune && a.decay == b.decay && a.comboB == b.comboB&&
+		a.tiltB == b.tiltB && a.driveB == b.driveB && a.echoB == b.echoB&&
+		a.detuneB == b.detuneB && a.decayB == b.decayB && a.quant == b.quant&&
+		a.intSync == b.intSync && a.chord == b.chord && a.perc == b.perc && a.lfo == b.lfo;
 }
-static bool samePresetSound(const Preset& a,const Preset& b) {
- if(!sameSettings(a.s,b.s))return false;
- for(int k=0;k<NKNOB;k++)if(std::fabs(a.knob[k]-b.knob[k])>1e-5f)return false;
- return true;
+static bool samePresetSound(const Preset& a, const Preset& b) {
+	if (!sameSettings(a.s, b.s)) return false;
+	for (int k = 0; k<NKNOB; k++) if (std::fabs(a.knob[k]-b.knob[k])>1e-5f) return false;
+	return true;
 }
 // Search and random selection share exactly the same predicate. Run only on
 // the UI thread, over a copied bank, never in the sample-processing path.
-static std::vector<int> matchingPresets(const std::vector<Preset>& bank,const std::string& query,
-                                       int category=-1,bool favorites=false,int slotFilter=0) {
- std::vector<int> matches;
- for(int i=0;i<int(bank.size());i++) {
-  const auto& p=bank[i];
-  if((slotFilter==1&&!isFactorySlot(i))||(slotFilter==2&&isFactorySlot(i)))continue;
-  if((category>=0&&p.category!=category)||(favorites&&!p.favorite))continue;
-  auto value=string::f("%03d %d %s %s",i+1,i+1,p.name,CATEGORIES[clamp(p.category,0,7)]);
-  if(matchesSearch(value,query))matches.push_back(i);
- }
- return matches;
+static std::vector<int> matchingPresets(const std::vector<Preset>& bank, const std::string& query,
+		int category = -1, bool favorites = false, int slotFilter = 0) {
+	std::vector<int> matches;
+	for (int i = 0; i<int(bank.size()); i++) {
+		const auto& p = bank[i];
+		if ((slotFilter == 1&&!isFactorySlot(i)) || (slotFilter == 2 && isFactorySlot(i))) continue;
+		if ((category >= 0 && p.category != category) || (favorites&&!p.favorite)) continue;
+		auto value = string::f("%03d %d %s %s", i+1, i+1, p.name, CATEGORIES[clamp(p.category, 0, 7)]);
+		if (matchesSearch(value, query)) matches.push_back(i);
+	}
+	return matches;
 }
-static int randomPresetSlot(std::vector<int> matches,int current,uint32_t randomValue) {
- if(matches.size()>1)matches.erase(std::remove(matches.begin(),matches.end(),current),matches.end());
- return matches.empty()?-1:matches[randomValue%matches.size()];
+static int randomPresetSlot(std::vector<int> matches, int current, uint32_t randomValue) {
+	if (matches.size()>1) matches.erase(std::remove(matches.begin(), matches.end(), current), matches.end());
+	return matches.empty() ? -1:matches[randomValue%matches.size()];
 }
 
 // Presets de fábrica (diseño propio)
@@ -83,17 +83,17 @@ static std::vector<Preset> factoryPresets() {
 	{ Preset& p = P(16, "Cello"); p.knob[0] = -1.3f; p.s.bank[0] = 64; p.knob[4] = 0.35f; }
 	{ Preset& p = P(17, "StrChord"); p.knob[0] = -1; p.s.chord = true; p.s.chordType = 18; p.s.detune = 25; p.s.drive = 25; p.s.bank[0] = 65; p.knob[4] = 0.5f; }
 	{ Preset& p = P(18, "LFOramp"); p.s.lfo = LFO_BOTH; p.s.bank[0] = 68; p.s.bank[1] = 69; p.knob[3] = 0.6f; }
-	const char* names[]={"Amber","Quartz","Halo","Horn","Cane","303Rain","Dusk","Prism","Arcade","Harp","Seed","Subzero","Fusion","Entropy","Wax","Crystal","Choir9","Copper","Bamboo","Squawk","Mist","Aether","BitBell","Nylon","Maple","Deep","Aurora","Orbit","Tape","Ice","Cloud","Brass5","Flute","AcidSeq","Tundra","Ripple","Pixel","Kalimba","Bark","Earth","Sunrise","Flux","Velvet","Glisten","Vesper"};
- for(int i=19;i<64;i++){
-  int j=i-19; Preset& a=P(i,names[j]); a.s.bank[0]=72+(j%14)*4+j/14; a.s.bank[1]=(j*7+4)%128;
-  a.s.combo=(j%14==11)?0:(8+j%8); a.s.quant=true; a.knob[3]=(8+j%5)/15.f;
-  a.knob[4]=.15f+.12f*(j%7);a.knob[5]=.17f*(j%6); a.knob[6]=.07f*(j%5);
-  a.s.chord=j%14==2||j%14==6; a.s.chordType=64+j%32; a.s.echo=a.s.chord?32:0;
-  a.knob[0]=(j%14==11||j%14==5)?-2.f:(a.s.chord?-1.f:0.f);
- }
- for(int i=0;i<LEGACY_FACTORY;i++)v[i].category=factoryCategory(i);
- appendFactoryPresets(v);
- return v;
+	const char* names[] = {"Amber","Quartz","Halo","Horn","Cane","303Rain","Dusk","Prism","Arcade","Harp","Seed","Subzero","Fusion","Entropy","Wax","Crystal","Choir9","Copper","Bamboo","Squawk","Mist","Aether","BitBell","Nylon","Maple","Deep","Aurora","Orbit","Tape","Ice","Cloud","Brass5","Flute","AcidSeq","Tundra","Ripple","Pixel","Kalimba","Bark","Earth","Sunrise","Flux","Velvet","Glisten","Vesper"};
+	for(int i = 19; i<64; i++) {
+		int j = i-19; Preset& a = P(i,names[j]); a.s.bank[0] = 72+(j%14)*4+j/14; a.s.bank[1] = (j*7+4)%128;
+		a.s.combo = (j%14 == 11) ? 0:(8+j%8); a.s.quant = true; a.knob[3] = (8+j%5)/15.f;
+		a.knob[4] = .15f+.12f*(j%7); a.knob[5] = .17f*(j%6); a.knob[6] = .07f*(j%5);
+		a.s.chord = j%14 == 2 || j%14 == 6; a.s.chordType = 64+j%32; a.s.echo = a.s.chord ? 32:0;
+		a.knob[0] = (j%14 == 11 || j%14 == 5) ? -2.f:(a.s.chord ? -1.f:0.f);
+	}
+	for(int i = 0; i<LEGACY_FACTORY; i++) v[i].category = factoryCategory(i);
+	appendFactoryPresets(v);
+	return v;
 }
 
 struct MetchaGemina : Module {
@@ -125,16 +125,16 @@ struct MetchaGemina : Module {
 		PRESET_LIGHT, CHORD_LIGHT, PERC_LIGHT, LFO1_LIGHT, LFO2_LIGHT, SYNC1_LIGHT, QUANT_LIGHT, MAIN_LIGHT, PULSE_LIGHT,
 		LIGHTS_LEN
 	};
-    // Preset-bank wire format is independent of panel IDs. Keep this order for existing banks.
-    static ParamId presetParam(int index) {
-        static const ParamId ids[NKNOB] = {PITCH_PARAM, FINE_PARAM, FM2_TO_1_PARAM, RATIO_PARAM, SHAPE1_PARAM, SHAPE2_PARAM, FOLD_PARAM, MACRO_PARAM};
-        return ids[index];
-    }
-    // Preserve button processing priority while making the actual button ID explicit.
-    static ParamId buttonParam(int index) {
-        static const ParamId ids[13] = {TABLE_PARAM, SYNC_PARAM, AUX_PARAM, CYCLE_PARAM, JOIN_PARAM, TILT_PARAM, ECHO_PARAM, DETUNE_PARAM, SYNC1_PARAM, CHORD_PARAM, QUANT_PARAM, LFO_PARAM, PERC_PARAM};
-        return ids[index];
-    }
+	// Preset-bank wire format is independent of panel IDs. Keep this order for existing banks.
+	static ParamId presetParam(int index) {
+		static const ParamId ids[NKNOB] = {PITCH_PARAM, FINE_PARAM, FM2_TO_1_PARAM, RATIO_PARAM, SHAPE1_PARAM, SHAPE2_PARAM, FOLD_PARAM, MACRO_PARAM};
+		return ids[index];
+	}
+	// Preserve button processing priority while making the actual button ID explicit.
+	static ParamId buttonParam(int index) {
+		static const ParamId ids[13] = {TABLE_PARAM, SYNC_PARAM, AUX_PARAM, CYCLE_PARAM, JOIN_PARAM, TILT_PARAM, ECHO_PARAM, DETUNE_PARAM, SYNC1_PARAM, CHORD_PARAM, QUANT_PARAM, LFO_PARAM, PERC_PARAM};
+		return ids[index];
+	}
 
 	enum Focus {
 		F_BANK1, F_BANK2, F_MULTI1, F_MULTI2, F_CHORDTYPE, F_SYNC, F_PULSE, F_MODA, F_COMBO, F_TILT, F_DRIVE,
@@ -144,141 +144,341 @@ struct MetchaGemina : Module {
 	enum StepMode { ST_OFF, ST_FWD, ST_REV, ST_FWRV, ST_RAND, ST_MODB };
 
 	gemina::Engine voices[16];
- dsp::SchmittTrigger gates[16];
- std::unique_ptr<Tables> wave;
- std::vector<float> samples;
- std::atomic<int> viewMode{0}, brightness{100}, panelTheme{geminaDefaultTheme().load()}, intro{1};
- // Per-module UI preference: never modify immutable descriptions or the DSP.
- std::atomic<bool> controlTooltips{true};
- template<class Base>
- struct DescribedQuantity : Base {
-  std::string getDescription() override {
-   auto* owner=static_cast<MetchaGemina*>(this->module);
-   return owner && !owner->controlTooltips.load() ? std::string{} : Base::getDescription();
-  }
- };
+	dsp::SchmittTrigger gates[16];
+	std::unique_ptr<Tables> wave;
+	std::vector<float> samples;
+	std::atomic<int> viewMode{0}, brightness{100}, panelTheme{geminaDefaultTheme().load()}, intro{1};
+	// Per-module UI preference: never modify immutable descriptions or the DSP.
+	std::atomic<bool> controlTooltips{true};
+	template<class Base>
+	struct DescribedQuantity : Base {
+		std::string getDescription() override {
+			auto* owner = static_cast<MetchaGemina*>(this->module);
+			return owner && !owner->controlTooltips.load() ? std::string{} : Base::getDescription();
+		}
+	};
 
- // Runtime-only: restored modules never show the insertion intro.
- std::atomic<bool> restoredFromJson{false};
- bool showStartupIntro(double elapsed) const { return !restoredFromJson.load() && intro.load() && elapsed < 2.6; }
- std::atomic<int> contextParam{-1};
- std::atomic<unsigned> contextSerial{0};
- void touch(int param){contextParam=param;contextSerial.fetch_add(1,std::memory_order_release);}
- enum RandomLock { LOCK_PITCH=1, LOCK_TABLES=2, LOCK_JOIN=4, LOCK_SHAPE=8, LOCK_FM=16, LOCK_FX=32 };
- unsigned randomLocks=LOCK_PITCH;
- int randomAmount=100;
- static constexpr int RECENT_COUNT=8;
- std::array<int,RECENT_COUNT> recent{{-1,-1,-1,-1,-1,-1,-1,-1}};
- void noteRecent(int i){
-  if(i<0||i>=PRESET_SLOTS)return;
-  auto it=std::find(recent.begin(),recent.end(),i);
-  if(it==recent.end())it=recent.end()-1;
-  std::move_backward(recent.begin(),it,it+1);
-  recent[0]=i;menuDirty=true;
- }
+	// Runtime-only: restored modules never show the insertion intro.
+	std::atomic<bool> restoredFromJson{false};
+	bool showStartupIntro(double elapsed) const {
+		return !restoredFromJson.load() && intro.load() && elapsed < 2.6;
+	}
+	std::atomic<int> contextParam{-1};
+	std::atomic<unsigned> contextSerial{0};
+	void touch(int param) {
+		contextParam = param;
+		contextSerial.fetch_add(1, std::memory_order_release);
+	}
+	enum RandomLock { LOCK_PITCH = 1, LOCK_TABLES = 2, LOCK_JOIN = 4, LOCK_SHAPE = 8, LOCK_FM = 16, LOCK_FX = 32 };
+	unsigned randomLocks = LOCK_PITCH;
+	int randomAmount = 100;
+	static constexpr int RECENT_COUNT = 8;
+	std::array<int, RECENT_COUNT> recent{{-1, -1, -1, -1, -1, -1, -1, -1}};
+	void noteRecent(int i) {
+		if (i<0 || i >= PRESET_SLOTS) return;
+		auto it = std::find(recent.begin(), recent.end(), i);
+		if (it == recent.end()) it = recent.end()-1;
+		std::move_backward(recent.begin(), it, it+1);
+		recent[0] = i;
+		menuDirty = true;
+	}
 
- // The selected browser/STEP slot is independent of the sound loaded.
- // -1 denotes INIT/unsaved; the stored bank is never changed by INIT.
- int loadedSlot=0;
- struct SoundState { Preset sound; int slot=0,loadedSlot=0; };
- SoundState undoSound,redoSound,ab[2],previewOriginal;
- bool previewing=false,previewPresetMode=false,previewMorph=false,previewSaveYes=false;
- int previewFocus=0,previewNormalFocus=0,previewLeft=0,previewRight=0,previewOsc=0,previewSlot=-1;
- void previewPreset(int i){
-  if(i<0||i>=PRESET_SLOTS)return;
-  if(!previewing){
-   captureSound(previewOriginal);previewPresetMode=presetMode;previewMorph=morph;
-   previewFocus=focus;previewNormalFocus=normalFocus;previewLeft=left;previewRight=right;
-   previewOsc=lcdOsc;previewSaveYes=saveYes;previewing=true;
-  }
-  previewSlot=slot=i;apply(presets[i]);presetMode=true;focus=P_SLOT;morph=false;
-  contextParam=-1;menuDirty=true;message("Preview");
- }
- void cancelPreview(){
-  if(!previewing)return;
-  previewing=false;previewSlot=-1;restoreSound(previewOriginal);
-  presetMode=previewPresetMode;morph=previewMorph;focus=previewFocus;normalFocus=previewNormalFocus;
-  left=previewLeft;right=previewRight;lcdOsc=previewOsc;saveYes=previewSaveYes;
-  menuDirty=true;message("Restored");
- }
- void acceptPreview(){
-  if(!previewing)return;
-  int i=previewSlot;Preset audition;capture(audition);cancelPreview();remember();
-  slot=loadedSlot=i;apply(audition);morph=false;focus=presetMode?P_SLOT:F_COMBO;
-  normalFocus=F_COMBO;left=F_BANK1;right=F_COMBO;contextParam=-1;
-  noteRecent(i);message(presets[i].name);
- }
- bool savePreset(int i){
-  if(i<0||i>=PRESET_SLOTS)return false;
-  if(presets[i].locked){message("Locked!");return false;}
-  capture(presets[i]);slot=loadedSlot=i;bankDirty=menuDirty=true;message("Saved!");return true;
- }
- void resetBank(){
-  for(int i=0;i<PRESET_SLOTS;i++)if(!presets[i].locked)presets[i]=factory[i];
-  bankDirty=true;
- }
- bool undoValid=false,redoValid=false,abValid[2]={false,false};
- int abActive=0;
- bool comparing() const { return abValid[0]||abValid[1]; }
- void captureSound(SoundState& st){capture(st.sound);st.slot=slot;st.loadedSlot=loadedSlot;}
- bool modified(const SoundState& st) const {
-  return st.loadedSlot<0||st.loadedSlot>=PRESET_SLOTS||!samePresetSound(st.sound,presets[st.loadedSlot]);
- }
- bool presetModified(){SoundState st;captureSound(st);return modified(st);}
- void remember(){captureSound(undoSound);undoValid=true;redoValid=false;}
- void restoreSound(const SoundState& st){apply(st.sound);slot=st.slot;loadedSlot=st.loadedSlot;morph=false;focus=normalFocus=F_COMBO;left=F_BANK1;right=F_COMBO;if(presetMode)focus=P_SLOT;contextParam=-1;}
- void undo(){if(!undoValid)return;captureSound(redoSound);redoValid=true;restoreSound(undoSound);undoValid=false;message("Undo");}
- void redo(){if(!redoValid)return;captureSound(undoSound);undoValid=true;restoreSound(redoSound);redoValid=false;message("Redo");}
- void startAB(){captureSound(ab[0]);abValid[0]=true;abValid[1]=false;abActive=0;contextParam=-1;menuDirty=true;message("Compare");compareMessage=true;}
- void switchAB(){int next=1-abActive;captureSound(ab[abActive]);abValid[abActive]=true;if(abValid[next]){remember();restoreSound(ab[next]);}abActive=next;contextParam=-1;menuDirty=true;message(next?"Sound B":"Sound A");compareMessage=true;}
- void initializeSound(){remember();apply(Preset{});loadedSlot=-1;presetMode=morph=false;focus=normalFocus=F_COMBO;left=F_BANK1;right=F_COMBO;contextParam=-1;menuDirty=true;message("Init");}
- void loadPreset(int i){if(i<0||i>=PRESET_SLOTS)return;cancelPreview();remember();noteRecent(i);slot=loadedSlot=i;apply(presets[i]);morph=false;focus=presetMode?P_SLOT:F_COMBO;normalFocus=F_COMBO;left=F_BANK1;right=F_COMBO;contextParam=-1;menuDirty=true;message(presets[i].name);}
+	// The selected browser/STEP slot is independent of the sound loaded.
+	// -1 denotes INIT/unsaved; the stored bank is never changed by INIT.
+	int loadedSlot = 0;
+	struct SoundState {
+		Preset sound;
+		int slot = 0, loadedSlot = 0;
+	};
+	SoundState undoSound, redoSound, ab[2], previewOriginal;
+	bool previewing = false, previewPresetMode = false, previewMorph = false, previewSaveYes = false;
+	int previewFocus = 0, previewNormalFocus = 0, previewLeft = 0, previewRight = 0, previewOsc = 0, previewSlot = -1;
+	void previewPreset(int i) {
+		if (i<0 || i >= PRESET_SLOTS) return;
+		if (!previewing) {
+			captureSound(previewOriginal);
+			previewPresetMode = presetMode;
+			previewMorph = morph;
+			previewFocus = focus;
+			previewNormalFocus = normalFocus;
+			previewLeft = left;
+			previewRight = right;
+			previewOsc = lcdOsc;
+			previewSaveYes = saveYes;
+			previewing = true;
+		}
+		previewSlot = slot = i;
+		apply(presets[i]);
+		presetMode = true;
+		focus = P_SLOT;
+		morph = false;
+		contextParam = -1;
+		menuDirty = true;
+		message("Preview");
+	}
+	void cancelPreview() {
+		if (!previewing) return;
+		previewing = false;
+		previewSlot = -1;
+		restoreSound(previewOriginal);
+		presetMode = previewPresetMode;
+		morph = previewMorph;
+		focus = previewFocus;
+		normalFocus = previewNormalFocus;
+		left = previewLeft;
+		right = previewRight;
+		lcdOsc = previewOsc;
+		saveYes = previewSaveYes;
+		menuDirty = true;
+		message("Restored");
+	}
+	void acceptPreview() {
+		if (!previewing) return;
+		int i = previewSlot;
+		Preset audition;
+		capture(audition);
+		cancelPreview();
+		remember();
+		slot = loadedSlot = i;
+		apply(audition);
+		morph = false;
+		focus = presetMode ? P_SLOT:F_COMBO;
+		normalFocus = F_COMBO;
+		left = F_BANK1;
+		right = F_COMBO;
+		contextParam = -1;
+		noteRecent(i);
+		message(presets[i].name);
+	}
+	bool savePreset(int i) {
+		if (i<0 || i >= PRESET_SLOTS) return false;
+		if (presets[i].locked) {
+			message("Locked!");
+			return false;
+		}
+		capture(presets[i]);
+		slot = loadedSlot = i;
+		bankDirty = menuDirty = true;
+		message("Saved!");
+		return true;
+	}
+	void resetBank() {
+		for (int i = 0; i<PRESET_SLOTS; i++) if (!presets[i].locked) presets[i] = factory[i];
+		bankDirty = true;
+	}
+	bool undoValid = false, redoValid = false, abValid[2] = {false, false};
+	int abActive = 0;
+	bool comparing() const {
+		return abValid[0] || abValid[1];
+	}
+	void captureSound(SoundState& st) {
+		capture(st.sound);
+		st.slot = slot;
+		st.loadedSlot = loadedSlot;
+	}
+	bool modified(const SoundState& st) const {
+		return st.loadedSlot<0 || st.loadedSlot >= PRESET_SLOTS||!samePresetSound(st.sound, presets[st.loadedSlot]);
+	}
+	bool presetModified() {
+		SoundState st;
+		captureSound(st);
+		return modified(st);
+	}
+	void remember() {
+		captureSound(undoSound);
+		undoValid = true;
+		redoValid = false;
+	}
+	void restoreSound(const SoundState& st) {
+		apply(st.sound);
+		slot = st.slot;
+		loadedSlot = st.loadedSlot;
+		morph = false;
+		focus = normalFocus = F_COMBO;
+		left = F_BANK1;
+		right = F_COMBO;
+		if (presetMode) focus = P_SLOT;
+		contextParam = -1;
+	}
+	void undo() {
+		if (!undoValid) return;
+		captureSound(redoSound);
+		redoValid = true;
+		restoreSound(undoSound);
+		undoValid = false;
+		message("Undo");
+	}
+	void redo() {
+		if (!redoValid) return;
+		captureSound(undoSound);
+		undoValid = true;
+		restoreSound(redoSound);
+		redoValid = false;
+		message("Redo");
+	}
+	void startAB() {
+		captureSound(ab[0]);
+		abValid[0] = true;
+		abValid[1] = false;
+		abActive = 0;
+		contextParam = -1;
+		menuDirty = true;
+		message("Compare");
+		compareMessage = true;
+	}
+	void switchAB() {
+		int next = 1-abActive;
+		captureSound(ab[abActive]);
+		abValid[abActive] = true;
+		if (abValid[next]) {
+			remember();
+			restoreSound(ab[next]);
+		}
+		abActive = next;
+		contextParam = -1;
+		menuDirty = true;
+		message(next ? "Sound B":"Sound A");
+		compareMessage = true;
+	}
+	void initializeSound() {
+		remember();
+		apply(Preset{});
+		loadedSlot = -1;
+		presetMode = morph = false;
+		focus = normalFocus = F_COMBO;
+		left = F_BANK1;
+		right = F_COMBO;
+		contextParam = -1;
+		menuDirty = true;
+		message("Init");
+	}
+	void loadPreset(int i) {
+		if (i<0 || i >= PRESET_SLOTS) return;
+		cancelPreview();
+		remember();
+		noteRecent(i);
+		slot = loadedSlot = i;
+		apply(presets[i]);
+		morph = false;
+		focus = presetMode ? P_SLOT:F_COMBO;
+		normalFocus = F_COMBO;
+		left = F_BANK1;
+		right = F_COMBO;
+		contextParam = -1;
+		menuDirty = true;
+		message(presets[i].name);
+	}
 
- std::atomic<float> trace[512]; std::atomic<unsigned> writePos{0};
- void installWave(std::vector<float> x){
-  std::unique_ptr<Tables> t(new Tables);t->build(x.data());
-  swapWave(t, x);
-  publishMenu();
- }
- template <typename T> static void randomDiscrete(T& candidate,T original,float amount){if(random::uniform()>=amount)candidate=original;}
- void smart(){
-  remember(); Preset previous;capture(previous);Preset a=factory[factorySlot(1+random::u32()%(FACTORY_PRESETS-1))];
-  a.s.bank[0]=random::u32()%NB;a.s.bank[1]=random::u32()%NB;a.knob[4]=random::uniform();a.knob[5]=random::uniform();a.knob[2]=random::uniform()*.14f;
-  a.s.perc=set.perc;a.s.lfo=set.lfo;a.s.intSync=set.intSync;a.s.sync=set.sync;a.s.pulse=set.pulse;
-  if(randomLocks&LOCK_PITCH){a.knob[0]=previous.knob[0];a.knob[1]=previous.knob[1];}
-  if(randomLocks&LOCK_TABLES){for(int i=0;i<2;i++)a.s.bank[i]=previous.s.bank[i],a.s.multi[i]=previous.s.multi[i];}
-  if(randomLocks&LOCK_JOIN){a.s.combo=previous.s.combo;a.s.comboB=previous.s.comboB;a.s.chord=previous.s.chord;a.s.chordType=previous.s.chordType;}
-  if(randomLocks&LOCK_SHAPE){a.knob[4]=previous.knob[4];a.knob[5]=previous.knob[5];}
-  if(randomLocks&LOCK_FM){a.knob[2]=previous.knob[2];a.knob[3]=previous.knob[3];a.s.quant=previous.s.quant;}
-  if(randomLocks&LOCK_FX){a.knob[6]=previous.knob[6];a.knob[7]=previous.knob[7];a.s.tilt=previous.s.tilt;a.s.drive=previous.s.drive;a.s.echo=previous.s.echo;a.s.tiltB=previous.s.tiltB;a.s.driveB=previous.s.driveB;a.s.echoB=previous.s.echoB;a.s.detune=previous.s.detune;a.s.decay=previous.s.decay;a.s.detuneB=previous.s.detuneB;a.s.decayB=previous.s.decayB;a.s.modA=previous.s.modA;}
-  // Continuous controls move only the chosen fraction towards the candidate.
-  // Discrete modes switch with that probability (never interpolate mode IDs).
-  if(randomAmount<100){
-   const float amount=randomAmount/100.f;
-   for(int i=0;i<NKNOB;i++)a.knob[i]=previous.knob[i]+(a.knob[i]-previous.knob[i])*amount;
-   auto scale=[&](int& v,int old){v=int(std::lround(old+(v-old)*amount));};
+	std::atomic<float> trace[512];
+	std::atomic<unsigned> writePos{0};
+	void installWave(std::vector<float> x) {
+		std::unique_ptr<Tables> t(new Tables);
+		t->build(x.data());
+		swapWave(t, x);
+		publishMenu();
+	}
+	template <typename T> static void randomDiscrete(T& candidate, T original, float amount) {
+		if (random::uniform() >= amount) candidate = original;
+	}
+	void smart() {
+		remember();
+		Preset previous;
+		capture(previous);
+		Preset a = factory[factorySlot(1+random::u32()%(FACTORY_PRESETS-1))];
+		a.s.bank[0] = random::u32()%NB;
+		a.s.bank[1] = random::u32()%NB;
+		a.knob[4] = random::uniform();
+		a.knob[5] = random::uniform();
+		a.knob[2] = random::uniform()*.14f;
+		a.s.perc = set.perc;
+		a.s.lfo = set.lfo;
+		a.s.intSync = set.intSync;
+		a.s.sync = set.sync;
+		a.s.pulse = set.pulse;
+		if (randomLocks&LOCK_PITCH) {
+			a.knob[0] = previous.knob[0];
+			a.knob[1] = previous.knob[1];
+		}
+		if (randomLocks&LOCK_TABLES) {
+			for (int i = 0; i<2; i++) a.s.bank[i] = previous.s.bank[i], a.s.multi[i] = previous.s.multi[i];
+		}
+		if (randomLocks&LOCK_JOIN) {
+			a.s.combo = previous.s.combo;
+			a.s.comboB = previous.s.comboB;
+			a.s.chord = previous.s.chord;
+			a.s.chordType = previous.s.chordType;
+		}
+		if (randomLocks&LOCK_SHAPE) {
+			a.knob[4] = previous.knob[4];
+			a.knob[5] = previous.knob[5];
+		}
+		if (randomLocks&LOCK_FM) {
+			a.knob[2] = previous.knob[2];
+			a.knob[3] = previous.knob[3];
+			a.s.quant = previous.s.quant;
+		}
+		if (randomLocks&LOCK_FX) {
+			a.knob[6] = previous.knob[6];
+			a.knob[7] = previous.knob[7];
+			a.s.tilt = previous.s.tilt;
+			a.s.drive = previous.s.drive;
+			a.s.echo = previous.s.echo;
+			a.s.tiltB = previous.s.tiltB;
+			a.s.driveB = previous.s.driveB;
+			a.s.echoB = previous.s.echoB;
+			a.s.detune = previous.s.detune;
+			a.s.decay = previous.s.decay;
+			a.s.detuneB = previous.s.detuneB;
+			a.s.decayB = previous.s.decayB;
+			a.s.modA = previous.s.modA;
+		}
+		// Continuous controls move only the chosen fraction towards the candidate.
+		// Discrete modes switch with that probability (never interpolate mode IDs).
+		if (randomAmount<100) {
+			const float amount = randomAmount/100.f;
+			for (int i = 0; i<NKNOB; i++) a.knob[i] = previous.knob[i]+(a.knob[i]-previous.knob[i])*amount;
+			auto scale = [&](int& v, int old) {
+				v = int(std::lround(old+(v-old)*amount));
+			};
 
-   for(int i=0;i<2;i++){randomDiscrete(a.s.bank[i],previous.s.bank[i],amount);randomDiscrete(a.s.multi[i],previous.s.multi[i],amount);}
-   scale(a.s.tilt,previous.s.tilt);scale(a.s.drive,previous.s.drive);scale(a.s.echo,previous.s.echo);
-   scale(a.s.detune,previous.s.detune);scale(a.s.decay,previous.s.decay);
-   randomDiscrete(a.s.combo,previous.s.combo,amount);randomDiscrete(a.s.pulse,previous.s.pulse,amount);randomDiscrete(a.s.modA,previous.s.modA,amount);
-   randomDiscrete(a.s.chordType,previous.s.chordType,amount);randomDiscrete(a.s.chord,previous.s.chord,amount);randomDiscrete(a.s.quant,previous.s.quant,amount);
-   randomDiscrete(a.s.comboB,previous.s.comboB,amount);randomDiscrete(a.s.tiltB,previous.s.tiltB,amount);randomDiscrete(a.s.driveB,previous.s.driveB,amount);
-   randomDiscrete(a.s.echoB,previous.s.echoB,amount);randomDiscrete(a.s.detuneB,previous.s.detuneB,amount);randomDiscrete(a.s.decayB,previous.s.decayB,amount);
-  }
-  apply(a);morph=false;menuDirty=true;message("Random");
- }
+			for (int i = 0; i<2; i++) {
+				randomDiscrete(a.s.bank[i], previous.s.bank[i], amount);
+				randomDiscrete(a.s.multi[i], previous.s.multi[i], amount);
+			}
+			scale(a.s.tilt, previous.s.tilt);
+			scale(a.s.drive, previous.s.drive);
+			scale(a.s.echo, previous.s.echo);
+			scale(a.s.detune, previous.s.detune);
+			scale(a.s.decay, previous.s.decay);
+			randomDiscrete(a.s.combo, previous.s.combo, amount);
+			randomDiscrete(a.s.pulse, previous.s.pulse, amount);
+			randomDiscrete(a.s.modA, previous.s.modA, amount);
+			randomDiscrete(a.s.chordType, previous.s.chordType, amount);
+			randomDiscrete(a.s.chord, previous.s.chord, amount);
+			randomDiscrete(a.s.quant, previous.s.quant, amount);
+			randomDiscrete(a.s.comboB, previous.s.comboB, amount);
+			randomDiscrete(a.s.tiltB, previous.s.tiltB, amount);
+			randomDiscrete(a.s.driveB, previous.s.driveB, amount);
+			randomDiscrete(a.s.echoB, previous.s.echoB, amount);
+			randomDiscrete(a.s.detuneB, previous.s.detuneB, amount);
+			randomDiscrete(a.s.decayB, previous.s.decayB, amount);
+		}
+		apply(a);
+		morph = false;
+		menuDirty = true;
+		message("Random");
+	}
 	std::atomic<int> quality{gemina::ECO};
 	Settings set;
 	const std::vector<Preset> factory = factoryPresets();
 	std::vector<Preset> presets = factory;
 	int focus = F_COMBO, normalFocus = F_COMBO;
-	int left = F_BANK1, right = F_COMBO;   // lo que muestra cada línea del LCD
+	int left = F_BANK1, right = F_COMBO; // lo que muestra cada línea del LCD
 	static bool isLeft(int f) { return f <= F_MODA; }
-	int lcdOsc = 0;               // banco que muestra la línea 1
+	int lcdOsc = 0; // banco que muestra la línea 1
 	bool presetMode = false, morph = false, saveYes = false;
 	int slot = 0, stepMode = ST_OFF, stepBegin = 0, stepEnd = 15, stepDiv = 1, stepCount = 0, stepDir = 1;
-	char msg[9] = {}; float msgTime = 0; bool compareMessage=false;
+	char msg[9] = {}; float msgTime = 0; bool compareMessage = false;
 	std::atomic<int> encDelta{0}, encPress{0};
 	dsp::BooleanTrigger btn[13];
 	dsp::SchmittTrigger syncTrig;
@@ -289,9 +489,9 @@ struct MetchaGemina : Module {
 
 #include "MenuExchange.inc"
 	MetchaGemina() {
-		for(auto& a:trace)a.store(0);
-  config(PARAMS_LEN, INPUTS_LEN, OUTPUTS_LEN, LIGHTS_LEN);
-		tables();   // genera las wavetables aquí, no en el hilo de audio
+		for(auto& a:trace) a.store(0);
+		config(PARAMS_LEN, INPUTS_LEN, OUTPUTS_LEN, LIGHTS_LEN);
+		tables(); // genera las wavetables aquí, no en el hilo de audio
 		configButton<DescribedQuantity<engine::SwitchQuantity>>(TABLE_PARAM, "Table / Save");
 		configButton<DescribedQuantity<engine::SwitchQuantity>>(SYNC_PARAM, "Sync + pulse / Step");
 		configButton<DescribedQuantity<engine::SwitchQuantity>>(JOIN_PARAM, "Join mode");
@@ -337,43 +537,64 @@ struct MetchaGemina : Module {
 		configOutput(OSC2_OUTPUT, "Osc 2");
 		configOutput(PULSE_OUTPUT, "Pulse");
 		configOutput(FOLD_OUTPUT, "Fold");
-        // Descriptive native Rack tooltips; physical panel labels stay minimal.
-        auto describe=[&](int id,const char* text){getParamQuantity(id)->description=text;};
-        describe(TABLE_PARAM,"Select OSC 1/2 wavetable bank. In preset mode, SAVE opens the confirmation.");
-        describe(SYNC_PARAM,"Select sync behavior or pulse output. In preset mode, STEP edits sequencing.");
-        describe(JOIN_PARAM,"Choose how the two oscillators are combined with the preset encoder.");
-        describe(TILT_PARAM,"Adjust spectral tilt, or drive in chord mode.");
-        describe(AUX_PARAM,"Choose the AUX modulation destination; in preset mode, toggle MORPH.");
-        describe(CYCLE_PARAM,"Select oscillator cycles / chord type. In preset mode, LOAD confirms the selected or previewed sound.");
-        describe(ECHO_PARAM,"Adjust echo amount with the encoder.");
-        describe(DETUNE_PARAM,"Adjust chord detune or percussion decay with the encoder.");
-        describe(PITCH_PARAM,"Coarse pitch in octaves, applied to both oscillators.");
-        describe(FINE_PARAM,"Fine tuning in semitones.");
-        describe(SHAPE1_PARAM,"Interpolate between the eight waves in OSC 1's selected bank.");
-        describe(SHAPE2_PARAM,"Interpolate between the eight waves in OSC 2's selected bank.");
-        describe(FOLD_PARAM,"Amount of wavefolding.");
-        describe(FM2_TO_1_PARAM,"Internal frequency modulation from oscillator 2 to oscillator 1.");
-        describe(RATIO_PARAM,"OSC 2 frequency relative to OSC 1; quantized when QUANT is active.");
-        describe(MACRO_PARAM,"Bipolar modulation of assigned targets (menu 5); preset blend in MORPH mode.");
-        describe(CHORD_PARAM,"Toggle eight-voice chord synthesis.");
-        describe(PERC_PARAM,"Toggle percussion envelope, triggered by SYNC/TRIG.");
-        describe(LFO_PARAM,"Cycle oscillator 1, oscillator 2, both, or neither in LFO mode.");
-        describe(SYNC1_PARAM,"Toggle internal synchronization: oscillator 1 resets oscillator 2.");
-        describe(QUANT_PARAM,"Snap oscillator 2 ratio to musical intervals.");
-        for(int id:{SHAPE1_ATT_PARAM,SHAPE2_ATT_PARAM,FM2_TO_1_ATT_PARAM,FM_ATT_PARAM,FOLD_CV_ATT_PARAM,AUX_ATT_PARAM,RATIO_ATT_PARAM,MACRO_ATT_PARAM})
-         describe(id,"Scale the adjacent CV input from 0% (off) to 100% (full signal).");
+		// Descriptive native Rack tooltips; physical panel labels stay minimal.
+		auto describe = [&](int id, const char* text) {
+			getParamQuantity(id)->description = text;
+		};
+		describe(TABLE_PARAM, "Select OSC 1/2 wavetable bank. In preset mode, SAVE opens the confirmation.");
+		describe(SYNC_PARAM, "Select sync behavior or pulse output. In preset mode, STEP edits sequencing.");
+		describe(JOIN_PARAM, "Choose how the two oscillators are combined with the preset encoder.");
+		describe(TILT_PARAM, "Adjust spectral tilt, or drive in chord mode.");
+		describe(AUX_PARAM, "Choose the AUX modulation destination; in preset mode, toggle MORPH.");
+		describe(CYCLE_PARAM, "Select oscillator cycles / chord type. In preset mode, LOAD confirms the selected or previewed sound.");
+		describe(ECHO_PARAM, "Adjust echo amount with the encoder.");
+		describe(DETUNE_PARAM, "Adjust chord detune or percussion decay with the encoder.");
+		describe(PITCH_PARAM, "Coarse pitch in octaves, applied to both oscillators.");
+		describe(FINE_PARAM, "Fine tuning in semitones.");
+		describe(SHAPE1_PARAM, "Interpolate between the eight waves in OSC 1's selected bank.");
+		describe(SHAPE2_PARAM, "Interpolate between the eight waves in OSC 2's selected bank.");
+		describe(FOLD_PARAM, "Amount of wavefolding.");
+		describe(FM2_TO_1_PARAM, "Internal frequency modulation from oscillator 2 to oscillator 1.");
+		describe(RATIO_PARAM, "OSC 2 frequency relative to OSC 1; quantized when QUANT is active.");
+		describe(MACRO_PARAM, "Bipolar modulation of assigned targets (menu 5); preset blend in MORPH mode.");
+		describe(CHORD_PARAM, "Toggle eight-voice chord synthesis.");
+		describe(PERC_PARAM, "Toggle percussion envelope, triggered by SYNC/TRIG.");
+		describe(LFO_PARAM, "Cycle oscillator 1, oscillator 2, both, or neither in LFO mode.");
+		describe(SYNC1_PARAM, "Toggle internal synchronization: oscillator 1 resets oscillator 2.");
+		describe(QUANT_PARAM, "Snap oscillator 2 ratio to musical intervals.");
+		for (int id:{
+			SHAPE1_ATT_PARAM, SHAPE2_ATT_PARAM, FM2_TO_1_ATT_PARAM, FM_ATT_PARAM, FOLD_CV_ATT_PARAM, AUX_ATT_PARAM, RATIO_ATT_PARAM, MACRO_ATT_PARAM
+		})
+			describe(id, "Scale the adjacent CV input from 0% (off) to 100% (full signal).");
 		configBypass(VOCT1_INPUT, MAIN_OUTPUT);
 		publishMenu();
 	}
 
-	void onSampleRateChange(const SampleRateChangeEvent& e) override { for(auto& v:voices)v.setSampleRate(e.sampleRate); }
+	void onSampleRateChange(const SampleRateChangeEvent& e) override {
+		for (auto& v:voices) v.setSampleRate(e.sampleRate);
+	}
 
 	void onReset() override {
 		consumeEdits(true);
 		quality.store(gemina::ECO);
-		previewing=false;previewSlot=-1;set = Settings(); resetBank(); recent.fill(-1);randomAmount=100;
-		undoValid=redoValid=abValid[0]=abValid[1]=false;abActive=0;randomLocks=LOCK_PITCH;msgTime=0;compareMessage=false;
-		focus = normalFocus = F_COMBO; left = F_BANK1; right = F_COMBO; presetMode = morph = false; slot = loadedSlot = 0; stepMode = ST_OFF; lcdOsc = 0;
+		previewing = false;
+		previewSlot = -1;
+		set = Settings();
+		resetBank();
+		recent.fill(-1);
+		randomAmount = 100;
+		undoValid = redoValid = abValid[0] = abValid[1] = false;
+		abActive = 0;
+		randomLocks = LOCK_PITCH;
+		msgTime = 0;
+		compareMessage = false;
+		focus = normalFocus = F_COMBO;
+		left = F_BANK1;
+		right = F_COMBO;
+		presetMode = morph = false;
+		slot = loadedSlot = 0;
+		stepMode = ST_OFF;
+		lcdOsc = 0;
 		menuDirty = bankDirty = true;
 		publishMenu();
 	}
@@ -385,15 +606,15 @@ struct MetchaGemina : Module {
 	}
 	void apply(const Preset& p) {
 		for (int i = 0; i < NKNOB; i++) params[presetParam(i)].setValue(p.knob[i]);
-		for(auto& v:voices)v.smoothChange();
+		for(auto& v:voices) v.smoothChange();
 		set = p.s;
 	}
-	void message(const char* m) { std::snprintf(msg, 9, "%s", m); msgTime = 1.2f; compareMessage=false; }
+	void message(const char* m) { std::snprintf(msg, 9, "%s", m); msgTime = 1.2f; compareMessage = false; }
 
 	// --------------------------------------------------------------- botones
 	void press(ParamId b) {
 		menuDirty = true;
-        if(previewing){if(b==CYCLE_PARAM){acceptPreview();return;}cancelPreview();}
+		if(previewing) {if (b == CYCLE_PARAM) {acceptPreview(); return;}cancelPreview();}
 		if (presetMode) {
 			switch (b) {
 			case TABLE_PARAM:   // SAVE
@@ -428,6 +649,26 @@ struct MetchaGemina : Module {
 		case QUANT_PARAM: set.quant = !set.quant; break;
 		case LFO_PARAM: set.lfo = (set.lfo + 1) % 4; break;
 		case PERC_PARAM: set.perc = !set.perc; break;
+
+		// Continuous controls are not handled by the button dispatcher.
+		case PITCH_PARAM:
+		case FINE_PARAM:
+		case SHAPE1_PARAM:
+		case SHAPE2_PARAM:
+		case FOLD_PARAM:
+		case FM2_TO_1_PARAM:
+		case RATIO_PARAM:
+		case MACRO_PARAM:
+		case SHAPE1_ATT_PARAM:
+		case SHAPE2_ATT_PARAM:
+		case FM2_TO_1_ATT_PARAM:
+		case FM_ATT_PARAM:
+		case FOLD_CV_ATT_PARAM:
+		case AUX_ATT_PARAM:
+		case RATIO_ATT_PARAM:
+		case MACRO_ATT_PARAM:
+		case PARAMS_LEN:
+			break;
 		}
 		normalFocus = focus;
 		if (isLeft(focus)) left = focus; else if (focus <= F_DECAY) right = focus;
@@ -452,7 +693,7 @@ struct MetchaGemina : Module {
 		case F_ECHO: set.echo = clampi(set.echo + d, 0, 99); break;
 		case F_DETUNE: set.detune = clampi(set.detune + d, 0, 99); break;
 		case F_DECAY: set.decay = clampi(set.decay + d, 0, 99); break;
-		case P_SLOT: if(previewing)previewPreset(wrapi(slot+d,PRESET_SLOTS));else slot = wrapi(slot + d, PRESET_SLOTS); break;
+		case P_SLOT: if (previewing) previewPreset(wrapi(slot+d,PRESET_SLOTS)); else slot = wrapi(slot + d, PRESET_SLOTS); break;
 		case P_SAVE: saveYes = d > 0; break;
 		case P_STEPMODE: stepMode = clampi(stepMode + d, 0, 5); break;
 		case P_STEPBEGIN: stepBegin = clampi(stepBegin + d, 0, PRESET_SLOTS-1); break;
@@ -462,8 +703,8 @@ struct MetchaGemina : Module {
 	}
 
 	void togglePresetMode() {
-		if(previewing){cancelPreview();return;}
-        presetMode = !presetMode;
+		if(previewing) {cancelPreview(); return;}
+		presetMode = !presetMode;
 		if (presetMode) { focus = P_SLOT; }
 		else { focus = normalFocus; morph = false; }
 	}
@@ -483,7 +724,7 @@ struct MetchaGemina : Module {
 		case ST_MODB: slot = lo + std::min(n - 1, (int) ((modB + 1) / 2 * n)); break;
 		}
 		apply(presets[slot]);
-		loadedSlot=slot;
+		loadedSlot = slot;
 	}
 
 	// --------------------------------------------------------------- audio
@@ -497,81 +738,82 @@ struct MetchaGemina : Module {
 		if (ed) turn(ed);
 		if (msgTime > 0) msgTime -= args.sampleTime;
 
-		int channels=1;for(auto& input:inputs)channels=std::max(channels,input.getChannels());
-  for(auto& output:outputs)output.setChannels(channels);
-  for(int channel=0;channel<channels;channel++){
-  auto cv = [&](int in, int att) { return inputs[in].getPolyVoltage(channel) * params[att].getValue(); };
-		float modB = clamp(params[MACRO_PARAM].getValue() + cv(MACRO_INPUT, MACRO_ATT_PARAM) / 5.f, -1.f, 1.f);
-		if(!channel) modBNow = modB;
-		if(!channel) comboNow = clamp(set.combo + (int) std::lround(modB * 15), 0, 15);
+		int channels = 1;
+		for (auto& input : inputs) channels = std::max(channels, input.getChannels());
+		for (auto& output : outputs) output.setChannels(channels);
+		for (int channel = 0; channel < channels; channel++) {
+			auto cv = [&](int in, int att) { return inputs[in].getPolyVoltage(channel) * params[att].getValue(); };
+			float modB = clamp(params[MACRO_PARAM].getValue() + cv(MACRO_INPUT, MACRO_ATT_PARAM) / 5.f, -1.f, 1.f);
+			if(!channel) modBNow = modB;
+			if(!channel) comboNow = clamp(set.combo + (int) std::lround(modB * 15), 0, 15);
 
-		bool sh = gates[channel].process(inputs[SYNC_TRIG_INPUT].getPolyVoltage(channel), 0.1f, 0.3f);
-		bool syncHigh = gates[channel].isHigh();
-		if (!channel && sh && presetMode && !previewing && stepMode != ST_OFF) stepPreset(modB);
+			bool sh = gates[channel].process(inputs[SYNC_TRIG_INPUT].getPolyVoltage(channel), 0.1f, 0.3f);
+			bool syncHigh = gates[channel].isHigh();
+			if (!channel && sh && presetMode && !previewing && stepMode != ST_OFF) stepPreset(modB);
 
-		// valores de los knobs (con morph hacia el preset elegido si está activo)
-		float k[NKNOB];
-		for (int i = 0; i < NKNOB; i++) k[i] = params[presetParam(i)].getValue();
-		Settings s = set;
-		bool morphing = presetMode && morph;
-		if (morphing) {
-			float t = (modB + 1) / 2; if(!channel)morphT=t;
-			const Preset& p = presets[slot];
-			for (int i = 0; i < NKNOB - 1; i++) k[i] += (p.knob[i] - k[i]) * t;
-			auto li = [&](int a, int b) { return (int) std::lround(a + (b - a) * t); };
-			s.tilt = li(set.tilt, p.s.tilt); s.drive = li(set.drive, p.s.drive); s.echo = li(set.echo, p.s.echo);
-			s.detune = li(set.detune, p.s.detune); s.decay = li(set.decay, p.s.decay);
-			if (t > 0.5f) {
-				bool keepSync = s.intSync, keepPerc = s.perc;
-				int tl = s.tilt, dr = s.drive, ec = s.echo, dt = s.detune, dc = s.decay;
-				s = p.s; s.intSync = keepSync; s.perc = keepPerc;
-				s.tilt = tl; s.drive = dr; s.echo = ec; s.detune = dt; s.decay = dc;
+			// valores de los knobs (con morph hacia el preset elegido si está activo)
+			float k[NKNOB];
+			for (int i = 0; i < NKNOB; i++) k[i] = params[presetParam(i)].getValue();
+			Settings s = set;
+			bool morphing = presetMode && morph;
+			if (morphing) {
+				float t = (modB + 1) / 2; if (!channel) morphT = t;
+				const Preset& p = presets[slot];
+				for (int i = 0; i < NKNOB - 1; i++) k[i] += (p.knob[i] - k[i]) * t;
+				auto li = [&](int a, int b) { return (int) std::lround(a + (b - a) * t); };
+				s.tilt = li(set.tilt, p.s.tilt); s.drive = li(set.drive, p.s.drive); s.echo = li(set.echo, p.s.echo);
+				s.detune = li(set.detune, p.s.detune); s.decay = li(set.decay, p.s.decay);
+				if (t > 0.5f) {
+					bool keepSync = s.intSync, keepPerc = s.perc;
+					int tl = s.tilt, dr = s.drive, ec = s.echo, dt = s.detune, dc = s.decay;
+					s = p.s; s.intSync = keepSync; s.perc = keepPerc;
+					s.tilt = tl; s.drive = dr; s.echo = ec; s.detune = dt; s.decay = dc;
+				}
 			}
+
+			Controls c;
+			c.coarse = k[0]; c.fine = k[1];
+			c.intfm = clamp(k[2] + cv(FM2_TO_1_INPUT, FM2_TO_1_ATT_PARAM) / 10.f, 0.f, 1.f);
+			c.ratio = clamp(k[3] + cv(RATIO_INPUT, RATIO_ATT_PARAM) / 10.f, 0.f, 1.f);
+			c.shape1 = clamp(k[4] + cv(SHAPE1_INPUT, SHAPE1_ATT_PARAM) / 10.f, 0.f, 1.f);
+			c.shape2 = clamp(k[5] + cv(SHAPE2_INPUT, SHAPE2_ATT_PARAM) / 10.f, 0.f, 1.f);
+			c.fold = clamp(k[6] + cv(FOLD_CV_INPUT, FOLD_CV_ATT_PARAM) / 10.f, 0.f, 1.f);
+			c.modB = morphing ? 0.f : modB;
+			float fm1V = inputs[FM_INPUT].getPolyVoltage(channel), modAV = inputs[AUX_INPUT].getPolyVoltage(channel);
+			c.fm1 = clamp(fm1V * params[FM_ATT_PARAM].getValue() / 5.f, -1.f, 1.f);
+			c.modA = clamp(modAV * params[AUX_ATT_PARAM].getValue() / 5.f, -1.f, 1.f);
+			c.pitch1 = inputs[VOCT1_INPUT].getPolyVoltage(channel);
+			c.pitch2 = inputs[VOCT2_INPUT].isConnected() ? inputs[VOCT2_INPUT].getPolyVoltage(channel) : c.pitch1;
+			c.foldInConn = inputs[FOLD_IN_INPUT].isConnected();
+			c.foldIn = inputs[FOLD_IN_INPUT].getPolyVoltage(channel);
+			c.syncHigh = syncHigh;
+
+			auto& eng = voices[channel]; eng.setQuality(quality.load(std::memory_order_relaxed));
+			Out o = eng.process(c, s);
+			outputs[MAIN_OUTPUT].setVoltage(o.out1,channel);
+			outputs[OSC2_OUTPUT].setVoltage(o.out2,channel);
+			outputs[PULSE_OUTPUT].setVoltage(o.pulse,channel);
+			outputs[FOLD_OUTPUT].setVoltage(o.fold,channel);
+
+			if(channel) continue;
+			if(viewMode.load()) {unsigned w = writePos.load(); trace[w%512].store(o.out1); writePos.store(w+1);}
+			if ((displayCounter++ & 255u) == 0) publishDisplay();
+
+			// luces
+			if (std::fabs(fm1V) > 5.f || std::fabs(modAV) > 5.f) peakHold = 0.1f;
+			peakHold -= args.sampleTime;
+			bool lfo1 = s.lfo == LFO_OSC1 || s.lfo == LFO_BOTH, lfo2 = s.lfo == LFO_OSC2 || s.lfo == LFO_BOTH;
+			float dt = args.sampleTime;
+			lights[PRESET_LIGHT].setBrightness(presetMode ? 1.f : 0.f);
+			lights[SYNC1_LIGHT].setBrightness(s.intSync);
+			lights[CHORD_LIGHT].setBrightness(s.chord);
+			lights[QUANT_LIGHT].setBrightness(s.quant);
+			lights[PERC_LIGHT].setBrightness(s.perc);
+			lights[LFO1_LIGHT].setBrightness(lfo1);
+			lights[LFO2_LIGHT].setBrightness(lfo2);
+			lights[MAIN_LIGHT].setBrightnessSmooth(lfo1 ? (o.out1 > 0) : (peakHold > 0), dt);
+			lights[PULSE_LIGHT].setBrightnessSmooth(lfo2 ? (o.out2 > 0) : o.pulse / 5.f, dt);
 		}
-
-		Controls c;
-		c.coarse = k[0]; c.fine = k[1];
-		c.intfm = clamp(k[2] + cv(FM2_TO_1_INPUT, FM2_TO_1_ATT_PARAM) / 10.f, 0.f, 1.f);
-		c.ratio = clamp(k[3] + cv(RATIO_INPUT, RATIO_ATT_PARAM) / 10.f, 0.f, 1.f);
-		c.shape1 = clamp(k[4] + cv(SHAPE1_INPUT, SHAPE1_ATT_PARAM) / 10.f, 0.f, 1.f);
-		c.shape2 = clamp(k[5] + cv(SHAPE2_INPUT, SHAPE2_ATT_PARAM) / 10.f, 0.f, 1.f);
-		c.fold = clamp(k[6] + cv(FOLD_CV_INPUT, FOLD_CV_ATT_PARAM) / 10.f, 0.f, 1.f);
-		c.modB = morphing ? 0.f : modB;
-		float fm1V = inputs[FM_INPUT].getPolyVoltage(channel), modAV = inputs[AUX_INPUT].getPolyVoltage(channel);
-		c.fm1 = clamp(fm1V * params[FM_ATT_PARAM].getValue() / 5.f, -1.f, 1.f);
-		c.modA = clamp(modAV * params[AUX_ATT_PARAM].getValue() / 5.f, -1.f, 1.f);
-		c.pitch1 = inputs[VOCT1_INPUT].getPolyVoltage(channel);
-		c.pitch2 = inputs[VOCT2_INPUT].isConnected() ? inputs[VOCT2_INPUT].getPolyVoltage(channel) : c.pitch1;
-		c.foldInConn = inputs[FOLD_IN_INPUT].isConnected();
-		c.foldIn = inputs[FOLD_IN_INPUT].getPolyVoltage(channel);
-		c.syncHigh = syncHigh;
-
-		auto& eng=voices[channel];eng.setQuality(quality.load(std::memory_order_relaxed));
-		Out o = eng.process(c, s);
-		outputs[MAIN_OUTPUT].setVoltage(o.out1,channel);
-		outputs[OSC2_OUTPUT].setVoltage(o.out2,channel);
-		outputs[PULSE_OUTPUT].setVoltage(o.pulse,channel);
-		outputs[FOLD_OUTPUT].setVoltage(o.fold,channel);
-
-		if(channel)continue;
-  if(viewMode.load()){unsigned w=writePos.load();trace[w%512].store(o.out1);writePos.store(w+1);}
-  if ((displayCounter++ & 255u) == 0) publishDisplay();
-
-		// luces
-		if (std::fabs(fm1V) > 5.f || std::fabs(modAV) > 5.f) peakHold = 0.1f;
-		peakHold -= args.sampleTime;
-		bool lfo1 = s.lfo == LFO_OSC1 || s.lfo == LFO_BOTH, lfo2 = s.lfo == LFO_OSC2 || s.lfo == LFO_BOTH;
-		float dt = args.sampleTime;
-		lights[PRESET_LIGHT].setBrightness(presetMode ? 1.f : 0.f);
-		lights[SYNC1_LIGHT].setBrightness(s.intSync);
-		lights[CHORD_LIGHT].setBrightness(s.chord);
-		lights[QUANT_LIGHT].setBrightness(s.quant);
-		lights[PERC_LIGHT].setBrightness(s.perc);
-		lights[LFO1_LIGHT].setBrightness(lfo1);
-		lights[LFO2_LIGHT].setBrightness(lfo2);
-		lights[MAIN_LIGHT].setBrightnessSmooth(lfo1 ? (o.out1 > 0) : (peakHold > 0), dt);
-		lights[PULSE_LIGHT].setBrightnessSmooth(lfo2 ? (o.out2 > 0) : o.pulse / 5.f, dt);
-  }
 		if (menuDirty) publishMenu();
 	}
 
@@ -585,9 +827,9 @@ struct MetchaGemina : Module {
 		int focus = F_COMBO, left = F_BANK1, right = F_COMBO, slot = 0;
 		int stepMode = ST_OFF, stepBegin = 0, stepEnd = 15, stepDiv = 1, comboNow = 0;
 		bool presetMode = false, morph = false, saveYes = false;
-        int loadedSlot=0,abActive=0;
-        bool previewing=false,presetEdited=false,comparing=false,compareMessage=false,abReady[2]={false,false},abEdited[2]={false,false};
-        char abName[2][9]={{},{}};
+		int loadedSlot = 0,abActive = 0;
+		bool previewing = false,presetEdited = false,comparing = false,compareMessage = false,abReady[2] = {false,false},abEdited[2] = {false,false};
+		char abName[2][9] = {{},{}};
 		float morphT = 0, modBNow = 0, msgTime = 0;
 		char presetName[9] = "Init", msg[9] = {};
 		int lcdCursor() const { return presetMode ? -1 : (isLeft(focus) ? 0 : 1); }
@@ -608,7 +850,7 @@ struct MetchaGemina : Module {
 				}
 			} else {
 				switch (left) {
-				case F_BANK1: case F_BANK2: { int o = left == F_BANK2; p(l1, "%d:%6s", o + 1, set.bank[o]==NB?"Custom":T.names[set.bank[o]]); break; }
+				case F_BANK1: case F_BANK2: { int o = left == F_BANK2; p(l1, "%d:%6s", o + 1, set.bank[o] == NB ? "Custom":T.names[set.bank[o]]); break; }
 				case F_MULTI1: p(l1, "Cyc1:  %d", 1 << set.multi[0]); break;
 				case F_MULTI2: p(l1, "Cyc2:  %d", 1 << set.multi[1]); break;
 				case F_CHORDTYPE: p(l1, "CH:%5s", CHORD_BASE[set.chordType].name); break;
@@ -646,19 +888,19 @@ struct MetchaGemina : Module {
 		display.left = left;
 		display.right = right;
 		display.slot = slot;
-        display.loadedSlot=loadedSlot;display.previewing=previewing;
-        SoundState live;captureSound(live);
-        display.presetEdited=modified(live);
-        display.comparing=comparing();
-        display.compareMessage=compareMessage;
-        display.abActive=abActive;
-        if(display.comparing)for(int i=0;i<2;i++){
-         display.abReady[i]=i==abActive||abValid[i];
-         const auto& state=i==abActive?live:ab[i];
-         display.abEdited[i]=display.abReady[i]&&modified(state);
-         const char* name=!display.abReady[i]?"Empty":state.loadedSlot<0?"Init":presets[state.loadedSlot].name;
-         std::strncpy(display.abName[i],name,8);display.abName[i][8]=0;
-        }
+		display.loadedSlot = loadedSlot; display.previewing = previewing;
+		SoundState live; captureSound(live);
+		display.presetEdited = modified(live);
+		display.comparing = comparing();
+		display.compareMessage = compareMessage;
+		display.abActive = abActive;
+		if(display.comparing) for (int i = 0; i<2; i++) {
+			display.abReady[i] = i == abActive || abValid[i];
+			const auto& state = i == abActive ? live:ab[i];
+			display.abEdited[i] = display.abReady[i] && modified(state);
+			const char* name=!display.abReady[i] ? "Empty":state.loadedSlot<0 ? "Init":presets[state.loadedSlot].name;
+			std::strncpy(display.abName[i],name,8); display.abName[i][8] = 0;
+		}
 		display.stepMode = stepMode;
 		display.stepBegin = stepBegin;
 		display.stepEnd = stepEnd;
@@ -703,17 +945,17 @@ struct MetchaGemina : Module {
 	}
 	json_t* dataToJson() override {
 		json_t* root = json_object();
-        json_object_set_new(root,"controlTooltips",json_boolean(controlTooltips.load()));
-		json_object_set_new(root,"view",json_integer(viewMode.load()));json_object_set_new(root,"intro",json_integer(intro.load()));
-  json_object_set_new(root,"light",json_integer(panelTheme.load()==1));json_object_set_new(root,"theme",json_integer(panelTheme.load()));json_object_set_new(root,"themeSchema",json_integer(THEME_SCHEMA));json_object_set_new(root,"easy",json_integer(1));json_object_set_new(root,"randomLocks",json_integer(randomLocks));json_object_set_new(root,"brightness",json_integer(brightness.load()));
-  if(samples.size()==4096){json_t* a=json_array();for(float x:samples)json_array_append_new(a,json_real(x));json_object_set_new(root,"wave",a);}
-  json_object_set_new(root, "quality", json_integer(quality.load()));
-        json_object_set_new(root,"randomAmount",json_integer(randomAmount));
-        auto* recentJson=json_array();for(int i:recent)if(i>=0)json_array_append_new(recentJson,json_integer(i));
-        json_object_set_new(root,"recentPresets",recentJson);
-		json_object_set_new(root, "settings", settingsToJson(previewing?previewOriginal.sound.s:set));
-		json_object_set_new(root, "slot", json_integer(previewing?previewOriginal.slot:slot));
-        json_object_set_new(root, "loadedSlot", json_integer(previewing?previewOriginal.loadedSlot:loadedSlot));
+		json_object_set_new(root,"controlTooltips",json_boolean(controlTooltips.load()));
+		json_object_set_new(root,"view",json_integer(viewMode.load())); json_object_set_new(root,"intro",json_integer(intro.load()));
+		json_object_set_new(root,"light",json_integer(panelTheme.load() == 1)); json_object_set_new(root,"theme",json_integer(panelTheme.load())); json_object_set_new(root,"themeSchema",json_integer(THEME_SCHEMA)); json_object_set_new(root,"easy",json_integer(1)); json_object_set_new(root,"randomLocks",json_integer(randomLocks)); json_object_set_new(root,"brightness",json_integer(brightness.load()));
+		if(samples.size() == 4096) {json_t* a = json_array(); for (float x:samples) json_array_append_new(a,json_real(x)); json_object_set_new(root,"wave",a);}
+		json_object_set_new(root, "quality", json_integer(quality.load()));
+		json_object_set_new(root,"randomAmount",json_integer(randomAmount));
+		auto* recentJson = json_array(); for (int i:recent) if (i >= 0) json_array_append_new(recentJson,json_integer(i));
+		json_object_set_new(root,"recentPresets",recentJson);
+		json_object_set_new(root, "settings", settingsToJson(previewing ? previewOriginal.sound.s:set));
+		json_object_set_new(root, "slot", json_integer(previewing ? previewOriginal.slot:slot));
+		json_object_set_new(root, "loadedSlot", json_integer(previewing ? previewOriginal.loadedSlot:loadedSlot));
 		json_object_set_new(root, "stepMode", json_integer(stepMode));
 		json_object_set_new(root, "stepBegin", json_integer(stepBegin));
 		json_object_set_new(root, "stepEnd", json_integer(stepEnd));
@@ -725,7 +967,7 @@ struct MetchaGemina : Module {
 		json_t* arr = json_array();
 		for (const auto& p : bank) {
 			json_t* pj = json_object();
-			json_object_set_new(pj,"favorite",json_boolean(p.favorite));if(p.locked)json_object_set_new(pj,"locked",json_true());json_object_set_new(pj,"category",json_integer(p.category));json_object_set_new(pj, "name", json_string(p.name));
+			json_object_set_new(pj,"favorite",json_boolean(p.favorite)); if (p.locked) json_object_set_new(pj,"locked",json_true()); json_object_set_new(pj,"category",json_integer(p.category)); json_object_set_new(pj, "name", json_string(p.name));
 			json_t* kn = json_array();
 			for (float v : p.knob) json_array_append_new(kn, json_real(v));
 			json_object_set_new(pj, "knobs", kn);
@@ -735,49 +977,49 @@ struct MetchaGemina : Module {
 		return arr;
 	}
 	void fromJson(json_t* root) override {
-  restoredFromJson=true;
-  Module::fromJson(root);
- }
- void dataFromJson(json_t* root) override {
-  editRead.store(editWrite.load(std::memory_order_acquire), std::memory_order_release);
-  restoredFromJson=true;
-  controlTooltips=!json_is_false(json_object_get(root,"controlTooltips"));
-		auto option=[&](const char* key,int fallback,int lo,int hi){auto j=json_object_get(root,key);return j?clamp(int(json_integer_value(j)),lo,hi):fallback;};
-  viewMode=option("view",0,0,2);intro=option("intro",1,0,1);brightness=option("brightness",100,10,100);panelTheme=readTheme(option("theme",option("light",0,0,1)?2:0,0,3),option("themeSchema",0,0,THEME_SCHEMA));randomLocks=option("randomLocks",LOCK_PITCH,0,63);undoValid=redoValid=abValid[0]=abValid[1]=false;abActive=0;msgTime=0;compareMessage=false;
-  previewing=false;previewSlot=-1;randomAmount=option("randomAmount",100,25,100);
-  if(randomAmount%25)randomAmount=100;
-  recent.fill(-1);
-  auto* history=json_object_get(root,"recentPresets");
-  for(int k=std::min(int(json_array_size(history)),int(RECENT_COUNT))-1;k>=0;k--){
-   auto* entry=json_array_get(history,k);
-   if(json_is_integer(entry)&&json_integer_value(entry)>=0&&json_integer_value(entry)<PRESET_SLOTS)noteRecent(int(json_integer_value(entry)));
-  }
-  auto wav=json_object_get(root,"wave");if(json_array_size(wav)==4096){std::vector<float> x(4096);for(int i=0;i<4096;i++)x[i]=clamp(float(json_number_value(json_array_get(wav,i))),-32.f,32.f);
-   std::unique_ptr<Tables> t(new Tables);t->build(x.data());swapWave(t,x);}
-  else {wave.reset();samples.clear();for(auto& v:voices)v.userTable=nullptr;}
-  auto q = json_integer_value(json_object_get(root, "quality"));
+		restoredFromJson = true;
+		Module::fromJson(root);
+	}
+	void dataFromJson(json_t* root) override {
+		editRead.store(editWrite.load(std::memory_order_acquire), std::memory_order_release);
+		restoredFromJson = true;
+		controlTooltips=!json_is_false(json_object_get(root,"controlTooltips"));
+		auto option = [&](const char* key,int fallback,int lo,int hi) {auto j = json_object_get(root,key); return j ? clamp(int(json_integer_value(j)),lo,hi):fallback;};
+		viewMode = option("view",0,0,2); intro = option("intro",1,0,1); brightness = option("brightness",100,10,100); panelTheme = readTheme(option("theme",option("light",0,0,1) ? 2:0,0,3),option("themeSchema",0,0,THEME_SCHEMA)); randomLocks = option("randomLocks",LOCK_PITCH,0,63); undoValid = redoValid = abValid[0] = abValid[1] = false; abActive = 0; msgTime = 0; compareMessage = false;
+		previewing = false; previewSlot = -1; randomAmount = option("randomAmount",100,25,100);
+		if(randomAmount%25) randomAmount = 100;
+		recent.fill(-1);
+		auto* history = json_object_get(root,"recentPresets");
+		for(int k = std::min(int(json_array_size(history)),int(RECENT_COUNT))-1; k >= 0; k--) {
+			auto* entry = json_array_get(history,k);
+			if(json_is_integer(entry) && json_integer_value(entry) >= 0 && json_integer_value(entry)<PRESET_SLOTS) noteRecent(int(json_integer_value(entry)));
+		}
+		auto wav = json_object_get(root,"wave"); if (json_array_size(wav) == 4096) {std::vector<float> x(4096); for (int i = 0; i<4096; i++) x[i] = clamp(float(json_number_value(json_array_get(wav,i))),-32.f,32.f);
+			std::unique_ptr<Tables> t(new Tables); t->build(x.data()); swapWave(t,x);}
+		else {wave.reset(); samples.clear(); for (auto& v:voices) v.userTable = nullptr;}
+		auto q = json_integer_value(json_object_get(root, "quality"));
 		quality.store(q >= 0 && q <= 2 ? (int) q : 0);
 		if (json_t* j = json_object_get(root, "settings")) settingsFromJson(j, set);
 		auto I = [&](const char* k, int& v, int lo, int hi) { json_t* x = json_object_get(root, k); if (x) v = clamp((int) json_integer_value(x), lo, hi); };
 		I("slot", slot, 0, PRESET_SLOTS-1);
-        loadedSlot=option("loadedSlot",slot,-1,PRESET_SLOTS-1);
-        I("stepMode", stepMode, 0, 5);
+		loadedSlot = option("loadedSlot",slot,-1,PRESET_SLOTS-1);
+		I("stepMode", stepMode, 0, 5);
 		I("stepBegin", stepBegin, 0, PRESET_SLOTS-1); I("stepEnd", stepEnd, 0, PRESET_SLOTS-1); I("stepDiv", stepDiv, 1, 8);
 		std::copy(factory.begin(),factory.end(),presets.begin());
 		loadBank(root);
-  menuDirty = bankDirty = waveDirty = true;
-  publishMenu();
- }
- void loadBank(json_t* root){ readBank(root, presets); }
- void readBank(json_t* root, std::vector<Preset>& bank){
-  if (json_t* arr = json_object_get(root, "presets")) {
+		menuDirty = bankDirty = waveDirty = true;
+		publishMenu();
+	}
+	void loadBank(json_t* root) { readBank(root, presets); }
+	void readBank(json_t* root, std::vector<Preset>& bank) {
+		if (json_t* arr = json_object_get(root, "presets")) {
 			for (size_t i = 0; i < json_array_size(arr) && i < bank.size(); i++) {
 				json_t* pj = json_array_get(arr, i);
 				Preset& p = bank[i];
-				p.favorite=json_is_true(json_object_get(pj,"favorite"));p.locked=json_is_true(json_object_get(pj,"locked"));auto n=json_object_get(pj,"name");if(json_is_string(n)) std::snprintf(p.name, 9, "%s", json_string_value(n));
-				auto cat=json_object_get(pj,"category"); p.category=json_is_integer(cat)?clamp(int(json_integer_value(cat)),0,7):(std::strcmp(p.name,factory[i].name)==0?factory[i].category:0);
+				p.favorite = json_is_true(json_object_get(pj,"favorite")); p.locked = json_is_true(json_object_get(pj,"locked")); auto n = json_object_get(pj,"name"); if (json_is_string(n)) std::snprintf(p.name, 9, "%s", json_string_value(n));
+				auto cat = json_object_get(pj,"category"); p.category = json_is_integer(cat) ? clamp(int(json_integer_value(cat)),0,7):(std::strcmp(p.name,factory[i].name) == 0 ? factory[i].category:0);
 				if (json_t* kn = json_object_get(pj, "knobs"))
-					for (size_t k = 0; k < json_array_size(kn) && k < NKNOB; k++) p.knob[k] = clamp(float(json_number_value(json_array_get(kn, k))),k==0?-4.f:(k==1||k==7?-1.f:0.f),k==0?4.f:1.f);
+					for (size_t k = 0; k < json_array_size(kn) && k < NKNOB; k++) p.knob[k] = clamp(float(json_number_value(json_array_get(kn, k))),k == 0 ? -4.f:(k == 1 || k == 7 ? -1.f:0.f),k == 0 ? 4.f:1.f);
 				if (json_t* s = json_object_get(pj, "settings")) settingsFromJson(s, p.s);
 			}
 		}
@@ -788,11 +1030,11 @@ struct MetchaGemina : Module {
 static std::string comp(const char* n) { return asset::plugin(pluginInstance, std::string("res/components/") + n); }
 
 struct FKnob : app::SvgKnob {
- void touch(){if(auto* m=dynamic_cast<MetchaGemina*>(module))m->touch(paramId);}
- void onDragStart(const DragStartEvent& e) override {app::SvgKnob::onDragStart(e);touch();}
- void onDragMove(const DragMoveEvent& e) override {app::SvgKnob::onDragMove(e);touch();}
- void onHoverScroll(const HoverScrollEvent& e) override {app::SvgKnob::onHoverScroll(e);touch();}
- void onDoubleClick(const DoubleClickEvent& e) override {app::SvgKnob::onDoubleClick(e);touch();}
+	void touch() {if (auto* m = dynamic_cast<MetchaGemina*>(module)) m->touch(paramId);}
+	void onDragStart(const DragStartEvent& e) override {app::SvgKnob::onDragStart(e); touch();}
+	void onDragMove(const DragMoveEvent& e) override {app::SvgKnob::onDragMove(e); touch();}
+	void onHoverScroll(const HoverScrollEvent& e) override {app::SvgKnob::onHoverScroll(e); touch();}
+	void onDoubleClick(const DoubleClickEvent& e) override {app::SvgKnob::onDoubleClick(e); touch();}
 
 	FKnob() { minAngle = -0.83f * M_PI; maxAngle = 0.83f * M_PI; setSvg(Svg::load(comp("Knob.svg"))); shadow->opacity = 0.f; }
 };
@@ -804,20 +1046,20 @@ struct FButton : app::SvgSwitch {
 	FButton() { momentary = true; addFrame(Svg::load(comp("Button_0.svg"))); addFrame(Svg::load(comp("Button_1.svg"))); shadow->opacity = 0.f; }
 };
 static NVGcolor themeLcdColor(int theme) {
- unsigned rgb=lcdRgb(theme);
- return nvgRGB((rgb>>16)&255,(rgb>>8)&255,rgb&255);
+	unsigned rgb = lcdRgb(theme);
+	return nvgRGB((rgb>>16)&255,(rgb>>8)&255,rgb&255);
 }
 static NVGcolor themeLedColor(int theme) {
- unsigned rgb=THEME_LED_RGB[clampTheme(theme)];
- return nvgRGB((rgb>>16)&255,(rgb>>8)&255,rgb&255);
+	unsigned rgb = THEME_LED_RGB[clampTheme(theme)];
+	return nvgRGB((rgb>>16)&255,(rgb>>8)&255,rgb&255);
 }
 struct ThemeLed : GrayModuleLightWidget {
- ThemeLed(){box.size=mm2px(Vec(2.3f,2.3f));bgColor=nvgRGBA(0,0,0,0);borderColor=nvgRGBA(0,0,0,0);addBaseColor(themeLedColor(0));}
- void step() override {
-  auto* m=dynamic_cast<MetchaGemina*>(module);
-  baseColors[0]=themeLedColor(m?m->panelTheme.load():0);
-  GrayModuleLightWidget::step();
- }
+	ThemeLed() {box.size = mm2px(Vec(2.3f,2.3f)); bgColor = nvgRGBA(0,0,0,0); borderColor = nvgRGBA(0,0,0,0); addBaseColor(themeLedColor(0));}
+	void step() override {
+		auto* m = dynamic_cast<MetchaGemina*>(module);
+		baseColors[0] = themeLedColor(m ? m->panelTheme.load():0);
+		GrayModuleLightWidget::step();
+	}
 };
 
 // encoder sin fin: arrastrar o rueda gira, clic pulsa (modo preset)
@@ -827,7 +1069,7 @@ struct FEncoder : widget::OpaqueWidget {
 	widget::TransformWidget* tw;
 	widget::FramebufferWidget* fb;
 	float acc = 0; bool dragged = false;
-	int clicks = 0;   // pasos girados: el encoder gira 18 grados por paso (20 por vuelta)
+	int clicks = 0; // pasos girados: el encoder gira 18 grados por paso (20 por vuelta)
 	FEncoder() {
 		sw = new widget::SvgWidget; sw->setSvg(Svg::load(comp("Encoder.svg")));
 		box.size = sw->box.size;
@@ -866,11 +1108,11 @@ struct FEncoder : widget::OpaqueWidget {
 
 static void openGeminaMenu(MetchaGemina* m);
 struct FLcd : widget::OpaqueWidget {
- unsigned lastTouch=0; double touchUntil=0;
- void onButton(const ButtonEvent& e) override {
-  if(module&&e.action==GLFW_PRESS&&e.button==GLFW_MOUSE_BUTTON_LEFT){openGeminaMenu(module);e.consume(this);}
-  else widget::Widget::onButton(e);
- }
+	unsigned lastTouch = 0; double touchUntil = 0;
+	void onButton(const ButtonEvent& e) override {
+		if(module && e.action == GLFW_PRESS && e.button == GLFW_MOUSE_BUTTON_LEFT) {openGeminaMenu(module); e.consume(this);}
+		else widget::Widget::onButton(e);
+	}
 
 	MetchaGemina::Display snapshot;
 	MetchaGemina* module = nullptr;
@@ -878,7 +1120,7 @@ struct FLcd : widget::OpaqueWidget {
 	void drawLayer(const DrawArgs& args, int layer) override {
 		if (layer != 1) return;
 		NVGcontext* vg = args.vg;
-  struct DrawState {NVGcontext* vg;DrawState(NVGcontext* v):vg(v){nvgSave(vg);}~DrawState(){nvgRestore(vg);}} drawState(vg);
+		struct DrawState {NVGcontext* vg; DrawState(NVGcontext* v):vg(v) {nvgSave(vg);}~DrawState() {nvgRestore(vg);}} drawState(vg);
 		nvgBeginPath(vg); nvgRoundedRect(vg, 0, 0, box.size.x, box.size.y, 2.f);
 		// Fondo negro con un tono leve del tema en el centro.
 		NVGpaint bg = nvgRadialGradient(vg, box.size.x / 2, box.size.y / 2, box.size.y * 0.2f, box.size.x * 0.65f,
@@ -888,30 +1130,30 @@ struct FLcd : widget::OpaqueWidget {
 		float dot = pitch * 0.84f;
 		float x0 = (box.size.x - 47 * pitch) / 2, y0 = (box.size.y - 15.5f * pitch) / 2;
 		double t = system::getTime() - born;
-		if(!module){drawIntro(vg,1.8f,pitch,dot,x0,y0);return;}
-  nvgGlobalAlpha(vg,module->brightness.load()/100.f);
-  if (module->showStartupIntro(t)) { drawIntro(vg, (float) t, pitch, dot, x0, y0); return; }
-		int mode=module->viewMode.load();
-  module->readDisplay(snapshot);
-  unsigned serial=module->contextSerial.load(std::memory_order_acquire);
-  if(serial!=lastTouch){lastTouch=serial;touchUntil=system::getTime()+1.6;}
-  if(snapshot.previewing){drawPreview(vg);return;}
-  if(snapshot.msgTime>0&&snapshot.comparing&&snapshot.compareMessage){
-    drawCompare(vg);return;
-  }
-  if(system::getTime()<touchUntil&&drawContext(vg))return;
-  if(!mode){drawEasy(vg);return;}
-  if(mode){
-   unsigned w=module->writePos.load();std::vector<std::complex<double>> z(512);
-   for(int i=0;i<512;i++)z[i]=module->trace[(w+i)%512].load()*(mode==2?(.5-.5*std::cos(2*M_PI*i/511)):1.);
-   if(mode==2)gemina::fft(z,false);
-   nvgBeginPath(vg);int count=mode==1?512:128;
-   for(int i=0;i<count;i++){float x=2+(box.size.x-4)*i/(count-1);
-    float h=mode==1?.5f-float(z[i].real())/22.f:float(-std::log10(1e-6+std::abs(z[i+1])/640.)/4.);
-    float y=2+(box.size.y-4)*clamp(h,0.f,1.f);
-    if(mode==2){nvgMoveTo(vg,x,box.size.y-2);nvgLineTo(vg,x,y);}else if(!i)nvgMoveTo(vg,x,y);else nvgLineTo(vg,x,y);}
-   nvgStrokeWidth(vg,1.1f);nvgStrokeColor(vg,accent());nvgStroke(vg);return;
-  }
+		if(!module) {drawIntro(vg,1.8f,pitch,dot,x0,y0); return;}
+		nvgGlobalAlpha(vg,module->brightness.load()/100.f);
+		if (module->showStartupIntro(t)) { drawIntro(vg, (float) t, pitch, dot, x0, y0); return; }
+		int mode = module->viewMode.load();
+		module->readDisplay(snapshot);
+		unsigned serial = module->contextSerial.load(std::memory_order_acquire);
+		if(serial != lastTouch) {lastTouch = serial; touchUntil = system::getTime()+1.6;}
+		if(snapshot.previewing) {drawPreview(vg); return;}
+		if(snapshot.msgTime>0 && snapshot.comparing && snapshot.compareMessage) {
+			drawCompare(vg); return;
+		}
+		if(system::getTime()<touchUntil && drawContext(vg)) return;
+		if(!mode) {drawEasy(vg); return;}
+		if(mode) {
+			unsigned w = module->writePos.load(); std::vector<std::complex<double>> z(512);
+			for(int i = 0; i<512; i++) z[i] = module->trace[(w+i)%512].load()*(mode == 2 ? (.5-.5*std::cos(2*M_PI*i/511)):1.);
+			if(mode == 2) gemina::fft(z,false);
+			nvgBeginPath(vg); int count = mode == 1 ? 512:128;
+			for(int i = 0; i<count; i++) {float x = 2+(box.size.x-4)*i/(count-1);
+				float h = mode == 1 ? .5f-float(z[i].real())/22.f:float(-std::log10(1e-6+std::abs(z[i+1])/640.)/4.);
+				float y = 2+(box.size.y-4)*clamp(h,0.f,1.f);
+				if(mode == 2) {nvgMoveTo(vg,x,box.size.y-2); nvgLineTo(vg,x,y);} else if (!i) nvgMoveTo(vg,x,y); else nvgLineTo(vg,x,y);}
+			nvgStrokeWidth(vg,1.1f); nvgStrokeColor(vg,accent()); nvgStroke(vg); return;
+		}
 
 	}
 
@@ -921,7 +1163,7 @@ struct FLcd : widget::OpaqueWidget {
 	void drawIntro(NVGcontext* vg, float t, float pitch, float dot, float x0, float y0) {
 		static const char* L1 = " GEMINA ";
 		float fade = t > 2.2f ? std::max(0.f, 1.f - (t - 2.2f) / 0.4f) : 1.f;
-		float sweep = (t - 1.0f) / 0.55f * 60.f - 6.f;            // columna del barrido (en puntos)
+		float sweep = (t - 1.0f) / 0.55f * 60.f - 6.f; // columna del barrido (en puntos)
 		// 3 capas: apagados, encendidos (tema) y destello (blanco)
 		for (int pass = 0; pass < 3; pass++) {
 			nvgBeginPath(vg);
@@ -944,18 +1186,18 @@ struct FLcd : widget::OpaqueWidget {
 				}
 			}
 			NVGcolor c = pass == 2 ? nvgLerpRGBA(accent(),nvgRGB(255,255,255),.85f) : accent();
-            c.a = pass == 0 ? .08f : fade;
+			c.a = pass == 0 ? .08f : fade;
 			nvgFillColor(vg, c); nvgFill(vg);
 		}
 	}
 };
 
 struct ScreenMenuLink : widget::OpaqueWidget {
- MetchaGemina* module=nullptr;
- void onButton(const ButtonEvent& e) override {
-  if(module&&e.action==GLFW_PRESS&&e.button==GLFW_MOUSE_BUTTON_LEFT){openGeminaMenu(module);e.consume(this);}
-  else widget::Widget::onButton(e);
- }
+	MetchaGemina* module = nullptr;
+	void onButton(const ButtonEvent& e) override {
+		if(module && e.action == GLFW_PRESS && e.button == GLFW_MOUSE_BUTTON_LEFT) {openGeminaMenu(module); e.consume(this);}
+		else widget::Widget::onButton(e);
+	}
 };
 struct MetchaGeminaWidget : ModuleWidget {
 #include "Menu.inc"
@@ -1028,20 +1270,20 @@ struct MetchaGeminaWidget : ModuleWidget {
 		lcd->module = module;
 		lcd->box.pos = mm2px(L::SCREEN.pos); lcd->box.size = mm2px(L::SCREEN.size);
 		addChild(lcd);
-        auto* menuLink=new ScreenMenuLink;
-        menuLink->module=module;
-        menuLink->box.pos=mm2px(L::SCREEN_MENU.pos);menuLink->box.size=mm2px(L::SCREEN_MENU.size);
-        addChild(menuLink);
+		auto* menuLink = new ScreenMenuLink;
+		menuLink->module = module;
+		menuLink->box.pos = mm2px(L::SCREEN_MENU.pos); menuLink->box.size = mm2px(L::SCREEN_MENU.size);
+		addChild(menuLink);
 	}
 	void appendContextMenu(Menu* menu) override {
 		MetchaGemina* m = dynamic_cast<MetchaGemina*>(module);
 		menu->addChild(new MenuSeparator);
 		if (!m) return;
-        quick(menu,m);
+		quick(menu,m);
 	}
 };
 
 static void openGeminaMenu(MetchaGemina* m) {
- auto* menu=createMenu();MetchaGeminaWidget::quick(menu,m);
+	auto* menu = createMenu(); MetchaGeminaWidget::quick(menu,m);
 }
 Model* modelMetchaGemina = createModel<MetchaGemina, MetchaGeminaWidget>("Gemina");

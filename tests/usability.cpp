@@ -28,6 +28,24 @@ int main() {
  for(int i=0;i<THEME_COUNT;i++)assert(readTheme(i,THEME_SCHEMA)==i);
  for(int i=0;i<PRESET_SLOTS;i++)assert(m.presets[i].category>=0&&m.presets[i].category<8);
  assert(matchesSearch("027 GlassFM Lead","gLaSs")&&!matchesSearch("Init","glass"));
+ assert(lowerText("Gemina 2.0.2") == "gemina 2.0.2");
+ // Only the momentary buttons may modify sound or focus through press().
+ {
+  const Settings original = m.set;
+  const int originalFocus = m.focus;
+  const M::ParamId continuous[] = {
+   M::PITCH_PARAM, M::FINE_PARAM, M::SHAPE1_PARAM, M::SHAPE2_PARAM,
+   M::FOLD_PARAM, M::FM2_TO_1_PARAM, M::RATIO_PARAM, M::MACRO_PARAM,
+   M::SHAPE1_ATT_PARAM, M::SHAPE2_ATT_PARAM, M::FM2_TO_1_ATT_PARAM,
+   M::FM_ATT_PARAM, M::FOLD_CV_ATT_PARAM, M::AUX_ATT_PARAM,
+   M::RATIO_ATT_PARAM, M::MACRO_ATT_PARAM, M::PARAMS_LEN
+  };
+  for (auto id : continuous) {
+   m.press(id);
+   assert(sameSettings(original, m.set) && m.focus == originalFocus);
+  }
+ }
+
  m.focus=M::F_COMBO;m.set.comboB=false;m.press(M::JOIN_PARAM);m.press(M::JOIN_PARAM);assert(!m.set.comboB);
  M::ProcessArgs args{};args.sampleRate=48000.f;args.sampleTime=1.f/48000.f;
  assert(m.enqueue(M::Edit(M::Edit::MacroRoute,0)));m.process(args);assert(m.set.comboB);
