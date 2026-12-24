@@ -4,7 +4,7 @@
 
 ## 2.0.2
 
-- Cleaned up C++ formatting in the interface, preset handling, menu exchange and preferences; clarified the search loop and explicitly handled non-button parameters in the button dispatcher. No changes to DSP, panel, preset data or control identifiers.
+- Cleaned up C++ formatting in the interface, preset handling, menu exchange and preferences; clarified the search loop and explicitly handled non-button parameters in the button dispatcher; clarified bounded copying of eight-character A/B preset names. No changes to DSP, panel, preset data or control identifiers.
 - Added reversible audible preset preview: browse with the encoder, keep with LOAD or cancel by pressing the encoder. STEP and MORPH pause during preview; patch saves retain the original sound unless the preview is accepted.
 - Added the eight most recently loaded presets, per module, excluding automatic STEP and unaccepted previews.
 - Added adjustable Smart randomize intensity (25/50/75/100%); continuous values move proportionally and discrete modes switch probabilistically. Expanded the scope of the existing locks.

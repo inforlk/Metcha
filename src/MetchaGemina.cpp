@@ -899,7 +899,11 @@ struct MetchaGemina : Module {
 			const auto& state = i == abActive ? live:ab[i];
 			display.abEdited[i] = display.abReady[i] && modified(state);
 			const char* name=!display.abReady[i] ? "Empty":state.loadedSlot<0 ? "Init":presets[state.loadedSlot].name;
-			std::strncpy(display.abName[i],name,8); display.abName[i][8] = 0;
+			// Keep all eight display characters and always terminate the name.
+			auto& destination = display.abName[i];
+			std::fill_n(destination, sizeof(destination), '\0');
+			for (size_t j = 0; j + 1 < sizeof(destination) && name[j]; ++j)
+				destination[j] = name[j];
 		}
 		display.stepMode = stepMode;
 		display.stepBegin = stepBegin;
