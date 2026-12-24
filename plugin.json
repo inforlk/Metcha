@@ -7,11 +7,11 @@
   "author": "Pablo",
   "authorEmail": "",
   "authorUrl": "",
-  "pluginUrl": "https://github.com/inforlk/Metcha-Gemina",
-  "manualUrl": "https://github.com/inforlk/Metcha-Gemina/blob/main/docs/INDEX.md",
-  "sourceUrl": "https://github.com/inforlk/Metcha-Gemina",
+  "pluginUrl": "https://github.com/inforlk/Metcha",
+  "manualUrl": "https://github.com/inforlk/Metcha/blob/main/docs/INDEX.md",
+  "sourceUrl": "https://github.com/inforlk/Metcha",
   "donateUrl": "",
-  "changelogUrl": "https://github.com/inforlk/Metcha-Gemina/blob/main/CHANGELOG.md",
+  "changelogUrl": "https://github.com/inforlk/Metcha/blob/main/CHANGELOG.md",
   "modules": [
     {
       "slug": "Gemina",

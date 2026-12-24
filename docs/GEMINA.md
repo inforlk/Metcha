@@ -5,7 +5,7 @@
 
 **Dual wavetable oscillator for VCV Rack 2 · Version 2.0.2 (stable on GitHub; VCV Library: 2.0.1) · GPL-3.0-or-later**
 
-[VCV Library](https://library.vcvrack.com/Metcha) · [Download](https://github.com/inforlk/Metcha-Gemina/releases) · [English manual](MANUAL.md) · [Manual en español](MANUAL.es.md) · [Factory presets](PRESETS.csv) · [Example patch](../patches/Gemina%20Basic.vcv)
+[VCV Library](https://library.vcvrack.com/Metcha) · [Download](https://github.com/inforlk/Metcha/releases) · [English manual](MANUAL.md) · [Manual en español](MANUAL.es.md) · [Factory presets](PRESETS.csv) · [Example patch](../patches/Gemina%20Basic.vcv)
 
 ![Metcha Gemina Pure panel — rendered preview](../res/preview.png)
 
@@ -35,11 +35,11 @@ Click the display or right-click the module and choose **8 - Panel Theme**. The 
 
 ## Getting started
 
-**2.0.2 is a stable GitHub release and has not yet been submitted to VCV Library.** The current stable release in the VCV Library is [2.0.1](https://github.com/inforlk/Metcha-Gemina/releases/tag/v2.0.1) ([English manual](https://github.com/inforlk/Metcha-Gemina/blob/v2.0.1/docs/MANUAL.md) · [Manual en español](https://github.com/inforlk/Metcha-Gemina/blob/v2.0.1/docs/MANUAL.es.md)). Back up patches before installing 2.0.2.
+**2.0.2 is a stable GitHub release and has not yet been submitted to VCV Library.** The current stable release in the VCV Library is [2.0.1](https://github.com/inforlk/Metcha/releases/tag/v2.0.1) ([English manual](https://github.com/inforlk/Metcha/blob/v2.0.1/docs/MANUAL.md) · [Manual en español](https://github.com/inforlk/Metcha/blob/v2.0.1/docs/MANUAL.es.md)). Back up patches before installing 2.0.2.
 
 For official Library releases, subscribe to [Metcha in the VCV Library](https://library.vcvrack.com/Metcha), then use **Library → Update all** in Rack and restart. GitHub packages are also available for manual installation.
 
-1. Download the package for your system from [Releases](https://github.com/inforlk/Metcha-Gemina/releases).
+1. Download the package for your system from [Releases](https://github.com/inforlk/Metcha/releases).
 2. In VCV Rack, select **Help → Open user folder**, close Rack, and put the `.vcvplugin` file in the corresponding `plugins-<os>-<cpu>` folder.
 3. Restart Rack. Search for **Gemina** by **Metcha** in the module browser.
 4. Connect a pitch signal to **V/OCT 1**, then connect **MAIN** to a mixer or audio output. Try SHAPE 1, SHAPE 2, RATIO and JOIN.

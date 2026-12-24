@@ -2,11 +2,11 @@
 
 **Two graphical LFOs for VCV Rack 2 · Version 2.0.2 (collection) · GPL-3.0-or-later**
 
-[Download](https://github.com/inforlk/Metcha-Gemina/releases) · [English manual](MANUAL.md) · [Manual en español](MANUAL.es.md) · [Factory shapes](PRESETS.csv) · [Example patch](../../patches/Bina%20Basic.vcv)
+[Download](https://github.com/inforlk/Metcha/releases) · [English manual](MANUAL.md) · [Manual en español](MANUAL.es.md) · [Factory shapes](PRESETS.csv) · [Example patch](../../patches/Bina%20Basic.vcv)
 
 ![Metcha Bina Pure panel — rendered preview](../../res/Bina/preview.png)
 
-Bina is a 16 HP modulator with two independent LFOs whose curves you draw with the mouse. Both stay on screen at once, each with its own speed, trigger mode and CV inputs. It is the half-width version of [Quaterna](https://github.com/inforlk/Metcha-Quaterna), with the same functions, and shares its look with [Gemina](https://github.com/inforlk/Metcha-Gemina).
+Bina is a 16 HP modulator with two independent LFOs whose curves you draw with the mouse. Both stay on screen at once, each with its own speed, trigger mode and CV inputs. It is the half-width version of [Quaterna](https://github.com/inforlk/Metcha-Quaterna), with the same functions, and shares its look with [Gemina](https://github.com/inforlk/Metcha).
 
 ## Features
 
@@ -30,7 +30,7 @@ Right-click the panel to choose the theme.
 
 ## Getting started
 
-1. Download the package for your system from [Releases](https://github.com/inforlk/Metcha-Gemina/releases).
+1. Download the package for your system from [Releases](https://github.com/inforlk/Metcha/releases).
 2. In VCV Rack, select **Help → Open user folder**, close Rack, and put the `.vcvplugin` file in the corresponding `plugins-<os>-<cpu>` folder.
 3. Restart Rack. Search for **Bina** by **Metcha** in the module browser.
 4. Connect **OUT 1** to any CV input and drag the points on the first screen.
