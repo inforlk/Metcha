@@ -1,12 +1,12 @@
 # Metcha — Bina
 
-**Two graphical LFOs for VCV Rack 2 · Version 2.0.2 (collection) · GPL-3.0-or-later**
+**Two graphical LFOs for VCV Rack 2 · Version 2.0.3 (collection draft) · GPL-3.0-or-later**
 
 [Download](https://github.com/inforlk/Metcha/releases) · [English manual](MANUAL.md) · [Manual en español](MANUAL.es.md) · [Factory shapes](PRESETS.csv) · [Example patch](../../patches/Bina%20Basic.vcv)
 
 ![Metcha Bina Pure panel — rendered preview](../../res/Bina/preview.png)
 
-Bina is a 16 HP modulator with two independent LFOs whose curves you draw with the mouse. Both stay on screen at once, each with its own speed, trigger mode and CV inputs. It is the half-width version of [Quaterna](https://github.com/inforlk/Metcha-Quaterna), with the same functions, and shares its look with [Gemina](https://github.com/inforlk/Metcha).
+Bina is a 16 HP modulator with two independent LFOs whose curves you draw with the mouse. Both stay on screen at once, each with its own speed, trigger mode and CV inputs. It is the half-width version of [Quaterna](../Quaterna/OVERVIEW.md), with the same functions, and shares its look with [Gemina](../GEMINA.md).
 
 ## Features
 
@@ -38,10 +38,10 @@ Right-click the panel to choose the theme.
 
 | Platform | Package |
 |---|---|
-| Windows x64 | `Metcha-2.0.2-win-x64.vcvplugin` |
-| Linux x64 | `Metcha-2.0.2-lin-x64.vcvplugin` |
-| macOS Intel | `Metcha-2.0.2-mac-x64.vcvplugin` |
-| macOS Apple Silicon | `Metcha-2.0.2-mac-arm64.vcvplugin` |
+| Windows x64 | `Metcha-2.0.3-win-x64.vcvplugin` |
+| Linux x64 | `Metcha-2.0.3-lin-x64.vcvplugin` |
+| macOS Intel | `Metcha-2.0.3-mac-x64.vcvplugin` |
+| macOS Apple Silicon | `Metcha-2.0.3-mac-arm64.vcvplugin` |
 
 ## Controls and menu
 
@@ -61,11 +61,11 @@ Each knob has its CV input below it. The two bottom rows hold the remaining inpu
 
 These use Bina's own engine to modulate the filter or pitch, and the volume, of a plain saw wave. You can also download the [example patch](../../patches/Bina%20Basic.vcv) and open it with Rack's **File → Open**; it uses the VCV Fundamental modules.
 
-- [Double pluck](https://github.com/inforlk/Metcha-Bina/blob/main/demos/1-double-pluck.wav)
-- [Zigzag steps](https://github.com/inforlk/Metcha-Bina/blob/main/demos/2-zigzag-steps.wav)
-- [Bounce](https://github.com/inforlk/Metcha-Bina/blob/main/demos/3-bounce.wav)
-- [Trance gate](https://github.com/inforlk/Metcha-Bina/blob/main/demos/4-trance-gate.wav)
-- [Sidechain](https://github.com/inforlk/Metcha-Bina/blob/main/demos/5-sidechain.wav)
+- [Double pluck](../../demos/Bina/1-double-pluck.wav)
+- [Zigzag steps](../../demos/Bina/2-zigzag-steps.wav)
+- [Bounce](../../demos/Bina/3-bounce.wav)
+- [Trance gate](../../demos/Bina/4-trance-gate.wav)
+- [Sidechain](../../demos/Bina/5-sidechain.wav)
 
 ## Build and tests
 
@@ -77,7 +77,7 @@ make
 make dist
 ```
 
-`make test` checks the engine and the example patch without Rack. On Linux, `make test-rack RACK_DIR=/path/to/Rack-SDK` checks the module and patch loading. `make demo` generates the audio examples. The panel-generation scripts are in [tools](tools/), and the control IDs are listed in [PANEL_IDS.md](PANEL_IDS.md).
+`make test` checks the engine and the example patch without Rack. On Linux, `make test-rack RACK_DIR=/path/to/Rack-SDK` checks the module and patch loading. `make demo` generates the audio examples. The panel-generation scripts are in [tools](../../tools/bina/), and the control IDs are listed in [PANEL_IDS.md](PANEL_IDS.md).
 
 GitHub Actions runs tests and builds Windows, Linux and both macOS architectures. A new matching version tag triggers the release workflow; published packages are never overwritten.
 

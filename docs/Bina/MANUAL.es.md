@@ -2,7 +2,7 @@
 
 [English](MANUAL.md)
 
-Dos LFO con curva dibujable, siempre a la vista. 16 HP. Es la versión a mitad de ancho de [Quaterna](https://github.com/inforlk/Metcha-Quaterna), con las mismas funciones.
+Dos LFO con curva dibujable, siempre a la vista. 16 HP. Es la versión a mitad de ancho de [Quaterna](../Quaterna/OVERVIEW.md), con las mismas funciones.
 
 ## Editar una curva
 

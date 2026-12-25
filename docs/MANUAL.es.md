@@ -1,4 +1,4 @@
-# Metcha Gemina: Manual — 2.0.2
+# Metcha Gemina: Manual — 2.0.3
 
 **Compatibilidad 2.0.2:** Los identificadores de parámetros y entradas se han reordenado. Los patches anteriores pueden restaurar valores o conexiones incorrectas; utiliza Gemina Basic actualizado. El formato de bancos de presets no cambia.
 
@@ -49,7 +49,7 @@ Asigna la modulación en el menú **5 - MACRO destinations**. Undo/Redo recupera
 4. Pulsa **JOIN** y gira el encoder para oír cómo el oscilador 2 cambia MAIN.
    Mueve **RATIO** para cambiar la afinación del oscilador 2.
 
-Abre `patches/Gemina Basic.vcv` de la compilación 2.0.2 para tener un ejemplo listo. El módulo Audio utiliza el dispositivo predeterminado de Rack; selecciona tu propio controlador y dispositivo si es necesario.
+Abre `patches/Gemina Basic.vcv` de la compilación 2.0.3 para tener un ejemplo listo. El módulo Audio utiliza el dispositivo predeterminado de Rack; selecciona tu propio controlador y dispositivo si es necesario.
 
 ## 2. Pantalla y encoder
 

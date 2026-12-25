@@ -1,12 +1,12 @@
 # Metcha — Quaterna
 
-**Four graphical LFOs for VCV Rack 2 · Version 2.0.2 (collection) · GPL-3.0-or-later**
+**Four graphical LFOs for VCV Rack 2 · Version 2.0.3 (collection draft) · GPL-3.0-or-later**
 
 [Download](https://github.com/inforlk/Metcha/releases) · [English manual](MANUAL.md) · [Manual en español](MANUAL.es.md) · [Factory shapes](PRESETS.csv) · [Example patch](../../patches/Quaterna%20Basic.vcv)
 
 ![Metcha Quaterna Pure panel — rendered preview](../../res/Quaterna/preview.png)
 
-Quaterna is a 32 HP modulator with four independent LFOs whose curves you draw with the mouse. All four stay on screen at once, each with its own speed, trigger mode and CV inputs. It shares its look with [Gemina](https://github.com/inforlk/Metcha).
+Quaterna is a 32 HP modulator with four independent LFOs whose curves you draw with the mouse. All four stay on screen at once, each with its own speed, trigger mode and CV inputs. It shares its look with [Gemina](../GEMINA.md).
 
 ## Features
 
@@ -38,10 +38,10 @@ Right-click the panel to choose the theme.
 
 | Platform | Package |
 |---|---|
-| Windows x64 | `Metcha-2.0.2-win-x64.vcvplugin` |
-| Linux x64 | `Metcha-2.0.2-lin-x64.vcvplugin` |
-| macOS Intel | `Metcha-2.0.2-mac-x64.vcvplugin` |
-| macOS Apple Silicon | `Metcha-2.0.2-mac-arm64.vcvplugin` |
+| Windows x64 | `Metcha-2.0.3-win-x64.vcvplugin` |
+| Linux x64 | `Metcha-2.0.3-lin-x64.vcvplugin` |
+| macOS Intel | `Metcha-2.0.3-mac-x64.vcvplugin` |
+| macOS Apple Silicon | `Metcha-2.0.3-mac-arm64.vcvplugin` |
 
 ## Controls and menu
 
@@ -61,11 +61,11 @@ Each knob has its CV input beside it. The remaining inputs and outputs are in th
 
 These use Quaterna's own engine to modulate the filter, volume and pitch of a plain saw wave. You can also download the [example patch](../../patches/Quaterna%20Basic.vcv) and open it with Rack's **File → Open**; it uses the VCV Fundamental modules.
 
-- [Double pluck](https://github.com/inforlk/Metcha-Quaterna/blob/main/demos/1-double-pluck.wav)
-- [Zigzag steps](https://github.com/inforlk/Metcha-Quaterna/blob/main/demos/2-zigzag-steps.wav)
-- [Bounce](https://github.com/inforlk/Metcha-Quaterna/blob/main/demos/3-bounce.wav)
-- [Trance gate](https://github.com/inforlk/Metcha-Quaterna/blob/main/demos/4-trance-gate.wav)
-- [Sidechain](https://github.com/inforlk/Metcha-Quaterna/blob/main/demos/5-sidechain.wav)
+- [Double pluck](../../demos/Quaterna/1-double-pluck.wav)
+- [Zigzag steps](../../demos/Quaterna/2-zigzag-steps.wav)
+- [Bounce](../../demos/Quaterna/3-bounce.wav)
+- [Trance gate](../../demos/Quaterna/4-trance-gate.wav)
+- [Sidechain](../../demos/Quaterna/5-sidechain.wav)
 
 ## Build and tests
 
@@ -77,7 +77,7 @@ make
 make dist
 ```
 
-`make test` checks the engine and the example patch without Rack. On Linux, `make test-rack RACK_DIR=/path/to/Rack-SDK` checks the module and patch loading. `make demo` generates the audio examples. The panel-generation scripts are in [tools](tools/), and the control IDs are listed in [PANEL_IDS.md](PANEL_IDS.md).
+`make test` checks the engine and the example patch without Rack. On Linux, `make test-rack RACK_DIR=/path/to/Rack-SDK` checks the module and patch loading. `make demo` generates the audio examples. The panel-generation scripts are in [tools](../../tools/quaterna/), and the control IDs are listed in [PANEL_IDS.md](PANEL_IDS.md).
 
 GitHub Actions runs tests and builds Windows, Linux and both macOS architectures. A new matching version tag triggers the release workflow; published packages are never overwritten.
 

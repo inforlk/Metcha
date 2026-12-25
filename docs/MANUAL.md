@@ -1,4 +1,4 @@
-# Metcha Gemina: Manual — 2.0.2
+# Metcha Gemina: Manual — 2.0.3
 
 **2.0.2 compatibility:** Parameter and input IDs have been reordered. Earlier patches may restore incorrect control settings or connections; use the updated Gemina Basic patch. Preset-bank format is unchanged.
 
@@ -49,7 +49,7 @@ Use the explicit MACRO destinations menu to route modulation. Undo/Redo covers t
 4. Press **JOIN** and turn the encoder to hear how oscillator 2 changes MAIN.
    Move **RATIO** to change oscillator 2's pitch.
 
-Open `patches/Gemina Basic.vcv` from the 2.0.2 build for a ready-made example. The Audio module will use Rack’s default device; select your own driver and device there if needed.
+Open `patches/Gemina Basic.vcv` from the 2.0.3 build for a ready-made example. The Audio module will use Rack’s default device; select your own driver and device there if needed.
 
 ## 2. The display and the encoder
 

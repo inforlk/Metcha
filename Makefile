@@ -32,10 +32,14 @@ test:
 	./build/bina_engine
 
 # Ejemplos de audio (WAV) y medida de CPU del motor sin abrir Rack: make demo
-demo: tests/render.cpp src/GeminaEngine.hpp src/GeminaTables.hpp
-	$(CXX) -std=c++11 -O2 tests/render.cpp -o tests/render -lm
-	mkdir -p demos
-	./tests/render demos
+demo: tests/render.cpp tests/quaterna/render.cpp tests/bina/render.cpp
+	mkdir -p build demos/Gemina demos/Quaterna demos/Bina
+	$(CXX) -std=c++11 -O2 tests/render.cpp -o build/render_gemina -lm
+	$(CXX) -std=c++11 -O2 tests/quaterna/render.cpp -o build/render_quaterna -lm
+	$(CXX) -std=c++11 -O2 tests/bina/render.cpp -o build/render_bina -lm
+	./build/render_gemina demos/Gemina
+	./build/render_quaterna demos/Quaterna
+	./build/render_bina demos/Bina
 .PHONY: demo
 
 # Linux, con el Rack SDK. Compila el módulo directamente en el ejecutable.

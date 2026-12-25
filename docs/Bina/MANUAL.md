@@ -2,7 +2,7 @@
 
 [Español](MANUAL.es.md)
 
-Two LFOs with drawable curves, always visible. 16 HP. The half-width version of [Quaterna](https://github.com/inforlk/Metcha-Quaterna), with the same functions.
+Two LFOs with drawable curves, always visible. 16 HP. The half-width version of [Quaterna](../Quaterna/OVERVIEW.md), with the same functions.
 
 ## Editing a curve
 

@@ -2,6 +2,13 @@
 
 [English](../CHANGELOG.md)
 
+## 2.0.3
+
+- Versión de mantenimiento: sin cambios en DSP, paneles, identificadores de parámetros/entradas/salidas, presets ni slugs; compatible con los patches de la 2.0.2.
+- Centralizadas las 24 demos WAV originales en carpetas por módulo; actualizados sus enlaces y `make demo` para renderizar los tres módulos.
+- Corregidos el enlace al historial de Gemina, las rutas de las herramientas de panel y las referencias a repositorios independientes. Actualizados el título del README, las referencias de versión y los nombres de instaladores.
+- Actualizado únicamente el metadato de versión de los patches de ejemplo, conservando controles y conexiones.
+
 ## 2.0.2
 
 - Unificados Gemina, Quaterna (cuatro LFO gráficos) y Bina (dos LFO gráficos) en un solo plugin Metcha, con un instalador por plataforma. Conservados motores, temas y los identificadores originales de los controles de cada módulo.
