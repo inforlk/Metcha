@@ -1,9 +1,10 @@
-# Metcha — Changelog
+# Metcha - Changelog
 
 [Español](docs/CHANGELOG.es.md)
 
 ## 2.0.3
 
+- Standardized the documentation by replacing em dashes with short hyphens across all manuals and related text.
 - Maintenance release: no changes to DSP, panel artwork, parameter/input/output IDs, presets or module slugs; patches from 2.0.2 remain compatible.
 - Consolidated all 24 original WAV demos in module-specific folders; updated documentation links and `make demo` to render all three modules.
 - Corrected the Gemina changelog link, panel generation tool links, and references to former standalone repositories. Updated the collection README title, documentation version references and package names.

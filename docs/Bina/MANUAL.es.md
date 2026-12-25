@@ -1,4 +1,4 @@
-# Metcha Bina — Manual
+# Metcha Bina - Manual
 
 [English](MANUAL.md)
 

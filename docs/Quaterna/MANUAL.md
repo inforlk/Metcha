@@ -1,4 +1,4 @@
-# Metcha Quaterna — Manual
+# Metcha Quaterna - Manual
 
 [Español](MANUAL.es.md)
 

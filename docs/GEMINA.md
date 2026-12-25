@@ -1,4 +1,4 @@
-# Metcha — Gemina
+# Metcha - Gemina
 
 **Gemina compatibility note (2.0.2):** Control and input IDs have been reordered. Patches created with earlier versions may need controls and cables reassigned. The bundled Gemina Basic patch has been updated; preset-bank data uses the original explicit mapping. [Panel ID reference](PANEL_IDS.md).
 
@@ -7,7 +7,7 @@
 
 [VCV Library](https://library.vcvrack.com/Metcha) · [Download](https://github.com/inforlk/Metcha/releases) · [English manual](MANUAL.md) · [Manual en español](MANUAL.es.md) · [Factory presets](PRESETS.csv) · [Example patch](../patches/Gemina%20Basic.vcv)
 
-![Metcha Gemina Pure panel — rendered preview](../res/preview.png)
+![Metcha Gemina Pure panel - rendered preview](../res/preview.png)
 
 Gemina is a 28 HP digital oscillator designed for sound exploration, with two independently configurable wavetable oscillators, 16 JOIN modes, chord voices, percussion and a contextual display. It runs in VCV Rack 2 and supports up to 16 polyphonic channels.
 

@@ -1,10 +1,10 @@
-# Metcha — Bina
+# Metcha - Bina
 
 **Two graphical LFOs for VCV Rack 2 · Version 2.0.3 (collection draft) · GPL-3.0-or-later**
 
 [Download](https://github.com/inforlk/Metcha/releases) · [English manual](MANUAL.md) · [Manual en español](MANUAL.es.md) · [Factory shapes](PRESETS.csv) · [Example patch](../../patches/Bina%20Basic.vcv)
 
-![Metcha Bina Pure panel — rendered preview](../../res/Bina/preview.png)
+![Metcha Bina Pure panel - rendered preview](../../res/Bina/preview.png)
 
 Bina is a 16 HP modulator with two independent LFOs whose curves you draw with the mouse. Both stay on screen at once, each with its own speed, trigger mode and CV inputs. It is the half-width version of [Quaterna](../Quaterna/OVERVIEW.md), with the same functions, and shares its look with [Gemina](../GEMINA.md).
 

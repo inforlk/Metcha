@@ -1,10 +1,10 @@
-# Metcha — Quaterna
+# Metcha - Quaterna
 
 **Four graphical LFOs for VCV Rack 2 · Version 2.0.3 (collection draft) · GPL-3.0-or-later**
 
 [Download](https://github.com/inforlk/Metcha/releases) · [English manual](MANUAL.md) · [Manual en español](MANUAL.es.md) · [Factory shapes](PRESETS.csv) · [Example patch](../../patches/Quaterna%20Basic.vcv)
 
-![Metcha Quaterna Pure panel — rendered preview](../../res/Quaterna/preview.png)
+![Metcha Quaterna Pure panel - rendered preview](../../res/Quaterna/preview.png)
 
 Quaterna is a 32 HP modulator with four independent LFOs whose curves you draw with the mouse. All four stay on screen at once, each with its own speed, trigger mode and CV inputs. It shares its look with [Gemina](../GEMINA.md).
 
