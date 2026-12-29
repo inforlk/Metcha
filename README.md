@@ -34,7 +34,7 @@ Version 2.0.3 is available on GitHub for manual installation. It improves Gemina
 | macOS Intel | `Metcha-2.0.3-mac-x64.vcvplugin` |
 | macOS Apple Silicon | `Metcha-2.0.3-mac-arm64.vcvplugin` |
 
-If you installed standalone Quaterna or Bina, back up your patches and remove their standalone plugin folders (`MetchaQuaterna` and `MetchaBina`) while Rack is closed to avoid duplicate entries. The standalone plugin identifiers differ from the collection's `Metcha` identifier; older patches using those identifiers require migration. All module identifiers and control IDs are unchanged from 2.0.2. Gemina 2.0.1 and earlier patches may need controls and cables reassigned due to the prior panel-ID reordering. See [Gemina's panel IDs](docs/PANEL_IDS.md).
+All module identifiers and control IDs are unchanged from 2.0.2. Gemina 2.0.1 and earlier patches may need controls and cables reassigned due to the prior panel-ID reordering. See [Gemina's panel IDs](docs/PANEL_IDS.md).
 
 ## Manuals and example patches
 
