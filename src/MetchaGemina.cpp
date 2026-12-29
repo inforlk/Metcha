@@ -29,6 +29,7 @@ static bool sameSettings(const Settings& a, const Settings& b) {
 		a.multi[0] == b.multi[0] && a.multi[1] == b.multi[1] && a.sync == b.sync&&
 		a.pulse == b.pulse && a.modA == b.modA && a.combo == b.combo && a.tilt == b.tilt&&
 		a.drive == b.drive && a.echo == b.echo && a.chordType == b.chordType&&
+		a.echoMode == b.echoMode && a.echoTiming == b.echoTiming && a.echoFeedback == b.echoFeedback&&
 		a.detune == b.detune && a.decay == b.decay && a.comboB == b.comboB&&
 		a.tiltB == b.tiltB && a.driveB == b.driveB && a.echoB == b.echoB&&
 		a.detuneB == b.detuneB && a.decayB == b.decayB && a.quant == b.quant&&
@@ -145,6 +146,7 @@ struct MetchaGemina : Module {
 
 	gemina::Engine voices[16];
 	dsp::SchmittTrigger gates[16];
+	EchoClock echoClock;
 	std::unique_ptr<Tables> wave;
 	std::vector<float> samples;
 	std::atomic<int> viewMode{0}, brightness{100}, panelTheme{geminaDefaultTheme().load()}, intro{1};
@@ -395,6 +397,10 @@ struct MetchaGemina : Module {
 		a.s.intSync = set.intSync;
 		a.s.sync = set.sync;
 		a.s.pulse = set.pulse;
+		// Preserve explicit echo routing and feedback choices when randomizing.
+		a.s.echoMode = previous.s.echoMode;
+		a.s.echoTiming = previous.s.echoTiming;
+		a.s.echoFeedback = previous.s.echoFeedback;
 		if (randomLocks&LOCK_PITCH) {
 			a.knob[0] = previous.knob[0];
 			a.knob[1] = previous.knob[1];
@@ -547,7 +553,7 @@ struct MetchaGemina : Module {
 		describe(TILT_PARAM, "Adjust spectral tilt, or drive in chord mode.");
 		describe(AUX_PARAM, "Choose the AUX modulation destination; in preset mode, toggle MORPH.");
 		describe(CYCLE_PARAM, "Select oscillator cycles / chord type. In preset mode, LOAD confirms the selected or previewed sound.");
-		describe(ECHO_PARAM, "Adjust echo amount with the encoder.");
+		describe(ECHO_PARAM, "Adjust echo amount with the encoder. Menu 12 selects Classic, Clean, Ambient, time and feedback.");
 		describe(DETUNE_PARAM, "Adjust chord detune or percussion decay with the encoder.");
 		describe(PITCH_PARAM, "Coarse pitch in octaves, applied to both oscillators.");
 		describe(FINE_PARAM, "Fine tuning in semitones.");
@@ -555,7 +561,7 @@ struct MetchaGemina : Module {
 		describe(SHAPE2_PARAM, "Interpolate between the eight waves in OSC 2's selected bank.");
 		describe(FOLD_PARAM, "Amount of wavefolding.");
 		describe(FM2_TO_1_PARAM, "Internal frequency modulation from oscillator 2 to oscillator 1.");
-		describe(RATIO_PARAM, "OSC 2 frequency relative to OSC 1; quantized when QUANT is active.");
+		describe(RATIO_PARAM, "OSC 2 frequency relative to OSC 1; quantized when QUANT is active. Controls echo time when OSC 2 period is selected.");
 		describe(MACRO_PARAM, "Bipolar modulation of assigned targets (menu 5); preset blend in MORPH mode.");
 		describe(CHORD_PARAM, "Toggle eight-voice chord synthesis.");
 		describe(PERC_PARAM, "Toggle percussion envelope, triggered by SYNC/TRIG.");
@@ -571,11 +577,13 @@ struct MetchaGemina : Module {
 	}
 
 	void onSampleRateChange(const SampleRateChangeEvent& e) override {
+		echoClock.setSampleRate(e.sampleRate);
 		for (auto& v:voices) v.setSampleRate(e.sampleRate);
 	}
 
 	void onReset() override {
 		consumeEdits(true);
+		echoClock.reset();
 		quality.store(gemina::ECO);
 		previewing = false;
 		previewSlot = -1;
@@ -749,6 +757,7 @@ struct MetchaGemina : Module {
 
 			bool sh = gates[channel].process(inputs[SYNC_TRIG_INPUT].getPolyVoltage(channel), 0.1f, 0.3f);
 			bool syncHigh = gates[channel].isHigh();
+			if (!channel) echoClock.tick(inputs[SYNC_TRIG_INPUT].isConnected(), sh);
 			if (!channel && sh && presetMode && !previewing && stepMode != ST_OFF) stepPreset(modB);
 
 			// valores de los knobs (con morph hacia el preset elegido si está activo)
@@ -763,11 +772,14 @@ struct MetchaGemina : Module {
 				auto li = [&](int a, int b) { return (int) std::lround(a + (b - a) * t); };
 				s.tilt = li(set.tilt, p.s.tilt); s.drive = li(set.drive, p.s.drive); s.echo = li(set.echo, p.s.echo);
 				s.detune = li(set.detune, p.s.detune); s.decay = li(set.decay, p.s.decay);
+				s.echoFeedback = li(set.echoFeedback, p.s.echoFeedback);
 				if (t > 0.5f) {
 					bool keepSync = s.intSync, keepPerc = s.perc;
 					int tl = s.tilt, dr = s.drive, ec = s.echo, dt = s.detune, dc = s.decay;
+					int ef = s.echoFeedback;
 					s = p.s; s.intSync = keepSync; s.perc = keepPerc;
 					s.tilt = tl; s.drive = dr; s.echo = ec; s.detune = dt; s.decay = dc;
+					s.echoFeedback = ef;
 				}
 			}
 
@@ -787,6 +799,7 @@ struct MetchaGemina : Module {
 			c.foldInConn = inputs[FOLD_IN_INPUT].isConnected();
 			c.foldIn = inputs[FOLD_IN_INPUT].getPolyVoltage(channel);
 			c.syncHigh = syncHigh;
+			c.echoClockPeriod = echoClock.seconds;
 
 			auto& eng = voices[channel]; eng.setQuality(quality.load(std::memory_order_relaxed));
 			Out o = eng.process(c, s);
@@ -935,6 +948,10 @@ struct MetchaGemina : Module {
 		I("tilt", s.tilt); I("drive", s.drive); I("echo", s.echo); I("chordType", s.chordType); I("detune", s.detune); I("decay", s.decay);
 		I("comboB", s.comboB); I("tiltB", s.tiltB); I("driveB", s.driveB); I("echoB", s.echoB); I("detuneB", s.detuneB); I("decayB", s.decayB);
 		I("quant", s.quant); I("intSync", s.intSync); I("chord", s.chord); I("perc", s.perc); I("lfo", s.lfo);
+		// Optional fields keep the original Classic preset-bank representation.
+		if (s.echoMode != ECHO_CLASSIC) I("echoMode", s.echoMode);
+		if (s.echoTiming != ECHO_OSC2) I("echoTiming", s.echoTiming);
+		if (s.echoFeedback != ECHO_FEEDBACK_DEFAULT) I("echoFeedback", s.echoFeedback);
 		return j;
 	}
 	void settingsFromJson(json_t* j, Settings& s) {
@@ -946,6 +963,15 @@ struct MetchaGemina : Module {
 		I("detune", s.detune, 0, 99); I("decay", s.decay, 0, 99); I("lfo", s.lfo, 0, 3);
 		B("comboB", s.comboB); B("tiltB", s.tiltB); B("driveB", s.driveB); B("echoB", s.echoB); B("detuneB", s.detuneB); B("decayB", s.decayB);
 		B("quant", s.quant); B("intSync", s.intSync); B("chord", s.chord); B("perc", s.perc);
+		// Old or malformed banks always get the compatible defaults.
+		auto echoOption = [&](const char* key, int fallback, int hi) {
+			auto* value = json_object_get(j, key);
+			if (!json_is_integer(value)) return fallback;
+			return int(std::max<json_int_t>(0, std::min<json_int_t>(json_integer_value(value), hi)));
+		};
+		s.echoMode = echoOption("echoMode", ECHO_CLASSIC, ECHO_MODES - 1);
+		s.echoTiming = echoOption("echoTiming", ECHO_OSC2, ECHO_TIMINGS - 1);
+		s.echoFeedback = echoOption("echoFeedback", ECHO_FEEDBACK_DEFAULT, ECHO_FEEDBACK_MAX);
 	}
 	json_t* dataToJson() override {
 		json_t* root = json_object();
@@ -987,6 +1013,7 @@ struct MetchaGemina : Module {
 	void dataFromJson(json_t* root) override {
 		editRead.store(editWrite.load(std::memory_order_acquire), std::memory_order_release);
 		restoredFromJson = true;
+		echoClock.reset();
 		controlTooltips=!json_is_false(json_object_get(root,"controlTooltips"));
 		auto option = [&](const char* key,int fallback,int lo,int hi) {auto j = json_object_get(root,key); return j ? clamp(int(json_integer_value(j)),lo,hi):fallback;};
 		viewMode = option("view",0,0,2); intro = option("intro",1,0,1); brightness = option("brightness",100,10,100); panelTheme = readTheme(option("theme",option("light",0,0,1) ? 2:0,0,3),option("themeSchema",0,0,THEME_SCHEMA)); randomLocks = option("randomLocks",LOCK_PITCH,0,63); undoValid = redoValid = abValid[0] = abValid[1] = false; abActive = 0; msgTime = 0; compareMessage = false;
@@ -1003,7 +1030,7 @@ struct MetchaGemina : Module {
 		else {wave.reset(); samples.clear(); for (auto& v:voices) v.userTable = nullptr;}
 		auto q = json_integer_value(json_object_get(root, "quality"));
 		quality.store(q >= 0 && q <= 2 ? (int) q : 0);
-		if (json_t* j = json_object_get(root, "settings")) settingsFromJson(j, set);
+		settingsFromJson(json_object_get(root, "settings"), set);
 		auto I = [&](const char* k, int& v, int lo, int hi) { json_t* x = json_object_get(root, k); if (x) v = clamp((int) json_integer_value(x), lo, hi); };
 		I("slot", slot, 0, PRESET_SLOTS-1);
 		loadedSlot = option("loadedSlot",slot,-1,PRESET_SLOTS-1);

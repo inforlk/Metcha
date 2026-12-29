@@ -1,4 +1,4 @@
-# Gemina 2.0.1 RC5 — local candidate, 2026-12-22
+# Gemina 2.0.1 RC5 - local candidate, 2026-12-22
 
 RC4 base: Gemina-2.0.1-rc4-source.zip
 SHA-256: 629a7dc270f843a3b3e2c45eed03a934577224f170fb39d0c133add2f5e0f7f6

@@ -1,13 +1,13 @@
-# Metcha — Gemina
+# Metcha - Gemina
 
 **Gemina compatibility note (2.0.2):** Control and input IDs have been reordered. Patches created with earlier versions may need controls and cables reassigned. The bundled Gemina Basic patch has been updated; preset-bank data uses the original explicit mapping. [Panel ID reference](PANEL_IDS.md).
 
 
-**Dual wavetable oscillator for VCV Rack 2 · Version 2.0.2 (stable on GitHub; VCV Library: 2.0.1) · GPL-3.0-or-later**
+**Dual wavetable oscillator for VCV Rack 2 · Version 2.0.3 · GPL-3.0-or-later**
 
 [VCV Library](https://library.vcvrack.com/Metcha) · [Download](https://github.com/inforlk/Metcha/releases) · [English manual](MANUAL.md) · [Manual en español](MANUAL.es.md) · [Factory presets](PRESETS.csv) · [Example patch](../patches/Gemina%20Basic.vcv)
 
-![Metcha Gemina Pure panel — rendered preview](../res/preview.png)
+![Metcha Gemina Pure panel - rendered preview](../res/preview.png)
 
 Gemina is a 28 HP digital oscillator designed for sound exploration, with two independently configurable wavetable oscillators, 16 JOIN modes, chord voices, percussion and a contextual display. It runs in VCV Rack 2 and supports up to 16 polyphonic channels.
 
@@ -35,7 +35,7 @@ Click the display or right-click the module and choose **8 - Panel Theme**. The 
 
 ## Getting started
 
-**2.0.2 is a stable GitHub release and has not yet been submitted to VCV Library.** The current stable release in the VCV Library is [2.0.1](https://github.com/inforlk/Metcha/releases/tag/v2.0.1) ([English manual](https://github.com/inforlk/Metcha/blob/v2.0.1/docs/MANUAL.md) · [Manual en español](https://github.com/inforlk/Metcha/blob/v2.0.1/docs/MANUAL.es.md)). Back up patches before installing 2.0.2.
+**2.0.3 introduces improved echo modes and documentation maintenance.** Download it from GitHub for manual installation; check the VCV Library for its current version. Patches saved with 2.0.2 remain compatible. Back up patches before installing 2.0.3.
 
 For official Library releases, subscribe to [Metcha in the VCV Library](https://library.vcvrack.com/Metcha), then use **Library → Update all** in Rack and restart. GitHub packages are also available for manual installation.
 
@@ -47,10 +47,10 @@ For official Library releases, subscribe to [Metcha in the VCV Library](https://
 
 | Platform | Package |
 |---|---|
-| Windows x64 | `Metcha-2.0.2-win-x64.vcvplugin` |
-| Linux x64 | `Metcha-2.0.2-lin-x64.vcvplugin` |
-| macOS Intel | `Metcha-2.0.2-mac-x64.vcvplugin` |
-| macOS Apple Silicon | `Metcha-2.0.2-mac-arm64.vcvplugin` |
+| Windows x64 | `Metcha-2.0.3-win-x64.vcvplugin` |
+| Linux x64 | `Metcha-2.0.3-lin-x64.vcvplugin` |
+| macOS Intel | `Metcha-2.0.3-mac-x64.vcvplugin` |
+| macOS Apple Silicon | `Metcha-2.0.3-mac-arm64.vcvplugin` |
 
 ## Controls and menu
 
@@ -68,7 +68,8 @@ The eight sound knobs are arranged in a single row: PITCH, FINE, SHAPE 1, SHAPE 
 | 9 · Display | Text, oscilloscope, spectrum, brightness and intro |
 | 10 · Audio quality | Choose oversampling |
 | 11 · WAV import / export | Load or export wavetables |
-| 12 · Quick guide | Short usage guide |
+| 12 · Echo | Classic, Clean, Ambient; time source and feedback |
+| 13 · Quick guide | Short usage guide |
 
 Click the PRESET encoder to enter or exit preset mode. The buttons marked SAVE, STEP, MORPH and LOAD are active in that mode. See the [English manual](MANUAL.md) or [manual en español](MANUAL.es.md) for all functions.
 
@@ -76,14 +77,14 @@ Click the PRESET encoder to enter or exit preset mode. The buttons marked SAVE, 
 
 These are generated from Gemina's own engine. Download the [example patch](../patches/Gemina%20Basic.vcv) and open it with Rack's **File → Open**.
 
-- [Wavetable morph](../demos/1-basic-morph.wav)
-- [Internal FM](../demos/2-internal-fm.wav)
-- [Ring modulation](../demos/3-mult.wav)
-- [Chord](../demos/5-chord-maj7.wav)
-- [Fold](../demos/8-fold.wav)
-- [Percussion](../demos/12-percussion.wav)
+- [Wavetable morph](../demos/Gemina/1-basic-morph.wav)
+- [Internal FM](../demos/Gemina/2-internal-fm.wav)
+- [Ring modulation](../demos/Gemina/3-mult.wav)
+- [Chord](../demos/Gemina/5-chord-maj7.wav)
+- [Fold](../demos/Gemina/8-fold.wav)
+- [Percussion](../demos/Gemina/12-percussion.wav)
 
-The full collection is in [demos](../demos/).
+The full collection is in [demos](../demos/Gemina/).
 
 ## Build and tests
 
@@ -95,12 +96,12 @@ make
 make dist
 ```
 
-`make test` runs the DSP regression tests without Rack. On Linux, `make test-rack RACK_DIR=/path/to/Rack-SDK` checks the module, preset migration and menu. `make demo` generates audio examples. The panel-generation scripts are in [tools](tools/).
+`make test` runs the DSP regression tests without Rack. On Linux, `make test-rack RACK_DIR=/path/to/Rack-SDK` checks the module, preset migration and menu. `make demo` generates audio examples. The panel-generation scripts are in [tools](../tools/).
 
 GitHub Actions runs tests and builds Windows, Linux and both macOS architectures. A new matching version tag triggers the protected release workflow; existing releases are never overwritten.
 
 ## License and credits
 
-Metcha Gemina is open-source software by Pablo (Metcha), distributed under [GPL-3.0-or-later](../LICENSE). See the changelog: [English](CHANGELOG.md) · [Español](CHANGELOG.es.md).
+Metcha Gemina is open-source software by Pablo (Metcha), distributed under [GPL-3.0-or-later](../LICENSE). See the changelog: [English](../CHANGELOG.md) · [Español](CHANGELOG.es.md).
 
 VCV Rack is a separate application. This repository is the independent source and release channel for Metcha Gemina.

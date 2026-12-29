@@ -11,6 +11,45 @@ namespace gemina {
 
 static const float C4 = 261.6256f;
 enum Quality { ECO, NORMAL, ULTRA };
+enum EchoMode { ECHO_CLASSIC, ECHO_CLEAN, ECHO_AMBIENT, ECHO_MODES };
+enum EchoTiming { ECHO_OSC2, ECHO_CLOCK_QUARTER, ECHO_CLOCK_HALF, ECHO_CLOCK_ONE,
+				  ECHO_CLOCK_TWO, ECHO_CLOCK_FOUR, ECHO_TIMINGS };
+static const char* ECHO_MODE_NAMES[ECHO_MODES] = {"Classic", "Clean", "Ambient"};
+static const char* ECHO_TIMING_NAMES[ECHO_TIMINGS] = {
+	"OSC 2 period", "Clock x 1/4", "Clock x 1/2", "Clock x 1", "Clock x 2", "Clock x 4"
+};
+static const float ECHO_CLOCK_RATIOS[ECHO_TIMINGS] = {0.f, 0.25f, 0.5f, 1.f, 2.f, 4.f};
+static const int ECHO_FEEDBACK_DEFAULT = 50;
+static const int ECHO_FEEDBACK_MAX = 95;
+
+// Shared clock measurement (first SYNC/TRIG channel). No allocation or
+// division per sample: periods are measured only on rising edges.
+struct EchoClock {
+	uint32_t age = 0, measured = 0, minPeriod = 960, maxPeriod = 384000;
+	float sampleRate = 48000.f, seconds = 0.f;
+	bool seen = false;
+
+	void reset() { age = measured = 0; seconds = 0.f; seen = false; }
+	void setSampleRate(float rate) {
+		sampleRate = rate;
+		minPeriod = std::max(1u, uint32_t(rate * 0.02f));
+		maxPeriod = std::max(minPeriod, uint32_t(rate * 8.f));
+		reset();
+	}
+	void tick(bool connected, bool rise) {
+		if (!connected) { if (seen) reset(); return; }
+		if (seen && age <= maxPeriod * 3u) ++age;
+		if (rise) {
+			measured = seen && age >= minPeriod && age <= maxPeriod ? age : 0u;
+			seconds = measured ? measured / sampleRate : 0.f;
+			age = 0;
+			seen = true;
+		} else if (measured && age > measured * 3u) {
+			// A stopped clock must not leave the echo locked indefinitely.
+			reset();
+		}
+	}
+};
 
 // ------------------------------------------------------------------ menús
 enum Lfo { LFO_OSC2, LFO_OSC1, LFO_BOTH, LFO_OFF };
@@ -90,6 +129,8 @@ struct Settings {
 	bool comboB = false, tiltB = false, driveB = false, echoB = false, detuneB = false, decayB = false;
 	bool quant = false, intSync = false, chord = false, perc = false;
 	int lfo = LFO_OFF;
+	int echoMode = ECHO_CLASSIC, echoTiming = ECHO_OSC2;
+	int echoFeedback = ECHO_FEEDBACK_DEFAULT;
 };
 
 // Controles ya combinados con sus CV (los calcula el módulo)
@@ -105,6 +146,7 @@ struct Controls {
 	float fold = 0;                  // 0..1
 	float foldIn = 0; bool foldInConn = false;
 	bool syncHigh = false;
+	float echoClockPeriod = 0.f;    // shared measured SYNC/TRIG period, in seconds
 };
 
 struct Out {
@@ -179,6 +221,70 @@ struct Engine {
 	Interp2 upF[3]; Decim2 decF[3];
 	// eco
 	std::vector<float> dl; int dw = 0; float dTime = 100;
+	// Clean/Ambient reuse the original ring. Only a few filter states and
+	// coefficients are added per voice; no extra buffer or audio-thread allocation.
+	int lastEchoMode = ECHO_CLASSIC;
+	float echoMix = 0.f, echoFeedbackNow = 0.f;
+	float echoLow = 0.f, echoTone = 0.f;
+	float echoMixSlew = 0.f, echoLowK = 0.f, echoCleanK = 0.f, echoAmbientK = 0.f;
+
+	void resetModernEcho(int mode = ECHO_CLASSIC) {
+		lastEchoMode = mode;
+		echoMix = echoFeedbackNow = echoLow = echoTone = 0.f;
+	}
+
+	// Fractional tap; the delay is bounded to the allocated ring.
+	float echoTap(float delay) const {
+		const int n = int(dl.size());
+		const float safe = std::min(std::max(delay, 1.f), float(n) - 3.f);
+		double rp = double(dw) - safe;
+		if (rp < 0) rp += n;
+		const int i0 = int(rp), i1 = i0 + 1 < n ? i0 + 1 : 0;
+		const float fr = float(rp - i0);
+		return dl[i0] + (dl[i1] - dl[i0]) * fr;
+	}
+
+	float echoTarget(float f2, const Controls& c, const Settings& s) const {
+		// Keep the original oscillator-linked formula as the fallback.
+		float target = sr / std::max(f2, 0.05f);
+		if (s.echoTiming > ECHO_OSC2 && s.echoTiming < ECHO_TIMINGS &&
+			c.echoClockPeriod > 0.f)
+			target = sr * c.echoClockPeriod * ECHO_CLOCK_RATIOS[s.echoTiming];
+		return std::min(std::max(target, 2.f), (float) dl.size() - 3);
+	}
+
+	float modernEcho(float x, int amount, const Settings& s) {
+		const int n = int(dl.size());
+		const float mix = amount / 99.f;
+		echoMix += (mix - echoMix) * echoMixSlew;
+		// Exact dry bypass when the wet ramp is inaudible. Continue writing
+		// the dry history so engaging echo never allocates or starts empty.
+		if (amount == 0 && echoMix < 1e-5f) {
+			echoMix = echoLow = echoTone = 0.f;
+			dl[dw] = x;
+			if (++dw == n) dw = 0;
+			return x;
+		}
+		const float feedback = std::min(std::max(s.echoFeedback, 0), ECHO_FEEDBACK_MAX) * 0.01f;
+		echoFeedbackNow += (feedback - echoFeedbackNow) * echoMixSlew;
+		const bool ambient = s.echoMode == ECHO_AMBIENT;
+		const float d = echoTap(dTime);
+		// A single, damped feedback path. Remove low-end accumulation and
+		// progressively soften bright repeats; Ambient darkens the loop more.
+		echoLow += (d - echoLow) * echoLowK;
+		const float hp = d - echoLow;
+		echoTone += (hp - echoTone) * (ambient ? echoAmbientK : echoCleanK);
+		if (std::fabs(echoLow) < 1e-20f) echoLow = 0.f;
+		if (std::fabs(echoTone) < 1e-20f) echoTone = 0.f;
+		// Limit extreme history from Classic freeze/mode changes.
+		dl[dw] = std::min(std::max(x + echoTone * echoFeedbackNow, -8.f), 8.f);
+		// Clean: one repeat. Ambient: two additional normalized taps, without
+		// adding feedback loops, delay memory or stereo output requirements.
+		const float wet = ambient ?
+			0.30f * echoTap(dTime * 0.5f) + 0.25f * echoTap(dTime * 0.75f) + 0.45f * d : d;
+		if (++dw == n) dw = 0;
+		return x * (1.f - echoMix) + wet * echoMix;
+	}
 	// vocoder
 	Biquad vm[64], vc[64]; float venv[64] = {}; int nv = 0; float vgain = 1;
 	// percusión
@@ -192,6 +298,11 @@ struct Engine {
 		dl.assign((size_t) (s * 8) + 4, 0.f);   // eco de hasta ~8 s
 		dw = 0;
 		dTime = 100.f;
+		resetModernEcho();
+		echoMixSlew = 1.f - std::exp(-1.f / (0.008f * sr));
+		echoLowK = 1.f - std::exp(-2.f * float(M_PI) * 45.f / sr);
+		echoCleanK = 1.f - std::exp(-2.f * float(M_PI) * std::min(10000.f, 0.45f * sr) / sr);
+		echoAmbientK = 1.f - std::exp(-2.f * float(M_PI) * std::min(3600.f, 0.45f * sr) / sr);
 		nv = 0;
 		for (int i = 0; i < 64; i++) {
 			float fc = 15.f * std::pow(1000.f, i / 63.f);
@@ -379,6 +490,11 @@ struct Engine {
 	}
 
 	Out process(const Controls& c, const Settings& s) {
+		if (s.echoMode != lastEchoMode) {
+			smoothChange();
+			resetModernEcho(s.echoMode);
+			echoFeedbackNow = std::min(std::max(s.echoFeedback, 0), ECHO_FEEDBACK_MAX) * 0.01f;
+		}
 		for (int i = 0; i < 2; ++i) banks[i].update(s.bank[i], 200.f / sr);
 		Out o = quality == ECO ? render<2>(c, s) :
 		        quality == NORMAL ? render<4>(c, s) : render<8>(c, s);
@@ -526,11 +642,12 @@ struct Engine {
 			comb = acc * vgain;
 		}
 
-		// eco / resonador: tiempo = periodo del oscilador 2 con limitador de pendiente
+		// Classic keeps the original routing, interpolation, gain and freeze
+		// arithmetic; only the optional clock can replace its time source.
 		float x = comb;
-		{
-			float target = std::min(std::max(sr / std::max(f2, 0.05f), 2.f), (float) dl.size() - 3);
-			dTime += (target - dTime) * dSlew;
+		float target = echoTarget(f2, c, s);
+		dTime += (target - dTime) * dSlew;
+		if (s.echoMode == ECHO_CLASSIC) {
 			float l = echo / 99.f;
 			int n = (int) dl.size();
 			double rp = (double) dw - dTime; if (rp < 0) rp += n;
@@ -559,6 +676,9 @@ struct Engine {
 			else env *= envK;
 			x *= env;
 		}
+		// Clean and Ambient delay the enveloped/driven sound instead of
+		// gating the wet tail with PERC. This makes discrete repeats audible.
+		if (s.echoMode != ECHO_CLASSIC) x = modernEcho(x, echo, s);
 		if (std::fabs(x) > 1.f) x = (x > 0 ? 1.f : -1.f) * (1.f + 0.3f * std::tanh((std::fabs(x) - 1.f) / 0.3f));
 		o.out1 = x * 6.f;
 		o.out2 = std::min(std::max(out2, -1.3f), 1.3f) * 6.f;

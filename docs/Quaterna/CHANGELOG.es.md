@@ -1,4 +1,4 @@
-# Metcha Quaterna — Historial de cambios
+# Metcha Quaterna - Historial de cambios
 
 [English](CHANGELOG.md)
 

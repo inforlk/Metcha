@@ -1,6 +1,6 @@
-# BINA 2.0.0 — Panel identifiers
+# BINA 2.0.3 - Panel identifiers
 
-Numeric IDs used by Rack patches. For the arrays, `+ 0` and `+ 1` are LFOs 1 and 2. Plugin slug: MetchaBina; module slug: Bina.
+Numeric IDs used by Rack patches. For the arrays, `+ 0` and `+ 1` are LFOs 1 and 2. Plugin slug: Metcha; module slug: Bina. Earlier standalone releases used MetchaBina; the numeric control IDs are unchanged.
 
 ## Param IDs
 

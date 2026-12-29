@@ -1,4 +1,4 @@
-# Metcha Quaterna — Changelog
+# Metcha Quaterna - Changelog
 
 [Español](CHANGELOG.es.md)
 

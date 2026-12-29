@@ -1,4 +1,4 @@
-# Metcha Bina — Historial de cambios
+# Metcha Bina - Historial de cambios
 
 [English](CHANGELOG.md)
 

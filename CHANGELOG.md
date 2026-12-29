@@ -1,6 +1,17 @@
-# Metcha — Changelog
+# Metcha - Changelog
 
 [Español](docs/CHANGELOG.es.md)
+
+## 2.0.3
+
+- Standardized the documentation by replacing em dashes with short hyphens across all manuals and related text.
+- Gemina: added Classic (original sound), Clean (single-tap), and Ambient (three-tap) ECHO modes in menu 12. Clean and Ambient offer independent feedback (0–95%), a damped feedback path and audible tails after PERC.
+- Optional external clock timing over SYNC/TRIG, with multipliers from 1/4 to 4, OSC 2 fallback and the existing eight-second delay limit.
+- Reused the existing per-voice echo buffer, with smoothed mix/feedback and no additional audio-thread allocation. Echo options persist in presets and patches, with old data defaulting to Classic and OSC 2 timing.
+- Preserved panel artwork, parameter/input/output IDs, module slugs, factory sound data and the Quaterna/Bina engines; patches from 2.0.2 remain compatible.
+- Consolidated all 24 original WAV demos in module-specific folders; updated documentation links and `make demo` to render all three modules.
+- Corrected the Gemina changelog link, panel generation tool links, and references to former standalone repositories. Updated the collection README title, documentation version references and package names.
+- Updated example patch version metadata, retaining the existing settings and cable routing.
 
 ## 2.0.2
 

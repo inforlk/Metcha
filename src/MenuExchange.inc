@@ -85,7 +85,8 @@ struct Edit {
 	enum Kind {
 		Load, Bank, Join, Chord, MacroRoute, Randomize, RandomLockBit,
 		LoadWave, Import, Save, Rename, Category, Favorite, Undo, Redo,
-		Compare, Factory, Initialize, StartCompare, Preview, AcceptPreview, CancelPreview, RandomAmount, LockPreset
+		Compare, Factory, Initialize, StartCompare, Preview, AcceptPreview, CancelPreview, RandomAmount, LockPreset,
+		EchoModeChoice, EchoTimingChoice, EchoFeedbackChoice
 	};
 	Kind kind;
 	int index, value;
@@ -153,6 +154,20 @@ void applyEdit(Edit& e) {
 		presetMode = morph = false;
 		left = focus = normalFocus = F_CHORDTYPE;
 		break;
+	case Edit::EchoModeChoice:
+	case Edit::EchoTimingChoice:
+	case Edit::EchoFeedbackChoice: {
+		int* setting = e.kind == Edit::EchoModeChoice ? &set.echoMode :
+			e.kind == Edit::EchoTimingChoice ? &set.echoTiming : &set.echoFeedback;
+		const int maxValue = e.kind == Edit::EchoModeChoice ? ECHO_MODES - 1 :
+			e.kind == Edit::EchoTimingChoice ? ECHO_TIMINGS - 1 : ECHO_FEEDBACK_MAX;
+		if (i < 0 || i > maxValue || *setting == i) break;
+		remember();
+		*setting = i;
+		presetMode = morph = false;
+		right = focus = normalFocus = F_ECHO;
+		break;
+	}
 	case Edit::MacroRoute: {
 		bool* flags[] = {&set.comboB, &set.tiltB, &set.driveB, &set.echoB, &set.detuneB, &set.decayB};
 		*flags[i] = !*flags[i];
@@ -217,6 +232,7 @@ void flushEdits() {
 }
 void processBypass(const ProcessArgs& args) override {
 	consumeEdits();
+	if (echoClock.seen) echoClock.reset();
 	if (msgTime>0) msgTime -= args.sampleTime;
 	if ((displayCounter++ & 255u) == 0) publishDisplay();
 	if (menuDirty) publishMenu();

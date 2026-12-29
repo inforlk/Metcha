@@ -1,4 +1,4 @@
-# GEMINA 2.0.2 — Panel identifiers
+# GEMINA 2.0.2 - Panel identifiers
 
 Numeric IDs follow physical reading order, left to right and top to bottom within each Rack ID category. The custom PRESET encoder has no Rack parameter ID. Preset-bank serialization order is independent of panel IDs.
 

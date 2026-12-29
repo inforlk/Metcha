@@ -453,6 +453,32 @@
 			files(m, 1);
 		}));
 	}
+	static void echoMenu(Menu* sub, M* m) {
+		const auto state = m->menuView.get().set;
+		sub->addChild(createSubmenuItem("Mode", ECHO_MODE_NAMES[state.echoMode], [=](Menu* child) {
+			for (int i = 0; i < ECHO_MODES; ++i)
+				child->addChild(createCheckMenuItem(ECHO_MODE_NAMES[i], "", [=]() {
+					return m->menuView.get().set.echoMode == i;
+				}, [=]() { submit(m, {Edit::EchoModeChoice, i}); }));
+		}));
+		sub->addChild(createSubmenuItem("Time source", ECHO_TIMING_NAMES[state.echoTiming], [=](Menu* child) {
+			for (int i = 0; i < ECHO_TIMINGS; ++i)
+				child->addChild(createCheckMenuItem(ECHO_TIMING_NAMES[i], "", [=]() {
+					return m->menuView.get().set.echoTiming == i;
+				}, [=]() { submit(m, {Edit::EchoTimingChoice, i}); }));
+			child->addChild(createMenuLabel("Clock: first SYNC/TRIG channel"));
+			child->addChild(createMenuLabel("No valid clock: OSC 2 period"));
+		}));
+		sub->addChild(createSubmenuItem("Feedback (Clean / Ambient)", std::to_string(state.echoFeedback) + "%", [=](Menu* child) {
+			for (int i : {0, 25, 50, 65, 75, 85, 95})
+				child->addChild(createCheckMenuItem(std::to_string(i) + "%", "", [=]() {
+					return m->menuView.get().set.echoFeedback == i;
+				}, [=]() { submit(m, {Edit::EchoFeedbackChoice, i}); }));
+		}));
+		sub->addChild(new MenuSeparator);
+		sub->addChild(createMenuLabel("ECHO + encoder: wet amount"));
+		sub->addChild(createMenuLabel("Classic: original behavior (99 = freeze)"));
+	}
 	static void qualityMenu(Menu* sub, M* m) {
 		const char* modes[] = {"Eco (2x, linear)", "Normal (4x, cubic)", "Ultra (8x, cubic)"};
 		for (int i = 0; i<3; i++) sub->addChild(createCheckMenuItem(modes[i], "", [=]() {
@@ -543,7 +569,10 @@
 			wavMenu(sub, m);
 		}));
 		menu->addChild(new MenuSeparator);
-		menu->addChild(createMenuItem("12 - Quick guide...", "", []() {
-			osdialog_message(OSDIALOG_INFO, OSDIALOG_OK, "Click the LCD to open the numbered main menu. 1-5 select waveforms, JOIN, chords and MACRO routes. 6 browses, previews, randomly selects, initializes and manages presets. Preview: LOAD keeps the sound; press the encoder to cancel. Recent presets lists the last eight manual loads. An asterisk marks unsaved sound edits. 7 contains randomize, Undo/Redo and A/B. 8 changes the theme; 9 changes the display. Turn/drag the encoder to edit the selected setting. Press the encoder for preset Save, Step, Morph and Load. Set MACRO routes from menu 5. A/B compares sounds, not cables or stored preset banks.");
+		menu->addChild(createSubmenuItem("12 - Echo", ECHO_MODE_NAMES[m->menuView.get().set.echoMode], [=](Menu* sub) {
+			echoMenu(sub, m);
+		}));
+		menu->addChild(createMenuItem("13 - Quick guide...", "", []() {
+			osdialog_message(OSDIALOG_INFO, OSDIALOG_OK, "Click the LCD to open the numbered main menu. 1-5 select waveforms, JOIN, chords and MACRO routes. 6 browses, previews, randomly selects, initializes and manages presets. Preview: LOAD keeps the sound; press the encoder to cancel. Recent presets lists the last eight manual loads. An asterisk marks unsaved sound edits. 7 contains randomize, Undo/Redo and A/B. 8 changes the theme; 9 changes the display. 12 selects echo mode, time source and feedback. Turn/drag the encoder to edit the selected setting. Press the encoder for preset Save, Step, Morph and Load. Set MACRO routes from menu 5. A/B compares sounds, not cables or stored preset banks.");
 		}));
 	}

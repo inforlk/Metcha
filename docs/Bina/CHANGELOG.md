@@ -1,4 +1,4 @@
-# Metcha Bina — Changelog
+# Metcha Bina - Changelog
 
 [Español](CHANGELOG.es.md)
 
