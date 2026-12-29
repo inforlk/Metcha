@@ -5,7 +5,10 @@
 ## 2.0.3
 
 - Unificada la documentación: sustituidas las rayas largas por guiones cortos en todos los manuales y textos relacionados.
-- Versión de mantenimiento: sin cambios en DSP, paneles, identificadores de parámetros/entradas/salidas, presets ni slugs; compatible con los patches de la 2.0.2.
+- Gemina: nuevos modos ECHO Classic (sonido original), Clean (una repetición) y Ambient (tres retardos) en el menú 12. Clean y Ambient ofrecen realimentación independiente (0–95%), filtrado en la realimentación y colas audibles tras PERC.
+- Sincronización opcional con reloj externo en SYNC/TRIG, multiplicadores de 1/4 a 4, retorno al periodo de OSC 2 y límite de ocho segundos.
+- Reutilizada la memoria de eco existente por voz, con mezcla y realimentación suavizadas y sin nuevas asignaciones de memoria en el hilo de audio. Los ajustes se guardan en presets y patches; los datos anteriores recuperan Classic y el tiempo de OSC 2.
+- Conservados paneles, identificadores de parámetros/entradas/salidas, slugs, datos de fábrica y motores de Quaterna/Bina; compatible con los patches de la 2.0.2.
 - Centralizadas las 24 demos WAV originales en carpetas por módulo; actualizados sus enlaces y `make demo` para renderizar los tres módulos.
 - Corregidos el enlace al historial de Gemina, las rutas de las herramientas de panel y las referencias a repositorios independientes. Actualizados el título del README, las referencias de versión y los nombres de instaladores.
 - Actualizado únicamente el metadato de versión de los patches de ejemplo, conservando controles y conexiones.

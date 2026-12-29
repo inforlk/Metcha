@@ -27,7 +27,8 @@ Pulsa el LCD o haz clic derecho para abrir el mismo menú:
 9. Display (texto, osciloscopio, espectro, animación y brillo)
 10. Audio quality
 11. WAV import / export
-12. Quick guide
+12. Echo (modo, fuente de tiempo y realimentación)
+13. Quick guide
 
 Dispone de 256 sonidos de fábrica y 128 memorias personales (384 en total). Fábrica: 1–64 y 129–320. Usuario: 65–128 y 321–384. Consulta el [catálogo de fábrica](PRESETS.csv). Los sonidos de percusión requieren un pulso en SYNC/TRIG. Busca por nombre, número o categoría; clasifica, renombra, marca favoritos e importa/exporta bancos. Guarda el sonido en la memoria elegida con confirmación.
 
@@ -91,7 +92,7 @@ es la portadora).
 |---|---|---|
 | JOIN | Cómo se unen los osciladores | solo, mult, low, flip, weav, and, xor, bits, add, sub, max, or, nand, mrph, fold, phas |
 | TILT (CHORD DRIVE con acordes) | Realimentación de fase del osc 1 / saturación del acorde | 0–99 |
-| ECHO | Cantidad de eco (99 = repetición infinita) | 0–99 |
+| ECHO | Cantidad de eco (99 = congelación en Classic; solo efecto en Clean / Ambient) | 0–99 |
 | DETUNE / DECAY | Desafinación de las voces / caída de la percusión | 0–99 |
 
 Pulsa un botón de la derecha para ver su ajuste. Usa **5 - MACRO destinations** en el menú para activar o quitar una ruta. Con MACRO activo la pantalla muestra el valor base y el
@@ -102,8 +103,17 @@ dos), *flip* (mitad positiva del osc 1, negativa del osc 2), *weav* (bits interc
 *and*, *xor* (operaciones de bits en 16 bits), *bits* (un patrón de bits que además empuja
 las fases).
 
-**Eco**: el tiempo es el periodo del oscilador 2 (lo fijan RATIO / TIME y V/OCT 2), desde
-un comb corto hasta 8 segundos en modo LFO, con deslizamiento al cambiar.
+**Eco (menú 12)** funciona con o sin CHORD. Pulsa ECHO y gira el encoder PRESET para ajustar la cantidad (0–99), o asigna ECHO a MACRO desde el menú 5.
+
+- **Classic** (predeterminado): comb/resonador y mezcla originales, realimentación ligada a la cantidad de eco y congelación en 99. Los patches anteriores y los presets de fábrica conservan el sonido original.
+- **Clean**: una repetición, realimentación independiente (0–95%, 50% por defecto) con filtrado de graves y agudos en la realimentación. En 99 solo suena el efecto, sin congelación.
+- **Ambient**: tres retardos a la mitad, tres cuartos y el tiempo completo, con realimentación más oscura para obtener repeticiones más densas. La salida sigue siendo mono por canal polifónico.
+
+En Clean y Ambient, el eco se aplica después del drive de acordes y la envolvente PERC, por lo que las repeticiones pueden continuar tras un golpe de percusión. Cantidad 0 deja pasar el sonido directo; realimentación 0 produce una sola pasada de los retardos seleccionados. Ajusta la realimentación en **12 - Echo → Feedback (Clean / Ambient)**.
+
+**Fuente de tiempo**: selecciona **OSC 2 period** (predeterminado, RATIO y V/OCT 2 fijan el retardo, hasta 8 segundos) o un reloj externo en **SYNC/TRIG** (primer canal polifónico). Selecciona Clock x 1/4, x 1/2, x 1, x 2 o x 4. Dos flancos ascendentes separados entre 20 ms y 8 s establecen el periodo; el retardo se limita a 8 s. Si el reloj se desconecta, es inválido o se detiene durante más de tres periodos medidos, se vuelve al periodo del oscilador. Los cambios se suavizan. Para utilizar solo el reloj, selecciona SYNC Off y STEP Off, y desactiva PERC salvo que quieras disparar la percusión. La entrada conserva sus funciones habituales de sincronización, percusión y secuenciación.
+
+El modo, el tiempo y la realimentación se guardan en patches y presets y participan en Undo/Redo, A/B y MORPH. Smart randomize conserva estas tres elecciones.
 
 ## 5. Botones de conmutación
 

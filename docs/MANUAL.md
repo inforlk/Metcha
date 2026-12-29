@@ -27,7 +27,8 @@ Click the LCD or right-click the module to open the same menu:
 9. Display (text, oscilloscope, spectrum, animation, brightness)
 10. Audio quality
 11. WAV import / export
-12. Quick guide
+12. Echo (mode, time source and feedback)
+13. Quick guide
 
 There are 256 factory sounds and 128 personal slots (384 total). Factory slots are 1–64 and 129–320; user slots are 65–128 and 321–384. See the [factory preset catalogue](PRESETS.csv). Percussion requires a trigger at SYNC/TRIG. Search by name, number or category, mark favorites, rename and classify, or import/export banks. Save to a chosen slot with confirmation.
 
@@ -91,7 +92,7 @@ MAIN the carrier).
 |---|---|---|
 | JOIN | How the oscillators are joined | solo, mult, low, flip, weav, and, xor, bits, add, sub, max, or, nand, mrph, fold, phas |
 | TILT (DRIVE in chord mode) | Phase feedback of osc 1 / chord saturation | 0–99 |
-| ECHO | Echo amount (99 = infinite repeat) | 0–99 |
+| ECHO | Echo amount (99 = freeze in Classic; fully wet in Clean / Ambient) | 0–99 |
 | DETUNE / DECAY | Detune of the chord voices / percussion decay | 0–99 |
 
 Press a right button to show its setting. Use **5 - MACRO destinations** in the LCD menu to enable or disable a route. With MACRO on, the display shows the base value and the MACRO offset, for
@@ -101,8 +102,17 @@ example `ti:03-00`, and the MACRO knob and CV move the value up and down.
 *flip* (positive half of osc 1, negative half of osc 2), *weav* (interleaved bits), *and*,
 *xor* (bitwise on 16-bit values), *bits* (a latching bit pattern that also bumps the phases).
 
-**Echo**: the delay time is the period of oscillator 2 (RATIO / TIME and V/OCT 2 set it),
-from a short comb up to 8 seconds in LFO mode, with a glide when it changes.
+**Echo (menu 12)** works with or without CHORD. Press ECHO and turn the PRESET encoder to set the amount (0–99), or assign ECHO to MACRO from menu 5.
+
+- **Classic** (default): original comb/resonator and echo mix, linked feedback and freeze at 99. Existing patches and factory presets retain their original sound.
+- **Clean**: one delay tap, independently adjustable feedback (0–95%, default 50%), with low-frequency and high-frequency damping in the feedback path. At 99 the signal is fully wet, not frozen.
+- **Ambient**: three taps at half, three quarters and the full delay time, with darker feedback for denser repeats. The output remains mono per polyphonic channel.
+
+In Clean and Ambient, the echo follows the chord drive and PERC envelope, so repetitions can continue after a percussion hit. Amount 0 is dry; feedback 0 gives one pass of the selected taps. Choose feedback in menu **12 - Echo → Feedback (Clean / Ambient)**.
+
+**Time source**: choose **OSC 2 period** (default, RATIO and V/OCT 2 set the delay, up to 8 seconds) or an external clock at **SYNC/TRIG** (first polyphonic channel). Choose Clock x 1/4, x 1/2, x 1, x 2 or x 4. Two rising edges, 20 ms to 8 s apart, establish the period; the delay is limited to 8 s. If the clock is disconnected, invalid or stopped for more than three measured periods, the delay returns to the oscillator period. Changes glide smoothly. For clock-only use, choose SYNC Off and STEP Off and leave PERC disabled unless triggering is desired. The input retains its normal sync, percussion and sequencing behavior.
+
+Mode, timing and feedback are saved with the patch and presets, and participate in Undo/Redo, A/B and MORPH. Smart randomize preserves these three choices.
 
 ## 5. Toggle buttons
 

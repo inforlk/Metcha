@@ -22,6 +22,8 @@ test:
 	./build/regression
 	$(CXX) -std=c++11 -O2 -D_GLIBCXX_ASSERTIONS tests/quality.cpp -o build/quality -lm
 	./build/quality
+	$(CXX) -std=c++11 -O2 -D_GLIBCXX_ASSERTIONS tests/echo.cpp -o build/echo -lm
+	./build/echo
 	$(CXX) -std=c++11 -O2 -D_GLIBCXX_ASSERTIONS tests/optimization.cpp -o build/optimization -pthread -lm
 	./build/optimization
 	python3 tests/quaterna/demo_patch.py

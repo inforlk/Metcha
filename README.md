@@ -20,7 +20,7 @@ Three modules in one plugin, with matching Pure, Mono and Grid panel themes.
 
 ## Installation
 
-The official VCV Library release is **2.0.2**. Version 2.0.3 is a maintenance update under testing; it is not yet available in the Library.
+The official VCV Library release is **2.0.2**. Version 2.0.3 improves Gemina’s echo (Classic, Clean, Ambient and optional clock timing) and consolidates documentation; it is under testing and is not yet available in the Library.
 
 1. Download one installer for your platform.
 2. In VCV Rack, select **Help → Open user folder**, then close Rack.

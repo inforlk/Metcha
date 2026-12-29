@@ -186,12 +186,36 @@ int main() {
   assert(fabs(a.r-b.r)<1e-6&&fabs(a.g-b.g)<1e-6&&fabs(a.b-b.b)<1e-6);
   assert(lcd.dimAccent().a==.18f&&lcd.secondary().r>=a.r);
  }
+ // Echo options survive preset, patch, Undo/Redo and A/B paths.
+ {
+  Settings old;auto* data=m.settingsToJson(old);
+  assert(!json_object_get(data,"echoMode")&&!json_object_get(data,"echoTiming")&&!json_object_get(data,"echoFeedback"));
+  Settings changed;changed.echoMode=ECHO_AMBIENT;changed.echoTiming=ECHO_CLOCK_TWO;changed.echoFeedback=85;
+  m.settingsFromJson(data,changed);assert(sameSettings(old,changed));json_decref(data);
+  m.set=old;
+  assert(m.enqueue(M::Edit(M::Edit::EchoModeChoice,ECHO_CLEAN)));
+  assert(m.enqueue(M::Edit(M::Edit::EchoTimingChoice,ECHO_CLOCK_HALF)));
+  assert(m.enqueue(M::Edit(M::Edit::EchoFeedbackChoice,75)));
+  m.flushEdits();
+  assert(m.set.echoMode==ECHO_CLEAN&&m.set.echoTiming==ECHO_CLOCK_HALF&&m.set.echoFeedback==75);
+  m.undo();assert(m.set.echoFeedback==50);m.redo();assert(m.set.echoFeedback==75);
+  assert(!sameSettings(old,m.set));
+  auto* modern=m.settingsToJson(m.set);Settings copy;m.settingsFromJson(modern,copy);
+  assert(sameSettings(m.set,copy));json_decref(modern);
+  Preset sound;m.capture(sound);m.presets[64]=sound;m.set=old;m.apply(m.presets[64]);
+  assert(sameSettings(m.set,copy));
+  m.startAB();m.switchAB();m.set.echoMode=ECHO_AMBIENT;m.switchAB();assert(m.set.echoMode==ECHO_CLEAN);
+  m.switchAB();assert(m.set.echoMode==ECHO_AMBIENT);
+  m.set=copy;m.smart();assert(m.set.echoMode==copy.echoMode&&m.set.echoTiming==copy.echoTiming&&m.set.echoFeedback==copy.echoFeedback);
+  auto* patch=m.dataToJson();m.set=old;m.dataFromJson(patch);json_decref(patch);
+  assert(m.set.echoMode==copy.echoMode&&m.set.echoTiming==copy.echoTiming&&m.set.echoFeedback==copy.echoFeedback);
+ }
  // Verify the exact menu that both entry points call, including submenu contents.
- mockPlugin.version="2.0.2";pluginInstance=&mockPlugin;
+ mockPlugin.version="2.0.3";pluginInstance=&mockPlugin;
  ui::Menu menu;MetchaGeminaWidget::quick(&menu,&m);
- auto* heading=dynamic_cast<ui::MenuLabel*>(menu.children.front());assert(heading && heading->text=="Gemina 2.0.2");pluginInstance=nullptr;
+ auto* heading=dynamic_cast<ui::MenuLabel*>(menu.children.front());assert(heading && heading->text=="Gemina 2.0.3");pluginInstance=nullptr;
  std::vector<std::string> labels;
- const std::string expected[]={"1 - OSC 1 Wavetable","2 - OSC 2 Wavetable","3 - JOIN mode","4 - Chord type","5 - MACRO destinations","6 - Presets","7 - Sound tools","8 - Panel Theme","9 - Display","10 - Audio quality","11 - WAV import / export","12 - Quick guide..."};
+ const std::string expected[]={"1 - OSC 1 Wavetable","2 - OSC 2 Wavetable","3 - JOIN mode","4 - Chord type","5 - MACRO destinations","6 - Presets","7 - Sound tools","8 - Panel Theme","9 - Display","10 - Audio quality","11 - WAV import / export","12 - Echo","13 - Quick guide..."};
  for(auto* child:menu.children)if(auto* item=dynamic_cast<ui::MenuItem*>(child)){
   labels.push_back(item->text);
   if(item->text=="8 - Panel Theme"){
@@ -228,6 +252,6 @@ int main() {
    toggle->onAction(action);assert(!m.controlTooltips.load());
   }
  }
- assert(labels.size()==12);for(int i=0;i<12;i++)assert(labels[i]==expected[i]);
- printf("PASS 2.0.2: startup intro insert-only, ordered I/O IDs, Easy-only migration, live LCD colors, 12 ordered menu items, preset preview/recents/locks, optional control tooltips, random amount, preset search/categories/random, INIT, dirty tracking, Undo/Redo, A/B, random locks, 2.3 patch migration and 2.4 JSON roundtrip\n");
+ assert(labels.size()==13);for(int i=0;i<13;i++)assert(labels[i]==expected[i]);
+ printf("PASS 2.0.3: startup intro insert-only, ordered I/O IDs, Easy-only migration, live LCD colors, 13 ordered menu items, preset preview/recents/locks, optional control tooltips, random amount, preset search/categories/random, INIT, dirty tracking, Undo/Redo, A/B, random locks, 2.3 patch migration and 2.4 JSON roundtrip\n");
 }

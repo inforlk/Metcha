@@ -35,7 +35,7 @@ Click the display or right-click the module and choose **8 - Panel Theme**. The 
 
 ## Getting started
 
-**2.0.3 is a maintenance update under testing.** The current stable release in the VCV Library is [2.0.2](https://github.com/inforlk/Metcha/releases/tag/v2.0.2). Patches saved with 2.0.2 remain compatible. Back up patches before installing 2.0.3.
+**2.0.3 introduces improved echo modes and documentation maintenance; it is under testing.** The current stable release in the VCV Library is [2.0.2](https://github.com/inforlk/Metcha/releases/tag/v2.0.2). Patches saved with 2.0.2 remain compatible. Back up patches before installing 2.0.3.
 
 For official Library releases, subscribe to [Metcha in the VCV Library](https://library.vcvrack.com/Metcha), then use **Library → Update all** in Rack and restart. GitHub packages are also available for manual installation.
 
@@ -68,7 +68,8 @@ The eight sound knobs are arranged in a single row: PITCH, FINE, SHAPE 1, SHAPE 
 | 9 · Display | Text, oscilloscope, spectrum, brightness and intro |
 | 10 · Audio quality | Choose oversampling |
 | 11 · WAV import / export | Load or export wavetables |
-| 12 · Quick guide | Short usage guide |
+| 12 · Echo | Classic, Clean, Ambient; time source and feedback |
+| 13 · Quick guide | Short usage guide |
 
 Click the PRESET encoder to enter or exit preset mode. The buttons marked SAVE, STEP, MORPH and LOAD are active in that mode. See the [English manual](MANUAL.md) or [manual en español](MANUAL.es.md) for all functions.
 
