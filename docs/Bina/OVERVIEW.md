@@ -1,6 +1,6 @@
 # Metcha - Bina
 
-**Two graphical LFOs for VCV Rack 2 · Version 2.0.3 (collection draft) · GPL-3.0-or-later**
+**Two graphical LFOs for VCV Rack 2 · Version 2.0.3 · GPL-3.0-or-later**
 
 [Download](https://github.com/inforlk/Metcha/releases) · [English manual](MANUAL.md) · [Manual en español](MANUAL.es.md) · [Factory shapes](PRESETS.csv) · [Example patch](../../patches/Bina%20Basic.vcv)
 

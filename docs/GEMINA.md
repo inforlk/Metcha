@@ -3,7 +3,7 @@
 **Gemina compatibility note (2.0.2):** Control and input IDs have been reordered. Patches created with earlier versions may need controls and cables reassigned. The bundled Gemina Basic patch has been updated; preset-bank data uses the original explicit mapping. [Panel ID reference](PANEL_IDS.md).
 
 
-**Dual wavetable oscillator for VCV Rack 2 · Version 2.0.3 (draft; VCV Library: 2.0.2) · GPL-3.0-or-later**
+**Dual wavetable oscillator for VCV Rack 2 · Version 2.0.3 · GPL-3.0-or-later**
 
 [VCV Library](https://library.vcvrack.com/Metcha) · [Download](https://github.com/inforlk/Metcha/releases) · [English manual](MANUAL.md) · [Manual en español](MANUAL.es.md) · [Factory presets](PRESETS.csv) · [Example patch](../patches/Gemina%20Basic.vcv)
 
@@ -35,7 +35,7 @@ Click the display or right-click the module and choose **8 - Panel Theme**. The 
 
 ## Getting started
 
-**2.0.3 introduces improved echo modes and documentation maintenance; it is under testing.** The current stable release in the VCV Library is [2.0.2](https://github.com/inforlk/Metcha/releases/tag/v2.0.2). Patches saved with 2.0.2 remain compatible. Back up patches before installing 2.0.3.
+**2.0.3 introduces improved echo modes and documentation maintenance.** Download it from GitHub for manual installation; check the VCV Library for its current version. Patches saved with 2.0.2 remain compatible. Back up patches before installing 2.0.3.
 
 For official Library releases, subscribe to [Metcha in the VCV Library](https://library.vcvrack.com/Metcha), then use **Library → Update all** in Rack and restart. GitHub packages are also available for manual installation.
 

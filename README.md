@@ -1,6 +1,6 @@
 # Metcha - Modules for VCV Rack 2
 
-**Version 2.0.3 · Draft for manual testing · GPL-3.0-or-later**
+**Version 2.0.3 · GPL-3.0-or-later**
 
 [VCV Library](https://library.vcvrack.com/Metcha) · [Downloads](https://github.com/inforlk/Metcha/releases) · [English manuals](docs/INDEX.md) · [Manuales en español](docs/INDEX.es.md) · [Changelog](CHANGELOG.md)
 
@@ -20,7 +20,7 @@ Three modules in one plugin, with matching Pure, Mono and Grid panel themes.
 
 ## Installation
 
-The official VCV Library release is **2.0.2**. Version 2.0.3 improves Gemina’s echo (Classic, Clean, Ambient and optional clock timing) and consolidates documentation; it is under testing and is not yet available in the Library.
+Version 2.0.3 is available on GitHub for manual installation. It improves Gemina’s echo (Classic, Clean, Ambient and optional clock timing) and consolidates documentation. For automatic updates, use the [VCV Library](https://library.vcvrack.com/Metcha), which may have an earlier version until its next update.
 
 1. Download one installer for your platform.
 2. In VCV Rack, select **Help → Open user folder**, then close Rack.
