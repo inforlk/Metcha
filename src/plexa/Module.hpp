@@ -60,6 +60,13 @@ static const SlotDefault SLOT_DEFAULTS[SLOTS] = {
 };
 static const int JOIN_DEFAULTS[SLOTS - 1] = {STRAIGHT, CROSS, STRAIGHT, CROSS, STRAIGHT};
 
+struct CurveLane {
+	Shape shape;
+	float depth = 0;
+	bool operator==(const CurveLane& o) const { return shape == o.shape && depth == o.depth; }
+};
+using CurveBank = std::array<std::array<CurveLane, TARGETS>, FX_COUNT>;
+
 struct Plexa : Module {
 	enum ParamId {
 		ENUMS(P1_PARAM, 6), ENUMS(P2_PARAM, 6), ENUMS(P3_PARAM, 6), ENUMS(DEPTH_PARAM, 6), ENUMS(MIX_PARAM, 6),
@@ -76,8 +83,11 @@ struct Plexa : Module {
 	enum LightId { LIGHTS_LEN };
 
 	// Estado de la interfaz. Las curvas llegan al audio por el buzón de cada ranura.
-	Shape shapes[SLOTS];
-	bool unsent[SLOTS] = {};
+	CurveBank banks[SLOTS];
+	int bankFx[SLOTS] = {}, bankTarget[SLOTS] = {};
+	std::atomic<unsigned> reorderRevision{0};
+	unsigned seenReorder = 0;
+	float previousL = 0, previousR = 0, fadeL = 0, fadeR = 0, fade = 0;
 	int grid[SLOTS] = {8, 8, 8, 8, 8, 8};
 	int selected = 0;
 	int theme = library().defaultTheme;
@@ -135,7 +145,7 @@ struct Plexa : Module {
 			std::string n = string::f("%d ", i + 1);
 			configSwitch(FX_PARAM + i, 0, FX_COUNT - 1, d.fx, n + "Effect", names);
 			for (int k = 0; k < 3; k++) configParam<EffectQuantity>(P1_PARAM + 6 * k + i, 0, 1, FX[d.fx].preset[k], n);
-			configParam(DEPTH_PARAM + i, -1, 1, d.depth, n + "Curve depth", "%", 0, 100)->description = "How far the curve moves its target; negative values invert it";
+			configParam(DEPTH_PARAM + i, -1, 1, d.depth, n + "Curve depth", "%", 0, 100)->description = "Depth of the selected curve; negative values invert it";
 			configParam(MIX_PARAM + i, 0, 1, d.mix, n + "Mix", "%", 0, 100);
 			configSwitch(PATH_PARAM + i, 0, 2, d.path, n + "Path", {"A", "B", "A+B"});
 			configSwitch(ON_PARAM + i, 0, 1, 1, n + "Active", {"Off", "On"});
@@ -167,14 +177,13 @@ struct Plexa : Module {
 		configInput(MIX_INPUT, "Dry / wet CV")->description = "±10 V, added to the knob";
 		configInput(RETURN_INPUT, "Return")->description = "Stereo (2 channels) from the external module";
 		configOutput(SEND_OUTPUT, "Send")->description = "Stereo (2 channels) to the external module. Used by the first slot set to EXT";
-		configOutput(CURVES_OUTPUT, "Curves")->description = "6 channels, one per slot, 0-10 V";
+		configOutput(CURVES_OUTPUT, "Curves")->description = "6 channels, selected curve of each slot, 0-10 V";
 		configOutput(LEFT_OUTPUT, "Left audio");
 		configOutput(RIGHT_OUTPUT, "Right audio");
 		configBypass(LEFT_INPUT, LEFT_OUTPUT);
 		configBypass(RIGHT_INPUT, RIGHT_OUTPUT);
 		defaults();
 		for (int i = 0; i < SLOTS; i++) {
-			engine.slot[i].shape.set(shapes[i]);
 			engine.slot[i].fx.setType(fxOf(i));
 		}
 		engine.seed = random::u32() | 1;
@@ -183,12 +192,83 @@ struct Plexa : Module {
 	void onSampleRateChange(const SampleRateChangeEvent& e) override { engine.setSampleRate(e.sampleRate); }
 
 	// ---- hilo de la interfaz
-	void setShape(int i, const Shape& s) {
-		shapes[i] = s;
-		unsent[i] = !engine.slot[i].mailbox.post(s);
+	int curveTarget(int i) { return clamp(int(params[TARGET_PARAM + i].getValue() + .5f), 0, TARGETS - 1); }
+	const Shape& activeShape(int i) const { return banks[i][bankFx[i]][bankTarget[i]].shape; }
+	void publishCurves(int i) {
+		auto& mailbox = engine.slot[i].curves;
+		auto& out = mailbox.writing();
+		out.effect = bankFx[i];
+		out.target = bankTarget[i];
+		for (int t = 0; t < TARGETS; t++) {
+			const auto& lane = banks[i][bankFx[i]][t];
+			out.shape[t].set(lane.shape);
+			out.depth[t] = lane.depth;
+		}
+		mailbox.publish();
 	}
-	void sendPending() {
-		for (int i = 0; i < SLOTS; i++) if (unsent[i]) unsent[i] = !engine.slot[i].mailbox.post(shapes[i]);
+	// The existing DEPTH knob is a proxy for the selected lane.
+	void syncSlot(int i) {
+		auto& d = params[DEPTH_PARAM + i];
+		auto& old = banks[i][bankFx[i]][bankTarget[i]];
+		int fx = fxOf(i), target = curveTarget(i);
+		float depth = clampf(safe(d.getValue()), -1, 1);
+		bool edited = old.depth != depth;
+		old.depth = depth;
+		if (fx != bankFx[i] || target != bankTarget[i]) {
+			bankFx[i] = fx;
+			bankTarget[i] = target;
+			d.setValue(banks[i][fx][target].depth);
+			edited = true;
+		}
+		if (edited) publishCurves(i);
+	}
+	void sendPending() { for (int i = 0; i < SLOTS; i++) syncSlot(i); }
+	void selectTarget(int i, int target) {
+		syncSlot(i);
+		params[TARGET_PARAM + i].setValue(clamp(target, 0, TARGETS - 1));
+		syncSlot(i);
+	}
+	void setShape(int i, const Shape& s) {
+		syncSlot(i);
+		banks[i][bankFx[i]][bankTarget[i]].shape = s;
+		publishCurves(i);
+	}
+	// Restore saved banks after parameters have been applied (load, undo, move).
+	void restoreCurves(int i) {
+		bankFx[i] = fxOf(i);
+		bankTarget[i] = curveTarget(i);
+		params[DEPTH_PARAM + i].setValue(banks[i][bankFx[i]][bankTarget[i]].depth);
+		publishCurves(i);
+	}
+	void moveSlot(int from, int to) {
+		if (from == to || from < 0 || from >= SLOTS || to < 0 || to >= SLOTS) return;
+		sendPending();
+		int direction = from < to ? 1 : -1;
+		for (int a = from; a != to; a += direction) {
+			int b = a + direction;
+			for (int base = P1_PARAM; base <= FREE_TIME_PARAM; base += SLOTS) {
+				float v = params[base + a].getValue();
+				params[base + a].setValue(params[base + b].getValue());
+				params[base + b].setValue(v);
+			}
+			std::swap(banks[a], banks[b]);
+			std::swap(grid[a], grid[b]);
+			auto& pattern = engine.pattern;
+			for (int k = 0; k < MAX_STEPS; k++) {
+				uint8_t v = pattern.level[a][k].load();
+				pattern.level[a][k] = pattern.level[b][k].load();
+				pattern.level[b][k] = v;
+			}
+			uint32_t f = pattern.flipped[a].load();
+			pattern.flipped[a] = pattern.flipped[b].load();
+			pattern.flipped[b] = f;
+			bool lock = pattern.locked[a].load();
+			pattern.locked[a] = pattern.locked[b].load();
+			pattern.locked[b] = lock;
+		}
+		for (int i = std::min(from, to); i <= std::max(from, to); i++) restoreCurves(i);
+		selected = to;
+		reorderRevision.fetch_add(1, std::memory_order_release);
 	}
 	void setRow(int slot, const char* steps) {
 		for (int k = 0; k < MAX_STEPS; k++) engine.pattern.level[slot][k] = steps[k] == '1' ? 100 : 0;
@@ -196,7 +276,11 @@ struct Plexa : Module {
 	}
 	void defaults() {
 		for (int i = 0; i < SLOTS; i++) {
-			setShape(i, defaultShape(i));
+			banks[i] = CurveBank{};
+			auto& lane = banks[i][fxOf(i)][curveTarget(i)];
+			lane.shape = defaultShape(i);
+			lane.depth = params[DEPTH_PARAM + i].getValue();
+			restoreCurves(i);
 			setRow(i, SLOT_DEFAULTS[i].steps);
 			engine.pattern.locked[i] = false;
 			grid[i] = 8;
@@ -206,17 +290,20 @@ struct Plexa : Module {
 	}
 	// Pone un efecto con sus ajustes de partida. El cambio se deshace como cualquier mando.
 	void loadFx(int slot, int fx) {
+		syncSlot(slot);
 		if (fx == fxOf(slot)) return;
 		params[FX_PARAM + slot].setValue(fx);
 		for (int k = 0; k < 3; k++) params[P1_PARAM + 6 * k + slot].setValue(FX[fx].preset[k]);
 		params[MIX_PARAM + slot].setValue(FX[fx].mix);
+		syncSlot(slot);
 	}
 	// Recorrido sencillo: todo en serie, sin pasos ni curvas.
 	void cleanChain() {
 		for (int i = 0; i < SLOTS; i++) {
 			params[PATH_PARAM + i].setValue(PATH_BOTH);
 			params[ON_PARAM + i].setValue(0);
-			params[DEPTH_PARAM + i].setValue(0);
+			for (auto& effect : banks[i]) for (auto& lane : effect) lane.depth = 0;
+			restoreCurves(i);
 			if (i < SLOTS - 1) params[JOIN_PARAM + i].setValue(STRAIGHT);
 			for (int k = 0; k < MAX_STEPS; k++) engine.pattern.level[i][k] = 100;
 			engine.pattern.flipped[i] = 0;
@@ -240,8 +327,10 @@ struct Plexa : Module {
 			params[FX_PARAM + i].setValue(fx);
 			for (int k = 0; k < 3; k++) params[P1_PARAM + 6 * k + i].setValue(clamp(FX[fx].preset[k] + (roll() - .5f) * .6f, 0.f, 1.f));
 			params[MIX_PARAM + i].setValue(clamp(FX[fx].mix - roll() * .3f, .15f, 1.f));
-			params[DEPTH_PARAM + i].setValue(roll() - .5f);
 			params[TARGET_PARAM + i].setValue(roll() < .75f ? 0 : 1);
+			banks[i] = CurveBank{};
+			banks[i][fx][curveTarget(i)].depth = roll() - .5f;
+			restoreCurves(i);
 			params[PATH_PARAM + i].setValue(random::u32() % 3);
 			params[MODE_PARAM + i].setValue(roll() < .6f ? SYNC : TRIG);
 			params[RATE_PARAM + i].setValue((2 + random::u32() % 11) / 16.f);
@@ -260,11 +349,24 @@ struct Plexa : Module {
 		}
 	}
 	json_t* dataToJson() override {
+		sendPending();
 		json_t* root = json_object();
 		json_t* list = json_array();
 		for (int i = 0; i < SLOTS; i++) {
 			json_t* j = json_object();
-			json_object_set_new(j, "points", shapeToJson(shapes[i]));
+			json_object_set_new(j, "points", shapeToJson(activeShape(i)));
+			json_t* effects = json_array();
+			for (const auto& effect : banks[i]) {
+				json_t* lanes = json_array();
+				for (const auto& lane : effect) {
+					json_t* entry = json_object();
+					json_object_set_new(entry, "points", shapeToJson(lane.shape));
+					json_object_set_new(entry, "depth", json_real(lane.depth));
+					json_array_append_new(lanes, entry);
+				}
+				json_array_append_new(effects, lanes);
+			}
+			json_object_set_new(j, "curveBanks", effects);
 			json_object_set_new(j, "grid", json_integer(grid[i]));
 			json_t* row = json_array();
 			for (auto& l : engine.pattern.level[i]) json_array_append_new(row, json_integer(l.load()));
@@ -286,8 +388,24 @@ struct Plexa : Module {
 		for (int i = 0; i < SLOTS; i++) {
 			json_t* j = json_array_get(list, i);
 			if (!j) continue;
-			Shape s;
-			if (shapeFromJson(json_object_get(j, "points"), s)) setShape(i, s);
+			json_t* effects = json_object_get(j, "curveBanks");
+			banks[i] = CurveBank{};
+			if (json_is_array(effects)) {
+				for (int fx = 0; fx < FX_COUNT; fx++) for (int t = 0; t < TARGETS; t++) {
+					json_t* entry = json_array_get(json_array_get(effects, fx), t);
+					auto& lane = banks[i][fx][t];
+					shapeFromJson(json_object_get(entry, "points"), lane.shape);
+					lane.depth = clampf(safe(float(json_number_value(json_object_get(entry, "depth")))), -1, 1);
+				}
+			}
+			else {
+				// Old patches stored only the selected destination.
+				auto& lane = banks[i][fxOf(i)][curveTarget(i)];
+				lane.shape = defaultShape(i);
+				shapeFromJson(json_object_get(j, "points"), lane.shape);
+				lane.depth = clampf(safe(params[DEPTH_PARAM + i].getValue()), -1, 1);
+			}
+			restoreCurves(i);
 			int g = json_integer_value(json_object_get(j, "grid"));
 			if (g >= 1 && g <= 32) grid[i] = g;
 			json_t* row = json_object_get(j, "steps");
@@ -360,6 +478,20 @@ struct Plexa : Module {
 
 		float l, r;
 		engine.process(left, right, leftRight(backLeft, backRight), pulse, reset, &l, &r);
+		unsigned revision = reorderRevision.load(std::memory_order_acquire);
+		if (revision != seenReorder) {
+			seenReorder = revision;
+			fadeL = previousL - l;
+			fadeR = previousR - r;
+			fade = 1;
+		}
+		if (fade > 0) {
+			l += fadeL * fade;
+			r += fadeR * fade;
+			fade = std::max(0.f, fade - args.sampleTime / .005f);
+		}
+		previousL = l;
+		previousR = r;
 		outputs[LEFT_OUTPUT].setVoltage(l * 5);
 		outputs[RIGHT_OUTPUT].setVoltage(r * 5);
 		const f4 send = engine.send;

@@ -3,6 +3,7 @@
 #include "Fx.hpp"
 #include "Shape.hpp"
 #include <atomic>
+#include <array>
 
 namespace plexa {
 
@@ -59,6 +60,27 @@ struct ShapeMailbox {
 		std::copy(slot.p, slot.p + slot.n, out.p);
 		state.store(IDLE);
 		return true;
+	}
+};
+
+// A complete active-effect bank, published without locks or allocations in audio.
+struct AudioCurves {
+	int effect = -1, target = 0;
+	AudioShape shape[TARGETS];
+	float depth[TARGETS] = {};
+};
+// Single producer / single consumer triple buffer. A newer edit replaces a
+// pending one, but neither side ever touches the other's current buffer.
+struct CurveMailbox {
+	AudioCurves buffers[3];
+	std::atomic<int> middle{1};
+	int writer = 2, reader = 0;
+	AudioCurves& writing() { return buffers[writer]; }
+	void publish() { writer = middle.exchange(writer | 4) & 3; }
+	const AudioCurves& read(bool& changed) {
+		changed = (middle.load(std::memory_order_acquire) & 4) != 0;
+		if (changed) reader = middle.exchange(reader) & 3;
+		return buffers[reader];
 	}
 };
 
@@ -163,6 +185,8 @@ struct Slot {
 	Fx fx;
 	AudioShape shape;
 	ShapeMailbox mailbox;
+	CurveMailbox curves;
+	int segments[TARGETS] = {};
 	SlotSettings set;
 	bool stepOpen = false, open = false;
 	double phase = 0, captureBeat = 0;
@@ -178,11 +202,12 @@ struct Slot {
 	f4 lanes = {};         // 1 en los carriles que pasan por la ranura
 	f4 lanesInc = {};
 
-	float read(float x) {
+	static float readShape(const AudioShape& shape, int& segment, float x) {
 		if (segment > shape.n - 2 || x < shape.p[segment].x) segment = 0;
 		while (segment < shape.n - 2 && x >= shape.p[segment + 1].x) segment++;
 		return segmentValue(shape.p[segment], shape.p[segment + 1], x);
 	}
+	float read(float x) { return readShape(shape, segment, x); }
 
 	// Una vez por bloque.
 	void control(double beats, double beatDelta, double beat, double dt, bool restarted, int n) {
@@ -216,7 +241,14 @@ struct Slot {
 				else phase -= std::floor(phase);
 			}
 		}
-		float v = curve = read(float(phase));
+		bool changed;
+		const auto& bank = curves.read(changed);
+		if (changed) for (auto& index : segments) index = 0;
+		bool independent = bank.effect >= 0;
+		bool matching = bank.effect == set.fx;
+		int target = matching ? bank.target : set.target;
+		curve = matching ? readShape(bank.shape[target], segments[target], float(phase))
+			: independent ? 0.f : read(float(phase));
 
 		// Cambio de efecto: se funde a la señal limpia, se cambia y se vuelve.
 		if (set.fx != fx.type) {
@@ -244,9 +276,22 @@ struct Slot {
 		}
 
 		float depth = set.depth, mix = set.mix, p[3] = {set.p[0], set.p[1], set.p[2]};
-		if (set.cvTarget == 4) depth = std::max(-1.f, std::min(1.f, depth + set.cv));
-		else (set.cvTarget == 3 ? mix : p[set.cvTarget]) += set.cv;
-		(set.target == 3 ? mix : p[set.target]) += depth * v;
+		if (set.cvTarget != 4) (set.cvTarget == 3 ? mix : p[set.cvTarget]) += set.cv;
+		if (matching) {
+			for (int t = 0; t < TARGETS; t++) {
+				// The panel knob edits the selected lane. During a selection change,
+				// use the published depth until the control and bank agree.
+				float d = t == target && set.target == target ? depth : bank.depth[t];
+				if (t == target && set.cvTarget == 4) d = clampf(d + set.cv, -1, 1);
+				if (d == 0) continue;
+				float v = t == target ? curve : readShape(bank.shape[t], segments[t], float(phase));
+				(t == 3 ? mix : p[t]) += d * v;
+			}
+		}
+		else if (!independent) {
+			if (set.cvTarget == 4) depth = clampf(depth + set.cv, -1, 1);
+			(set.target == 3 ? mix : p[set.target]) += depth * curve;
+		}
 		for (auto& x : p) x = clamp1(x);
 		mix = clamp1(mix);
 		if (!primed) mixNow = mix;

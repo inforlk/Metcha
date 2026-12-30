@@ -108,16 +108,14 @@ struct PlexaWidget : ModuleWidget {
 		}));
 		menu->addChild(createBoolPtrMenuItem("Snap points to grid (Ctrl inverts it)", "", &m->snap));
 		menu->addChild(createMenuItem("Start from a clean chain", "", [=]() {
-			ParamSnapshot params;
-			PatternChange* h = new PatternChange;
-			params.take(m);
+			auto* h = new PlexaEdit;
 			h->moduleId = m->id;
+			h->name = "clean Plexa chain";
 			h->before.take(m);
 			m->cleanChain();
 			h->after.take(m);
-			auto* all = params.diff(m, "clean Plexa chain");
-			all->push(h);
-			APP->history->push(all);
+			if (h->before == h->after) delete h;
+			else APP->history->push(h);
 		}));
 	}
 };

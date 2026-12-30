@@ -9,29 +9,6 @@ static const unsigned THEME_LCD_RGB[] = {0xe9f0fa, 0xffe1aa, 0x62e6d5};
 static const int GRIDS[] = {1, 2, 3, 4, 6, 8, 12, 16, 24, 32};
 inline NVGcolor rgb(unsigned c) { return nvgRGB((c >> 16) & 255, (c >> 8) & 255, c & 255); }
 
-// Todos los mandos a la vez: al soltar el ratón se guarda en el historial lo que haya cambiado.
-struct ParamSnapshot {
-	std::vector<float> values;
-	void take(Plexa* m) {
-		values.resize(m->params.size());
-		for (size_t i = 0; i < values.size(); i++) values[i] = m->params[i].getValue();
-	}
-	history::ComplexAction* diff(Plexa* m, const std::string& name) const {
-		auto* all = new history::ComplexAction;
-		all->name = name;
-		for (size_t i = 0; i < values.size() && i < m->params.size(); i++) {
-			float now = m->params[i].getValue();
-			if (now == values[i]) continue;
-			auto* h = new history::ParamChange;
-			h->moduleId = m->id;
-			h->paramId = i;
-			h->oldValue = values[i];
-			h->newValue = now;
-			all->push(h);
-		}
-		return all;
-	}
-};
 struct PatternSnapshot {
 	uint8_t level[SLOTS][MAX_STEPS];
 	uint32_t flipped[SLOTS];
@@ -58,24 +35,60 @@ struct PatternSnapshot {
 		return true;
 	}
 };
-struct PatternChange : history::ModuleAction {
-	PatternSnapshot before, after;
-	void apply(const PatternSnapshot& s) {
-		auto* m = dynamic_cast<Plexa*>(APP->engine->getModule(moduleId));
-		if (m) s.apply(m);
+// A single history action restores parameters and the associated curve banks
+// together, rather than replaying individual parameter changes in the wrong order.
+struct EditSnapshot {
+	std::array<float, Plexa::PARAMS_LEN> params;
+	PatternSnapshot pattern;
+	std::array<CurveBank, SLOTS> banks;
+	std::array<int, SLOTS> grid;
+	int selected = 0;
+	void take(Plexa* m) {
+		m->sendPending();
+		for (int i = 0; i < Plexa::PARAMS_LEN; i++) params[i] = m->params[i].getValue();
+		pattern.take(m);
+		for (int i = 0; i < SLOTS; i++) {
+			banks[i] = m->banks[i];
+			grid[i] = m->grid[i];
+		}
+		selected = m->selected;
 	}
-	void undo() override { apply(before); }
-	void redo() override { apply(after); }
+	bool operator==(const EditSnapshot& o) const {
+		return params == o.params && pattern == o.pattern && banks == o.banks && grid == o.grid;
+	}
+	void apply(Plexa* m, const EditSnapshot& other, bool reorder) const {
+		m->sendPending();
+		for (int i = 0; i < Plexa::PARAMS_LEN; i++)
+			if (params[i] != other.params[i]) m->params[i].setValue(params[i]);
+		for (int i = 0; i < SLOTS; i++) {
+			bool changed = !(banks[i] == other.banks[i])
+				|| params[Plexa::FX_PARAM+i] != other.params[Plexa::FX_PARAM+i]
+				|| params[Plexa::TARGET_PARAM+i] != other.params[Plexa::TARGET_PARAM+i];
+			if (changed) {
+				m->banks[i] = banks[i];
+				m->restoreCurves(i);
+			}
+			if (grid[i] != other.grid[i]) m->grid[i] = grid[i];
+			for (int k = 0; k < MAX_STEPS; k++)
+				if (pattern.level[i][k] != other.pattern.level[i][k]) m->engine.pattern.level[i][k] = pattern.level[i][k];
+			if (pattern.flipped[i] != other.pattern.flipped[i]) m->engine.pattern.flipped[i] = pattern.flipped[i];
+			if (pattern.locked[i] != other.pattern.locked[i]) m->engine.pattern.locked[i] = pattern.locked[i];
+		}
+		if (reorder) {
+			m->selected = selected;
+			m->reorderRevision.fetch_add(1, std::memory_order_release);
+		}
+	}
 };
-struct ShapeChange : history::ModuleAction {
-	int slot = 0;
-	Shape before, after;
-	void apply(const Shape& s) {
+struct PlexaEdit : history::ModuleAction {
+	EditSnapshot before, after;
+	bool reorder = false;
+	void apply(const EditSnapshot& s, const EditSnapshot& other) {
 		auto* m = dynamic_cast<Plexa*>(APP->engine->getModule(moduleId));
-		if (m) m->setShape(slot, s);
+		if (m) s.apply(m, other, reorder);
 	}
-	void undo() override { apply(before); }
-	void redo() override { apply(after); }
+	void undo() override { apply(before, after); }
+	void redo() override { apply(after, before); }
 };
 
 struct Display : widget::OpaqueWidget {
@@ -85,9 +98,7 @@ struct Display : widget::OpaqueWidget {
 	bool fieldMoved = false;
 	float fieldTravel = 0; // píxeles de arrastre aún sin convertir en pasos
 	Vec press, cursor;     // ratón, en píxeles del widget
-	ParamSnapshot paramsBefore;
-	PatternSnapshot patternBefore;
-	Shape shapesBefore[SLOTS];
+	EditSnapshot before;
 	std::string notice;
 	double noticeUntil = 0;
 
@@ -98,6 +109,10 @@ struct Display : widget::OpaqueWidget {
 	int selected() const { return module ? module->selected : 3; }
 	float value(int param) const { return module->params[param].getValue(); }
 	void set(int param, float v) {
+		if (param >= Plexa::TARGET_PARAM && param < Plexa::TARGET_PARAM + SLOTS) {
+			module->selectTarget(param - Plexa::TARGET_PARAM, int(std::round(v)));
+			return;
+		}
 		auto* q = module->paramQuantities[param];
 		q->setImmediateValue(clamp(v, q->getMinValue(), q->getMaxValue()));
 	}
@@ -108,32 +123,16 @@ struct Display : widget::OpaqueWidget {
 	bool noticing() const { return system::getTime() < noticeUntil; }
 
 	// ---- deshacer: se envuelve cualquier cambio entre begin() y end()
-	void begin() {
-		paramsBefore.take(module);
-		patternBefore.take(module);
-		for (int i = 0; i < SLOTS; i++) shapesBefore[i] = module->shapes[i];
-	}
-	void end(const std::string& name) {
-		auto* all = paramsBefore.diff(module, name);
-		PatternSnapshot now;
-		now.take(module);
-		if (!(now == patternBefore)) {
-			auto* h = new PatternChange;
-			h->moduleId = module->id;
-			h->before = patternBefore;
-			h->after = now;
-			all->push(h);
-		}
-		for (int i = 0; i < SLOTS; i++) if (!(module->shapes[i] == shapesBefore[i])) {
-			auto* h = new ShapeChange;
-			h->moduleId = module->id;
-			h->slot = i;
-			h->before = shapesBefore[i];
-			h->after = module->shapes[i];
-			all->push(h);
-		}
-		if (all->isEmpty()) delete all;
-		else APP->history->push(all);
+	void begin() { before.take(module); }
+	void end(const std::string& name, bool reorder = false) {
+		auto* h = new PlexaEdit;
+		h->name = name;
+		h->moduleId = module->id;
+		h->before = before;
+		h->after.take(module);
+		h->reorder = reorder;
+		if (h->before == h->after && !reorder) delete h;
+		else APP->history->push(h);
 	}
 	void edit(const std::string& name, std::function<void()> f) {
 		begin();

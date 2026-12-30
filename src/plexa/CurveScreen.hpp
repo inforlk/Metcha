@@ -20,7 +20,7 @@ struct CurveScreen : Display {
 	int shapeAt = -1;
 	Shape preview = defaultShape(3);
 
-	const Shape& shape() const { return module ? module->shapes[selected()] : preview; }
+	const Shape& shape() const { return module ? module->activeShape(selected()) : preview; }
 	int grid() const { return module ? module->grid[selected()] : 8; }
 	float px(float x) const { return LEFT + (box.size.x - 2 * LEFT) * x; }
 	float py(float y) const { return box.size.y - BOTTOM - (box.size.y - BOTTOM - TOP) * y; }
@@ -77,7 +77,7 @@ struct CurveScreen : Display {
 		float y = clamp(uy(cursor.y), 0.f, 1.f);
 		if (snapping()) y = std::round(y * 8) / 8;
 		int cell = clamp(int(std::floor(ux(cursor.x) * n)), 0, n - 1);
-		Shape s = module->shapes[slot];
+		Shape s = module->activeShape(slot);
 		int dir = cell >= lastCell ? 1 : -1, count = std::abs(cell - lastCell);
 		// Con un gesto rápido se rellenan también las casillas intermedias.
 		for (int k = count ? 1 : 0; k <= count; k++) {
@@ -169,7 +169,7 @@ struct CurveScreen : Display {
 			paintSteps();
 			return;
 		}
-		Shape s = module->shapes[slot];
+		Shape s = module->activeShape(slot);
 		if (grab.i >= (int) s.p.size()) return;
 		if (grab.kind == POINT) {
 			Vec t = target();

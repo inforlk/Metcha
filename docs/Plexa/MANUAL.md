@@ -2,13 +2,13 @@
 
 [Español](MANUAL.es.md)
 
-Stereo multi-effect, 28 HP. Six slots on two paths that can cross, each slot with one effect, one drawable curve and one row of the step sequencer.
+Stereo multi-effect, 28 HP. Six slots on two paths that can cross, each slot with one effect, four independent drawable curves and one row of the step sequencer.
 
 ## How it works
 
 1. The input feeds two paths, **A** and **B**. Each slot processes A, B or both.
 2. A slot is **open** while its sequencer row plays a step or its GATE input is high. Closed slots let the sound through untouched. Delay, reverb and EXT keep their tail when they close.
-3. Each slot's **curve** moves one of its settings, by the amount set with DEPTH.
+3. Each slot has four **curves**, one for each of its three effect settings and MIX. They can modulate simultaneously.
 4. At the end, the balance slider mixes A and B, and **MIX** blends the result with the dry input.
 
 ## The mouse on the screens
@@ -25,9 +25,11 @@ Click a value to act, or press it and drag up or down to change it, as in Quater
 | Slider on the right | Centers the balance | Up is A, down is B |
 | Knob names | Selects the slot | - |
 
+Drag an effect name horizontally to insert it at another slot; the intervening effects shift. Its settings, path, curves, grid and sequencer row move with it. Physical CV/GATE jacks and joins remain at their positions. Undo/redo treats the move as one action. Vertical dragging still selects effects.
+
 ### CURVE screen
 
-Shows the curve of the selected slot. Touching a knob or a slot selects it.
+Shows the selected target of the selected slot. Touch a knob or slot to select it, then use → target to switch between the three effect settings and MIX. Each target remembers its own drawing and DEPTH; previously enabled targets continue to modulate when you switch. Each effect type retains its curves and depths if you switch to another effect and back. New targets start with zero depth. Rate, mode and phase remain shared within the slot. All curves are saved in the patch; older patches restore their original selected curve and depth.
 
 | Header | Click | Drag up/down |
 |---|---|---|
@@ -88,7 +90,7 @@ DELAY and STUTTER times are clock divisions, or milliseconds from the slot menu 
 
 ## Panel controls
 
-- **DEPTH**: how far the curve moves its target. Negative values invert it; at the center the curve does nothing.
+- **DEPTH**: how far the selected curve moves its target. Negative values invert it; at the center the curve does nothing.
 - **MIX** (slot): dry/wet of that effect.
 - **CV**: ±10 V cover the whole range. By default it moves the first setting; choose another one in the slot menu.
 - **GATE**: opens the slot while high, even on empty steps.
@@ -98,7 +100,7 @@ DELAY and STUTTER times are clock divisions, or milliseconds from the slot menu 
 - **VARY**: each trigger creates a new variation.
 - **SCENE**: reserved for a later version. It does nothing yet.
 - **MIX** and its **CV**: dry/wet of the whole module.
-- **CURVES**: the six curves on one polyphonic cable, 0-10 V.
+- **CURVES**: the selected curve of each of the six slots on one polyphonic cable, 0-10 V.
 - **OUT L / R**: stereo output.
 
 ## Module menu

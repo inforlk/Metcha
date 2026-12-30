@@ -6,16 +6,16 @@
 
 ![Metcha Plexa in VCV Rack, Pure theme](../../res/Plexa/preview.png)
 
-Plexa is a 28 HP stereo multi-effect. Six slots sit on two paths that can run straight, cross or mix between one slot and the next. Every slot has its own drawable curve and its own row in a 32-step sequencer. It shares its look with [Gemina](../GEMINA.md), [Quaterna](../Quaterna/OVERVIEW.md) and [Bina](../Bina/OVERVIEW.md).
+Plexa is a 28 HP stereo multi-effect. Six slots sit on two paths that can run straight, cross or mix between one slot and the next. Every slot has four independent drawable curves and its own row in a 32-step sequencer. It shares its look with [Gemina](../GEMINA.md), [Quaterna](../Quaterna/OVERVIEW.md) and [Bina](../Bina/OVERVIEW.md).
 
 ## Features
 
 | Sound | Movement |
 |---|---|
-| Filter, formant, comb, drive, crush, phaser, chorus, pitch, delay, reverb, stutter and amp | One curve per slot, drawn with the mouse, with 31 factory shapes |
+| Filter, formant, comb, drive, crush, phaser, chorus, pitch, delay, reverb, stutter and amp | Four independent curves per effect and slot, drawn with the mouse, with 31 factory shapes |
 | External insert: send any slot to other modules and back | 32 steps with probability, swing and variations |
 | Paths A and B: straight, crossed or mixed after every slot | Curves follow the clock, the steps or run free in Hz |
-| Balance A/B, dry/wet per slot and overall | CV and GATE per slot, polyphonic output of the six curves |
+| Balance A/B, dry/wet per slot and overall | CV and GATE per slot, polyphonic output of the six selected curves |
 
 ## Three panel themes
 
@@ -29,7 +29,7 @@ Right-click the panel to choose **Pure** (graphite, default), **Mono** (ivory) o
 2. In VCV Rack, select **Help → Open user folder**, close Rack, and put the `.vcvplugin` file for your system in the `plugins-<os>-<cpu>` folder.
 3. Restart Rack and search for **Plexa** by **Metcha**.
 4. Connect a sound to **IN L** (and **IN R**) and take it from **OUT L / R**. The factory settings already play.
-5. Press an effect name and drag up or down to change it. Click a slot number to turn it off.
+5. Press an effect name and drag up or down to change it; drag horizontally to reorder the chain. Click a slot number to turn it off.
 6. Connect your clock to **CLOCK**, one pulse per quarter note.
 
 ## Mouse

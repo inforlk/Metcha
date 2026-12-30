@@ -12,6 +12,8 @@ struct RouteScreen : Display {
 	float seen[SLOTS][2];
 	double changed[SLOTS][2] = {};
 	float nodeStart = 0;
+	Vec nameTravel;
+	int dragDirection = 0, dropSlot = -1; // 1 horizontal, 2 vertical
 
 	RouteScreen() { for (auto& s : seen) s[0] = s[1] = NAN; }
 	float cx(int i) const { return mm2px(L::COLUMN[i]); }
@@ -91,7 +93,55 @@ struct RouteScreen : Display {
 		if (e.button != GLFW_MOUSE_BUTTON_LEFT) return;
 		e.consume(this);
 		press = e.pos;
+		nameTravel = Vec(0, 0);
+		dragDirection = 0;
+		dropSlot = -1;
 		pressField(e.pos);
+	}
+	void onDragMove(const DragMoveEvent& e) override {
+		if (!module || e.button != GLFW_MOUSE_BUTTON_LEFT || field < NAME || field >= NAME + SLOTS) {
+			Display::onDragMove(e);
+			return;
+		}
+		nameTravel = nameTravel.plus(e.mouseDelta);
+		if (!dragDirection) {
+			if (std::max(std::fabs(nameTravel.x), std::fabs(nameTravel.y)) < 4) return;
+			dragDirection = std::fabs(nameTravel.x) > std::fabs(nameTravel.y) ? 1 : 2;
+			if (dragDirection == 2) {
+				fieldTravel = -nameTravel.y;
+				fieldMoved = true;
+				dragField(field, fieldTravel);
+				return;
+			}
+		}
+		if (dragDirection == 1) {
+			fieldMoved = true;
+			dropSlot = columnAt(press.x + nameTravel.x);
+		}
+		else Display::onDragMove(e);
+	}
+	void onDragEnd(const DragEndEvent& e) override {
+		if (module && e.button == GLFW_MOUSE_BUTTON_LEFT && dragDirection == 1 && field >= NAME && field < NAME + SLOTS) {
+			int from = field - NAME, to = dropSlot;
+			field = 0;
+			dragDirection = 0;
+			dropSlot = -1;
+			if (to >= 0 && to != from) {
+				module->moveSlot(from, to);
+				end("Move Plexa effect", true);
+			}
+			return;
+		}
+		Display::onDragEnd(e);
+		dragDirection = 0;
+		dropSlot = -1;
+	}
+	void motion(NVGcontext* vg) override {
+		if (dropSlot < 0 || dragDirection != 1) return;
+		float x = cx(dropSlot);
+		frame(vg, x - half() + 2, 1, 2 * half() - 4, box.size.y - 2, 2, accent(), 1.8f);
+		box_(vg, x - half() + 3, 1, 2 * half() - 6, 14, 2, nvgRGB(15, 20, 24));
+		text(vg, x, 8, string::f("MOVE TO %d", dropSlot + 1), NVG_ALIGN_CENTER, accent(), 2 * half() - 7, 8.f);
 	}
 
 	// ---- dibujo

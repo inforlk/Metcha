@@ -4,6 +4,8 @@
 
 ## 2.0.4
 
+- Plexa: independent drawable curves and depths for all four targets of every effect in each slot; simultaneous modulation, patch persistence and legacy migration. Drag effect names horizontally to insert them anywhere in the chain, moving settings, path, curve banks and sequencer rows together with undo/redo. Existing IDs and panel artwork unchanged.
+
 - Integrated into the Metcha 2.0.4 collection (plugin slug Metcha, module slug Plexa). Preserved all panel IDs and DSP; updated example patch and documentation.
 
 ## 2.0.0

@@ -4,6 +4,8 @@
 
 ## 2.0.4 (private draft)
 
+- Plexa: curvas dibujables y profundidades independientes para los cuatro destinos de cada efecto y ranura; modulación simultánea, guardado en patches y migración de patches anteriores. Arrastra los nombres de los efectos horizontalmente para insertarlos en cualquier posición, moviendo sus ajustes, camino, bancos de curvas y filas del secuenciador, con deshacer/rehacer. Identificadores y panel sin cambios.
+
 - Incorporado Plexa a la colección Metcha: multiefecto estéreo de 28 HP con seis ranuras, dos caminos entrelazados, doce efectos más inserto externo, curvas dibujables y secuenciador de 32 pasos. Se conservan los IDs de controles y temas; adaptado el patch de ejemplo a Metcha/Plexa.
 
 - Gemina: menú de presets reorganizado en ocho apartados numerados, con exploración, categorías alfabéticas, favoritos, recientes, preescucha, selección aleatoria, gestión e INIT. La restauración de fábrica se encuentra en Manage presets; se conservan los datos y el funcionamiento.

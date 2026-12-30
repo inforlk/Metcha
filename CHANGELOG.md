@@ -4,6 +4,8 @@
 
 ## 2.0.4 (private draft)
 
+- Plexa: independent drawable curves and depths for all four targets of every effect in each slot; simultaneous modulation, patch persistence and legacy migration. Drag effect names horizontally to insert them anywhere in the chain, moving settings, path, curve banks and sequencer rows together with undo/redo. Existing IDs and panel artwork unchanged.
+
 - Added Plexa to the Metcha collection: a 28 HP stereo multi-effect with six slots, two interwoven paths, twelve effects plus external insert, drawable curves and a 32-step sequencer. Preserved Plexa control IDs and panel themes; migrated the bundled patch to Metcha/Plexa.
 
 - Gemina: reorganized the preset menu into eight numbered sections, with separate browsing, alphabetical categories, favorites, recent sounds, preview, random selection, management and INIT. Factory reset is in Manage presets; all preset data and behavior are preserved.

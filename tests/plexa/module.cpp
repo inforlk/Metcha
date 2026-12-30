@@ -47,8 +47,42 @@ int main() {
 	{ Q m, k; for (int i = 0; i < 6; i++) { m.setShape(i, factoryShapes()[i * 5 + 1].shape); m.grid[i] = 4 + i; m.engine.pattern.level[i][i * 5] = 35 + i; m.engine.pattern.flipped[i] = 0x80000001u + i; m.engine.pattern.locked[i] = i & 1; }
 	  m.theme = 2; m.ppqn = 24; m.bpm = 133; m.snap = true; m.selected = 4;
 	  json_t* j = m.dataToJson(); char* s = json_dumps(j, 0); json_decref(j); json_error_t e; j = json_loads(s, 0, &e); free(s); k.dataFromJson(j); json_decref(j);
-	  for (int i = 0; i < 6; i++) { CHECK(k.shapes[i] == m.shapes[i] && k.grid[i] == m.grid[i]); for (int n = 0; n < 32; n++) CHECK(k.engine.pattern.level[i][n] == m.engine.pattern.level[i][n]); CHECK(k.engine.pattern.flipped[i] == m.engine.pattern.flipped[i] && k.engine.pattern.locked[i] == m.engine.pattern.locked[i]); }
+	  for (int i = 0; i < 6; i++) { CHECK(k.activeShape(i) == m.activeShape(i) && k.grid[i] == m.grid[i]); for (int n = 0; n < 32; n++) CHECK(k.engine.pattern.level[i][n] == m.engine.pattern.level[i][n]); CHECK(k.engine.pattern.flipped[i] == m.engine.pattern.flipped[i] && k.engine.pattern.locked[i] == m.engine.pattern.locked[i]); }
 	  CHECK(k.theme == 2 && k.ppqn == 24 && k.bpm == 133 && k.snap && k.selected == 4); }
+	// Independent targets, effect recall, persistence, legacy migration and insertion.
+	{ Q m;
+	  Shape cutoff = shapeNamed("Saw up"), reso = shapeNamed("Triangle"), mix = shapeNamed("Square");
+	  m.selectTarget(0, 0); m.setShape(0, cutoff); m.params[Q::DEPTH_PARAM].setValue(.65f);
+	  m.selectTarget(0, 1); m.setShape(0, reso); m.params[Q::DEPTH_PARAM].setValue(-.4f);
+	  m.selectTarget(0, 3); m.setShape(0, mix); m.params[Q::DEPTH_PARAM].setValue(.2f);
+	  m.selectTarget(0, 0); CHECK(m.activeShape(0) == cutoff && m.params[Q::DEPTH_PARAM].getValue() == .65f);
+	  m.loadFx(0, DRIVE); CHECK(m.params[Q::DEPTH_PARAM].getValue() == 0);
+	  m.setShape(0, mix); m.params[Q::DEPTH_PARAM].setValue(.3f);
+	  m.loadFx(0, FILTER); CHECK(m.activeShape(0) == cutoff && m.params[Q::DEPTH_PARAM].getValue() == .65f);
+	  m.selectTarget(0, 1); CHECK(m.activeShape(0) == reso && m.params[Q::DEPTH_PARAM].getValue() == -.4f);
+	  m.grid[0] = 12; m.engine.pattern.level[0][7] = 37; m.engine.pattern.locked[0] = true;
+	  m.params[Q::JOIN_PARAM].setValue(CROSS);
+	  EditSnapshot before, after; before.take(&m);
+	  m.moveSlot(0, 5); after.take(&m);
+	  CHECK(m.fxOf(5) == FILTER && m.fxOf(0) == DRIVE && m.selected == 5);
+	  CHECK(m.activeShape(5) == reso && m.params[Q::DEPTH_PARAM + 5].getValue() == -.4f);
+	  CHECK(m.grid[5] == 12 && m.engine.pattern.level[5][7] == 37 && m.engine.pattern.locked[5]);
+	  CHECK(int(m.params[Q::JOIN_PARAM].getValue()) == CROSS);
+	  before.apply(&m, after, true); CHECK(m.fxOf(0) == FILTER && m.banks[0] == before.banks[0]);
+	  after.apply(&m, before, true); CHECK(m.fxOf(5) == FILTER && m.banks[5] == after.banks[5]);
+	  Q restored;
+	  for (int i = 0; i < Q::PARAMS_LEN; i++) restored.params[i].setValue(m.params[i].getValue());
+	  json_t* j = m.dataToJson(); restored.dataFromJson(j);
+	  CHECK(restored.banks[5] == m.banks[5]); restored.loadFx(5, DRIVE);
+	  restored.selectTarget(5, 0); CHECK(restored.activeShape(5) == mix && restored.params[Q::DEPTH_PARAM+5].getValue() == .3f);
+	  Q legacy;
+	  for (int i = 0; i < Q::PARAMS_LEN; i++) legacy.params[i].setValue(m.params[i].getValue());
+	  json_t* slots = json_object_get(j, "slots");
+	  for (int i = 0; i < SLOTS; i++) json_object_del(json_array_get(slots, i), "curveBanks");
+	  legacy.dataFromJson(j); json_decref(j);
+	  CHECK(legacy.activeShape(5) == reso && legacy.params[Q::DEPTH_PARAM+5].getValue() == -.4f);
+	  legacy.selectTarget(5, 0); CHECK(legacy.params[Q::DEPTH_PARAM+5].getValue() == 0);
+	}
 	// Un patch dañado no rompe nada.
 	for (const char* s : {"{}", "{\"slots\":3}", "{\"slots\":[{\"points\":[1,null,[2]],\"steps\":[999,-4,\"x\"],\"variation\":-1},{\"grid\":-5}],\"theme\":77,\"bpm\":1e30,\"selected\":99}"}) {
 		Q m; for (auto& o : m.outputs) o.channels = 1; json_error_t e; json_t* j = json_loads(s, 0, &e); CHECK(j); m.dataFromJson(j); json_decref(j); CHECK(std::isfinite(top(m, 4800)) && m.selected < 6); }

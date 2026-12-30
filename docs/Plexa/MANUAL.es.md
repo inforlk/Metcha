@@ -2,13 +2,13 @@
 
 [English](MANUAL.md)
 
-Multiefecto estéreo, 28 HP. Seis ranuras en dos caminos que pueden cruzarse. Cada ranura tiene un efecto, una curva dibujable y una fila del secuenciador.
+Multiefecto estéreo, 28 HP. Seis ranuras en dos caminos que pueden cruzarse. Cada ranura tiene un efecto, cuatro curvas dibujables independientes y una fila del secuenciador.
 
 ## Cómo funciona
 
 1. La entrada alimenta dos caminos, **A** y **B**. Cada ranura procesa A, B o los dos.
 2. Una ranura está **abierta** mientras suena un paso de su fila o su entrada GATE está alta. Cerrada, deja pasar el sonido sin tocarlo. Delay, reverb y EXT conservan la cola al cerrarse.
-3. La **curva** de cada ranura mueve uno de sus ajustes, con la cantidad que marca DEPTH.
+3. Cada ranura tiene cuatro **curvas**, una para cada uno de sus tres ajustes y MIX. Pueden modular al mismo tiempo.
 4. Al final, el balance mezcla A y B, y **MIX** mezcla el resultado con la entrada sin efectos.
 
 ## El ratón en las pantallas
@@ -25,9 +25,11 @@ Haz clic en un valor para actuar, o presiónalo y arrastra arriba o abajo para c
 | Deslizador de la derecha | Centra el balance | Arriba A, abajo B |
 | Nombres de los mandos | Selecciona la ranura | - |
 
+Arrastra el nombre de un efecto horizontalmente para insertarlo en otra ranura; los efectos intermedios se desplazan. Sus ajustes, camino, curvas, rejilla y fila del secuenciador viajan con él. Los jacks físicos CV/GATE y las uniones conservan su posición. Deshacer y rehacer tratan el movimiento como una sola acción. El arrastre vertical sigue cambiando de efecto.
+
 ### Pantalla CURVE
 
-Muestra la curva de la ranura seleccionada. Al tocar un mando o una ranura, se selecciona.
+Muestra el destino elegido de la ranura seleccionada. Toca un mando o una ranura para seleccionarla y usa → destino para alternar entre los tres ajustes y MIX. Cada destino conserva su dibujo y DEPTH; los destinos activados siguen modulando al cambiar de vista. Cada tipo de efecto recuerda sus curvas y profundidades al cambiar a otro efecto y volver. Los destinos nuevos empiezan con profundidad cero. La velocidad, el modo y la fase se comparten en la ranura. Todas las curvas se guardan en el patch; los patches anteriores recuperan su curva y profundidad originales.
 
 | Cabecera | Clic | Arrastrar arriba/abajo |
 |---|---|---|
@@ -88,7 +90,7 @@ Los tiempos de DELAY y STUTTER son divisiones del reloj, o milisegundos desde el
 
 ## Mandos y conectores
 
-- **DEPTH**: cuánto mueve la curva su destino. En negativo la invierte; en el centro no hace nada.
+- **DEPTH**: cuánto mueve la curva seleccionada su destino. En negativo la invierte; en el centro no hace nada.
 - **MIX** (ranura): mezcla de ese efecto.
 - **CV**: ±10 V recorren todo el rango. Por defecto mueve el primer ajuste; elige otro en el menú de la ranura.
 - **GATE**: abre la ranura mientras está alta, incluso en pasos vacíos.
@@ -98,7 +100,7 @@ Los tiempos de DELAY y STUTTER son divisiones del reloj, o milisegundos desde el
 - **VARY**: cada trigger crea una variación nueva.
 - **SCENE**: reservada para una versión posterior. Todavía no hace nada.
 - **MIX** y su **CV**: mezcla general del módulo.
-- **CURVES**: las seis curvas en un cable polifónico, 0-10 V.
+- **CURVES**: la curva seleccionada de cada una de las seis ranuras en un cable polifónico, 0-10 V.
 - **OUT L / R**: salida estéreo.
 
 ## Menú del módulo
