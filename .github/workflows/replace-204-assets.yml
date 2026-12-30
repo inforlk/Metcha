@@ -1,0 +1,119 @@
+name: Replace verified 2.0.4 draft assets
+on:
+  push:
+    branches: ["maintenance/2.0.4-assets"]
+    paths: [".github/workflows/replace-204-assets.yml"]
+  workflow_dispatch:
+permissions:
+  contents: write
+  actions: read
+concurrency:
+  group: replace-metcha-204-draft-assets
+  cancel-in-progress: false
+jobs:
+  replace:
+    if: github.repository == 'inforlk/Metcha' && github.ref == 'refs/heads/maintenance/2.0.4-assets'
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    env:
+      GH_TOKEN: ${{ github.token }}
+      GH_REPO: ${{ github.repository }}
+      SOURCE_SHA: b2e00ff36f205f4802f6b70cdc83ad5b8698d254
+      SOURCE_RUN: "52860736441"
+      RELEASE_ID: "504484120"
+    steps:
+      - name: Verify the successful source run
+        run: |
+          gh api "repos/$GH_REPO/actions/runs/$SOURCE_RUN" | jq -e --arg sha "$SOURCE_SHA" '.head_sha == $sha and .head_branch == "draft/2.0.4" and .conclusion == "success"'
+          gh api "repos/$GH_REPO/actions/runs/$SOURCE_RUN/jobs" | jq -e '.jobs | map(select(.name == "Engine tests" or .name == "win-x64" or .name == "lin-x64" or .name == "mac-x64" or .name == "mac-arm64")) | length == 5 and all(.conclusion == "success")'
+          gh api "repos/$GH_REPO/git/ref/heads/draft/2.0.4" | jq -e --arg sha "$SOURCE_SHA" '.object.sha == $sha'
+      - uses: actions/download-artifact@v7
+        with:
+          path: artifacts
+          run-id: 52860736441
+          github-token: ${{ github.token }}
+      - name: Validate new installers
+        run: |
+          mkdir -p release
+          for p in win-x64 lin-x64 mac-x64 mac-arm64; do
+            name="Metcha-2.0.4-$p.vcvplugin"
+            mapfile -t matches < <(find "artifacts/$p" -type f -name "$name")
+            test "${#matches[@]}" -eq 1
+            test -s "${matches[0]}"
+            tar --zstd -xOf "${matches[0]}" Metcha/plugin.json | jq -e '.slug == "Metcha" and .version == "2.0.4" and ([.modules[].slug] == ["Gemina","Quaterna","Bina","Plexa"])'
+            tar --zstd -tf "${matches[0]}" > listing.txt
+            for file in res/Plexa/Pure.svg res/Plexa/Mono.svg res/Plexa/Grid.svg 'patches/Plexa Basic.vcv'; do
+              grep -Fxq "Metcha/$file" listing.txt
+            done
+            cp "${matches[0]}" "release/$name"
+          done
+          (cd release && sha256sum *.vcvplugin > SHA256SUMS)
+      - name: Back up the existing unpublished draft
+        run: |
+          mkdir -p backup
+          gh api "repos/$GH_REPO/releases/$RELEASE_ID" > backup/release.json
+          jq -e '.draft == true and .tag_name == "v2.0.4" and ([.assets[].name]|sort == ["Metcha-2.0.4-lin-x64.vcvplugin","Metcha-2.0.4-mac-arm64.vcvplugin","Metcha-2.0.4-mac-x64.vcvplugin","Metcha-2.0.4-win-x64.vcvplugin"])' backup/release.json
+          gh release download v2.0.4 --pattern 'Metcha-2.0.4-*.vcvplugin' --dir backup
+          for p in win-x64 lin-x64 mac-x64 mac-arm64; do
+            name="Metcha-2.0.4-$p.vcvplugin"
+            test -s "backup/$name"
+            test "$(stat -c%s "backup/$name")" = "$(jq -r --arg name "$name" '.assets[]|select(.name==$name)|.size' backup/release.json)"
+          done
+          (cd backup && sha256sum *.vcvplugin > SHA256SUMS && sha256sum -c SHA256SUMS)
+      - uses: actions/upload-artifact@v6
+        with:
+          name: backup-2.0.4-before-independent-curves
+          path: backup
+          retention-days: 30
+          if-no-files-found: error
+      - name: Stage and verify new assets without deleting old installers
+        run: |
+          mkdir -p staged
+          for f in release/*.vcvplugin; do
+            cp "$f" "staged/pending-$GITHUB_RUN_ID-$(basename "$f")"
+          done
+          gh release upload v2.0.4 staged/*.vcvplugin
+          gh api "repos/$GH_REPO/releases/$RELEASE_ID" > staged.json
+          jq -e '.draft == true and .tag_name == "v2.0.4" and (.assets | length == 8)' staged.json
+          mkdir -p verify-stage
+          gh release download v2.0.4 --pattern "pending-$GITHUB_RUN_ID-*.vcvplugin" --dir verify-stage
+          for f in release/*.vcvplugin; do cmp "$f" "verify-stage/pending-$GITHUB_RUN_ID-$(basename "$f")"; done
+      - name: Replace names and verify, with rollback on error
+        run: |
+          current() { gh api "repos/$GH_REPO/releases/$RELEASE_ID"; }
+          rename() { gh api --method PATCH "repos/$GH_REPO/releases/assets/$1" -f name="$2" --silent; }
+          current > current.json
+          jq -e '.draft == true and .tag_name == "v2.0.4" and (.assets|length == 8)' current.json
+          for f in release/*.vcvplugin; do
+            name="$(basename "$f")"
+            old="$(jq -er --arg n "$name" '.assets[]|select(.name==$n)|.id' backup/release.json)"
+            new="$(jq -er --arg n "pending-$GITHUB_RUN_ID-$name" '.assets[]|select(.name==$n)|.id' current.json)"
+            printf '%s %s %s\n' "$name" "$old" "$new" >> assets-map.txt
+          done
+          rollback() {
+            set +e
+            echo "Replacement failed; restoring previous names."
+            while read -r name old new; do
+              actual="$(gh api "repos/$GH_REPO/releases/assets/$new" --jq .name)"
+              if [ "$actual" = "$name" ]; then rename "$new" "pending-$GITHUB_RUN_ID-$name"; fi
+              actual="$(gh api "repos/$GH_REPO/releases/assets/$old" --jq .name)"
+              if [ "$actual" != "$name" ]; then rename "$old" "$name"; fi
+            done < assets-map.txt
+          }
+          trap rollback ERR
+          while read -r name old new; do
+            rename "$old" "backup-$GITHUB_RUN_ID-$name"
+            rename "$new" "$name"
+          done < assets-map.txt
+          mkdir -p verify-final
+          gh release download v2.0.4 --pattern 'Metcha-2.0.4-*.vcvplugin' --dir verify-final
+          for f in release/*.vcvplugin; do cmp "$f" "verify-final/$(basename "$f")"; done
+          trap - ERR
+          # Original assets remain recoverable in the independently verified backup artifact.
+          while read -r name old new; do
+            gh api --method DELETE "repos/$GH_REPO/releases/assets/$old" --silent
+          done < assets-map.txt
+          current > final.json
+          jq -e '.draft == true and .tag_name == "v2.0.4" and ([.assets[].name]|sort == ["Metcha-2.0.4-lin-x64.vcvplugin","Metcha-2.0.4-mac-arm64.vcvplugin","Metcha-2.0.4-mac-x64.vcvplugin","Metcha-2.0.4-win-x64.vcvplugin"])' final.json
+          (cd verify-final && sha256sum *.vcvplugin)
+          echo "Four verified installers replaced; release remains a draft."
