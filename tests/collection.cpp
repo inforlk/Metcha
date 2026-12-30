@@ -1,4 +1,4 @@
-// Validate registration and construction from all three distinct translation units.
+// Validate registration and construction from all four distinct translation units.
 #include "../src/plugin.hpp"
 #include <cassert>
 #include <cstdio>
@@ -11,7 +11,7 @@ int main() {
     Plugin plugin;
     init(&plugin);
     assert(pluginInstance == &plugin);
-    const std::set<std::string> expected = {"Gemina", "Quaterna", "Bina"};
+    const std::set<std::string> expected = {"Gemina", "Quaterna", "Bina", "Plexa"};
     std::set<std::string> actual;
     for (auto* model : plugin.models) {
         assert(model->plugin == &plugin);
@@ -24,8 +24,10 @@ int main() {
             assert(module->params.size() == 28 && module->inputs.size() == 28 && module->outputs.size() == 10);
         } else if (model->slug == "Bina") {
             assert(module->params.size() == 14 && module->inputs.size() == 16 && module->outputs.size() == 6);
+        } else if (model->slug == "Plexa") {
+            assert(module->params.size() == 91 && module->inputs.size() == 20 && module->outputs.size() == 4);
         }
     }
     assert(actual == expected);
-    std::puts("PASS: one Metcha plugin registers all three models with distinct controls and ports");
+    std::puts("PASS: one Metcha plugin registers all four models with distinct controls and ports");
 }

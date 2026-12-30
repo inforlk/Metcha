@@ -4,6 +4,8 @@
 
 ## 2.0.4 (private draft)
 
+- Incorporado Plexa a la colección Metcha: multiefecto estéreo de 28 HP con seis ranuras, dos caminos entrelazados, doce efectos más inserto externo, curvas dibujables y secuenciador de 32 pasos. Se conservan los IDs de controles y temas; adaptado el patch de ejemplo a Metcha/Plexa.
+
 - Gemina: menú de presets reorganizado en ocho apartados numerados, con exploración, categorías alfabéticas, favoritos, recientes, preescucha, selección aleatoria, gestión e INIT. La restauración de fábrica se encuentra en Manage presets; se conservan los datos y el funcionamiento.
 - Gemina: FX sustituye la etiqueta ECHO en los tres temas, conservando los identificadores y modos de eco.
 - Nuevas reverberaciones Room, Hall y Shimmer con mezcla, tamaño, caída, amortiguación y pre-retardo. Doce sonidos FX de fábrica independientes sin sobrescribir memorias.

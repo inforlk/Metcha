@@ -7,4 +7,5 @@ void init(Plugin* p) {
 	p->addModel(modelMetchaGemina);
 	p->addModel(modelQuaterna);
 	p->addModel(modelBina);
+	p->addModel(modelPlexa);
 }

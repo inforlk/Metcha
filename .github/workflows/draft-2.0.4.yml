@@ -112,7 +112,34 @@ jobs:
           name: mac-${{ matrix.platform }}
           if-no-files-found: error
 
-  create-draft:
+  backup-draft:
+    needs: [test, build, build-mac]
+    if: github.ref == 'refs/heads/draft/2.0.4'
+    runs-on: ubuntu-latest
+    permissions:
+      contents: read
+    env:
+      GH_TOKEN: ${{ github.token }}
+    steps:
+      - name: Back up existing unpublished release
+        run: |
+          mkdir -p backup
+          gh api "repos/$GH_REPO/releases/504484120" > backup/release.json
+          jq -e '.draft == true and .tag_name == "v2.0.4" and .target_commitish == "393da8020764f3722c24af8c4871675c0db5816d" and (.assets | length == 4)' backup/release.json
+          gh release download v2.0.4 --pattern 'Metcha-2.0.4-*.vcvplugin' --dir backup
+          for p in win-x64 lin-x64 mac-x64 mac-arm64; do
+            test -s "backup/Metcha-2.0.4-$p.vcvplugin"
+          done
+          (cd backup && sha256sum *.vcvplugin > SHA256SUMS)
+      - uses: actions/upload-artifact@v6
+        with:
+          path: backup
+          name: backup-2.0.4-before-Plexa
+          retention-days: 30
+          if-no-files-found: error
+
+  update-draft:
+    needs: [test, build, build-mac, backup-draft]
     if: github.ref == 'refs/heads/draft/2.0.4'
     runs-on: ubuntu-latest
     permissions:
@@ -121,10 +148,36 @@ jobs:
       GH_TOKEN: ${{ github.token }}
     steps:
       - uses: actions/checkout@v5
-      - name: Create unpublished release
+      - uses: actions/download-artifact@v7
+        with:
+          path: _artifacts
+      - name: Verify all four packages contain the four modules
         run: |
           test "$(jq -er .version plugin.json)" = "2.0.4"
+          mkdir -p release
+          for platform in win-x64 lin-x64 mac-x64 mac-arm64; do
+            expected="Metcha-2.0.4-$platform.vcvplugin"
+            mapfile -t matches < <(find "_artifacts/$platform" -type f -name "$expected")
+            test "${#matches[@]}" -eq 1
+            test -s "${matches[0]}"
+            tar --zstd -xOf "${matches[0]}" Metcha/plugin.json | jq -e '.slug == "Metcha" and .version == "2.0.4" and ([.modules[].slug] == ["Gemina","Quaterna","Bina","Plexa"])'
+            tar --zstd -tf "${matches[0]}" > package-files.txt
+            for file in res/Plexa/Pure.svg res/Plexa/Mono.svg res/Plexa/Grid.svg 'patches/Plexa Basic.vcv'; do
+              grep -Fxq "Metcha/$file" package-files.txt
+            done
+            cp "${matches[0]}" "release/$expected"
+          done
+      - name: Update only the existing draft
+        run: |
+          gh api "repos/$GH_REPO/releases/504484120" > current.json
+          jq -e '.draft == true and .tag_name == "v2.0.4" and .target_commitish == "393da8020764f3722c24af8c4871675c0db5816d"' current.json
           {
+            echo "## New module: Plexa"
+            echo "- 28 HP stereo multi-effect with six slots on two interwoven paths."
+            echo "- Twelve effects plus external insert, drawable curves and a 32-step sequencer."
+            echo "- Pure, Mono and Grid themes; original control IDs, panel and DSP preserved."
+            echo "- Added English and Spanish manuals, example patch and audio demos."
+            echo
             echo "## Gemina"
             echo "- FX replaces ECHO across Pure, Mono and Grid."
             echo "- Room, Hall and Shimmer reverb; existing Classic, Clean and Ambient delay modes retained."
@@ -141,60 +194,10 @@ jobs:
             echo "- Updated examples, panel previews, documentation and CI; module identifiers, control IDs and cable routing preserved."
             echo
             echo "## Installation and documentation"
-            echo "Download the .vcvplugin for your platform and place it in the appropriate Rack plugins directory while Rack is closed."
+            echo "Download the .vcvplugin for your platform and place it in the appropriate Rack plugins directory while Rack is closed. One installer contains all four modules."
             echo
             echo "[English manuals](https://github.com/${GITHUB_REPOSITORY}/blob/${GITHUB_SHA}/docs/INDEX.md) | [Manuales en español](https://github.com/${GITHUB_REPOSITORY}/blob/${GITHUB_SHA}/docs/INDEX.es.md) | [Changelog](https://github.com/${GITHUB_REPOSITORY}/blob/${GITHUB_SHA}/CHANGELOG.md)"
           } > release-notes.md
-          if gh release view v2.0.4 --json isDraft,targetCommitish > existing.json 2>/dev/null; then
-            jq -e --arg sha "$GITHUB_SHA" '.isDraft and .targetCommitish == $sha' existing.json
-          else
-            gh release create v2.0.4 --draft --target "$GITHUB_SHA" --title "Metcha v2.0.4" --notes-file release-notes.md
-          fi
-  draft-windows-linux:
-    needs: [test, build, create-draft]
-    if: github.ref == 'refs/heads/draft/2.0.4'
-    runs-on: ubuntu-latest
-    permissions:
-      contents: write
-    env:
-      GH_TOKEN: ${{ github.token }}
-    steps:
-      - uses: actions/download-artifact@v7
-        with:
-          path: _artifacts
-      - name: Attach verified Windows and Linux packages
-        run: |
-          gh release view v2.0.4 --json isDraft,targetCommitish | jq -e --arg sha "$GITHUB_SHA" '.isDraft and .targetCommitish == $sha'
-          for platform in win-x64 lin-x64; do
-            expected="Metcha-2.0.4-$platform.vcvplugin"
-            mapfile -t matches < <(find "_artifacts/$platform" -type f -name "$expected")
-            test "${#matches[@]}" -eq 1
-            test -s "${matches[0]}"
-            if ! gh release view v2.0.4 --json assets --jq '.assets[].name' | grep -Fxq "$expected"; then
-              gh release upload v2.0.4 "${matches[0]}"
-            fi
-          done
-  draft-macos:
-    needs: [test, build-mac, create-draft]
-    if: github.ref == 'refs/heads/draft/2.0.4'
-    runs-on: ubuntu-latest
-    permissions:
-      contents: write
-    env:
-      GH_TOKEN: ${{ github.token }}
-    steps:
-      - uses: actions/download-artifact@v7
-        with:
-          path: _artifacts
-      - name: Attach verified macOS packages
-        run: |
-          gh release view v2.0.4 --json isDraft,targetCommitish | jq -e --arg sha "$GITHUB_SHA" '.isDraft and .targetCommitish == $sha'
-          for platform in mac-x64 mac-arm64; do
-            expected="Metcha-2.0.4-$platform.vcvplugin"
-            mapfile -t matches < <(find "_artifacts/$platform" -type f -name "$expected")
-            test "${#matches[@]}" -eq 1
-            test -s "${matches[0]}"
-            if ! gh release view v2.0.4 --json assets --jq '.assets[].name' | grep -Fxq "$expected"; then
-              gh release upload v2.0.4 "${matches[0]}"
-            fi
-          done
+          gh release upload v2.0.4 release/*.vcvplugin --clobber
+          gh release edit v2.0.4 --target "$GITHUB_SHA" --notes-file release-notes.md
+          gh api "repos/$GH_REPO/releases/504484120" | jq -e --arg sha "$GITHUB_SHA" '.draft == true and .tag_name == "v2.0.4" and .target_commitish == $sha and ([.assets[].name] | sort == ["Metcha-2.0.4-lin-x64.vcvplugin","Metcha-2.0.4-mac-arm64.vcvplugin","Metcha-2.0.4-mac-x64.vcvplugin","Metcha-2.0.4-win-x64.vcvplugin"])'

@@ -48,6 +48,19 @@
         "Clock modulator",
         "Dual"
       ]
+    },
+    {
+      "slug": "Plexa",
+      "name": "Plexa",
+      "description": "Stereo multi-effect: six slots on two interwoven paths, with drawable curves, a 32-step sequencer and an external insert",
+      "tags": [
+        "Effect",
+        "Distortion",
+        "Delay",
+        "Reverb",
+        "Filter",
+        "Sequencer"
+      ]
     }
   ]
 }

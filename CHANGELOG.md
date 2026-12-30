@@ -4,6 +4,8 @@
 
 ## 2.0.4 (private draft)
 
+- Added Plexa to the Metcha collection: a 28 HP stereo multi-effect with six slots, two interwoven paths, twelve effects plus external insert, drawable curves and a 32-step sequencer. Preserved Plexa control IDs and panel themes; migrated the bundled patch to Metcha/Plexa.
+
 - Gemina: reorganized the preset menu into eight numbered sections, with separate browsing, alphabetical categories, favorites, recent sounds, preview, random selection, management and INIT. Factory reset is in Manage presets; all preset data and behavior are preserved.
 - Gemina: FX replaces the ECHO panel label on all three themes, retaining existing control IDs and delay modes.
 - Added Room, Hall and Shimmer reverb with mix, size, decay, damping and pre-delay. Added 12 separate FX factory sounds without replacing existing memories.

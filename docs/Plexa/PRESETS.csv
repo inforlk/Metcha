@@ -1,0 +1,32 @@
+number,category,name,points
+1,Waves,Sine,3
+2,Waves,Triangle,3
+3,Waves,Saw up,2
+4,Waves,Saw down,2
+5,Waves,Square,4
+6,Waves,Pulse 25%,4
+7,Waves,Trapezoid,5
+8,Parabolas & curves,Parabola,3
+9,Parabolas & curves,Parabola inverted,3
+10,Parabolas & curves,Double parabola,5
+11,Parabolas & curves,Bounce,8
+12,Parabolas & curves,Exponential up,2
+13,Parabolas & curves,Exponential down,2
+14,Parabolas & curves,Logarithmic up,2
+15,Parabolas & curves,Logarithmic down,2
+16,Parabolas & curves,S-curve up,2
+17,Parabolas & curves,S-curve down,2
+18,Parabolas & curves,Shark fin,3
+19,Rhythm,Sidechain,4
+20,Rhythm,Pluck,3
+21,Rhythm,Double pluck,7
+22,Rhythm,ADSR,6
+23,Rhythm,Trance gate,26
+24,Rhythm,Gate 3-3-2,12
+25,Rhythm,Swell and cut,4
+26,Steps,Stairs up 4,8
+27,Steps,Stairs down 4,8
+28,Steps,Stairs up 8,16
+29,Steps,Stairs down 8,16
+30,Steps,Up and down,16
+31,Steps,Zigzag 8,16
