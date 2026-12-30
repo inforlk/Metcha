@@ -2,6 +2,13 @@
 
 [English](CHANGELOG.md)
 
+## 2.0.4
+
+- Phase Spread, Copy Rate, Copy Shape y Reset Phases.
+- Ping Pong, Smart Randomize, cuatro curvas Motion y biblioteca de curvas compartida.
+- Ocho presets globales locales e intercambio JSON de presets y curvas.
+- Conservados panel e identificadores.
+
 ## 2.0.0
 
 - Primera versión: cuatro LFO con curva dibujable, siempre a la vista, en 32 HP.

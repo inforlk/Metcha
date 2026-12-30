@@ -1,6 +1,6 @@
 # Metcha - Modules for VCV Rack 2
 
-**Version 2.0.3 · GPL-3.0-or-later**
+**Version 2.0.4 · GPL-3.0-or-later**
 
 [VCV Library](https://library.vcvrack.com/Metcha) · [Downloads](https://github.com/inforlk/Metcha/releases) · [English manuals](docs/INDEX.md) · [Manuales en español](docs/INDEX.es.md) · [Changelog](CHANGELOG.md)
 
@@ -20,7 +20,7 @@ Three modules in one plugin, with matching Pure, Mono and Grid panel themes.
 
 ## Installation
 
-Version 2.0.3 is available on GitHub for manual installation. It improves Gemina’s echo (Classic, Clean, Ambient and optional clock timing) and consolidates documentation. For automatic updates, use the [VCV Library](https://library.vcvrack.com/Metcha), which may have an earlier version until its next update.
+Version 2.0.4 is in private testing. Gemina adds Room, Hall and Shimmer FX; Quaterna and Bina add new modulation tools. The public release remains 2.0.3 until 2.0.4 is approved. For automatic updates use the [VCV Library](https://library.vcvrack.com/Metcha).
 
 1. Download one installer for your platform.
 2. In VCV Rack, select **Help → Open user folder**, then close Rack.
@@ -29,10 +29,10 @@ Version 2.0.3 is available on GitHub for manual installation. It improves Gemina
 
 | Platform | Package |
 | --- | --- |
-| Windows x64 | `Metcha-2.0.3-win-x64.vcvplugin` |
-| Linux x64 | `Metcha-2.0.3-lin-x64.vcvplugin` |
-| macOS Intel | `Metcha-2.0.3-mac-x64.vcvplugin` |
-| macOS Apple Silicon | `Metcha-2.0.3-mac-arm64.vcvplugin` |
+| Windows x64 | `Metcha-2.0.4-win-x64.vcvplugin` |
+| Linux x64 | `Metcha-2.0.4-lin-x64.vcvplugin` |
+| macOS Intel | `Metcha-2.0.4-mac-x64.vcvplugin` |
+| macOS Apple Silicon | `Metcha-2.0.4-mac-arm64.vcvplugin` |
 
 All module identifiers and control IDs are unchanged from 2.0.2. Gemina 2.0.1 and earlier patches may need controls and cables reassigned due to the prior panel-ID reordering. See [Gemina's panel IDs](docs/PANEL_IDS.md).
 

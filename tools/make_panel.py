@@ -31,7 +31,7 @@ for x,y,n,label,alt in [
  (12,18.3,'TABLE','TABLE','SAVE'),(26,18.3,'SYNC','SYNC','STEP'),
  (12,33.2,'AUX','AUX','MORPH'),(26,33.2,'CYCLE','CYCLE','LOAD'),
  (116.24,18.3,'JOIN','JOIN',''),(130.24,18.3,'TILT','TILT','DRIVE'),
- (116.24,33.2,'ECHO','ECHO',''),(130.24,33.2,'DETUNE','DETUNE','DECAY')]:
+ (116.24,33.2,'ECHO','FX',''),(130.24,33.2,'DETUNE','DETUNE','DECAY')]:
     control(n+'_PARAM',x,y,5.7)
     text_label(label,x,y-4.4,2.5)
     if alt:text_label(alt,x,y+5.45,2.12,'secondary')

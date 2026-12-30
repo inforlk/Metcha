@@ -125,33 +125,13 @@
 		sub->addChild(createMenuLabel("Sound categories"));
 		for (int i = 1; i <= 7; i++) add(CATEGORIES[i], i, false, 0);
 	}
-	static void presetsMenu(Menu* sub, M* m) {
+	static void categoriesMenu(Menu* sub, M* m) {
 		int counts[8] = {};
-		int fav = 0;
-		{
-			for (const auto& p:m->menuView.copyBank()) {
-				counts[clamp(p.category, 0, 7)]++;
-				if (p.favorite) fav++;
-			}
-		}
-		sub->addChild(createSubmenuItem("Factory slots", "256", [=](Menu* menu) {
-			presetBrowser(menu, m, -1, false, 1);
-		}));
-		sub->addChild(createSubmenuItem("All 384 slots", "", [=](Menu* menu) {
-			presetBrowser(menu, m);
-		}));
-		sub->addChild(createSubmenuItem("User slots", "128", [=](Menu* menu) {
-			presetBrowser(menu, m, -1, false, 2);
-		}));
-		sub->addChild(createSubmenuItem("Favorites", std::to_string(fav), [=](Menu* menu) {
-			presetBrowser(menu, m, -1, true);
-		}));
-		sub->addChild(createMenuLabel("Sound categories"));
-		for (int i = 1; i <= 7; i++) sub->addChild(createSubmenuItem(CATEGORIES[i], std::to_string(counts[i]), [=](Menu* menu) {
+		for (const auto& p:m->menuView.copyBank())
+			counts[clamp(p.category, 0, 7)]++;
+		const int order[] = {4, 1, 7, 6, 2, 3, 5, 0};
+		for (int i:order) sub->addChild(createSubmenuItem(CATEGORIES[i], std::to_string(counts[i]), [=](Menu* menu) {
 			presetBrowser(menu, m, i);
-		}));
-		sub->addChild(createSubmenuItem(CATEGORIES[0], std::to_string(counts[0]), [=](Menu* menu) {
-			presetBrowser(menu, m, 0);
 		}));
 	}
 	struct WaveItem:ui::MenuItem {
@@ -235,7 +215,7 @@
 		}));
 	}
 	static void macroMenu(Menu* sub, M* m) {
-		const char* labels[] = {"JOIN", "Tilt", "Drive", "Echo", "Detune", "Decay"};
+		const char* labels[] = {"JOIN", "Tilt", "Drive", "FX", "Detune", "Decay"};
 		for (int i = 0; i<6; i++) sub->addChild(createCheckMenuItem(labels[i], "", [=]() {
 			const auto s = m->menuView.get().set;
 			const bool flags[] = {s.comboB, s.tiltB, s.driveB, s.echoB, s.detuneB, s.decayB};
@@ -414,11 +394,16 @@
 		sub->addChild(createMenuItem(copy[id].favorite ? "Remove favorite":"Add favorite", "", [=]() {
 			submit(m, {Edit::Favorite, id});
 		}));
+		sub->addChild(new MenuSeparator);
 		sub->addChild(createMenuItem("Import bank...", "", [=]() {
 			files(m, 2);
 		}));
 		sub->addChild(createMenuItem("Export bank...", "", [=]() {
 			files(m, 3);
+		}));
+		sub->addChild(new MenuSeparator);
+		sub->addChild(createMenuItem("Reset presets to factory...", "", [=]() {
+			if (osdialog_message(OSDIALOG_WARNING, OSDIALOG_YES_NO, "Reset all unlocked slots? Personal presets and edits in unlocked slots will be lost. Locked slots are preserved.")) submit(m, {Edit::Factory});
 		}));
 	}
 	static void soundTools(Menu* menu, M* m) {
@@ -461,6 +446,7 @@
 					return m->menuView.get().set.echoMode == i;
 				}, [=]() { submit(m, {Edit::EchoModeChoice, i}); }));
 		}));
+		if (state.echoMode < FX_ROOM) {
 		sub->addChild(createSubmenuItem("Time source", ECHO_TIMING_NAMES[state.echoTiming], [=](Menu* child) {
 			for (int i = 0; i < ECHO_TIMINGS; ++i)
 				child->addChild(createCheckMenuItem(ECHO_TIMING_NAMES[i], "", [=]() {
@@ -475,8 +461,24 @@
 					return m->menuView.get().set.echoFeedback == i;
 				}, [=]() { submit(m, {Edit::EchoFeedbackChoice, i}); }));
 		}));
+		}
+		auto amountMenu = [=](const char* label, int value, Edit::Kind kind, int Settings::*field, bool ms) {
+			sub->addChild(createSubmenuItem(label, std::to_string(value) + (ms ? " ms" : ""), [=](Menu* child) {
+				for (int i : (ms ? std::vector<int>{0, 10, 20, 40, 80, 120, 200} : std::vector<int>{0, 25, 50, 75, 99}))
+					child->addChild(createCheckMenuItem(std::to_string(i) + (ms ? " ms" : ""), "", [=]() {
+						return m->menuView.get().set.*field == i;
+					}, [=]() { submit(m, {kind, i}); }));
+			}));
+		};
+		amountMenu("Mix", state.echo, Edit::FxMixChoice, &Settings::echo, false);
+		if (state.echoMode >= FX_ROOM) {
+			amountMenu("Size", state.reverbSize, Edit::ReverbSizeChoice, &Settings::reverbSize, false);
+			amountMenu("Decay", state.reverbDecay, Edit::ReverbDecayChoice, &Settings::reverbDecay, false);
+			amountMenu("Damping", state.reverbDamping, Edit::ReverbDampingChoice, &Settings::reverbDamping, false);
+			amountMenu("Pre-delay", state.reverbPredelay, Edit::ReverbPredelayChoice, &Settings::reverbPredelay, true);
+		}
 		sub->addChild(new MenuSeparator);
-		sub->addChild(createMenuLabel("ECHO + encoder: wet amount"));
+		sub->addChild(createMenuLabel("FX + encoder: wet amount"));
 		sub->addChild(createMenuLabel("Classic: original behavior (99 = freeze)"));
 	}
 	static void qualityMenu(Menu* sub, M* m) {
@@ -488,22 +490,30 @@
 		}));
 	}
 	static void allPresets(Menu* sub, M* m) {
-		sub->addChild(createSubmenuItem("Search all presets", "384", [=](Menu* child) {
-			presetBrowser(child, m);
-		}));
-		const auto status = m->menuView.get();
-		sub->addChild(createSubmenuItem("Preview presets", "", [=](Menu* child) {
-			presetBrowser(child, m, -1, false, 0, true);
-		}));
-		if (status.previewing) {
-			sub->addChild(createMenuItem("Keep previewed sound", "", [=]() {
-				submit(m, {Edit::AcceptPreview});
+		sub->addChild(createSubmenuItem("1 - Browse / Search", "", [=](Menu* child) {
+			child->addChild(createSubmenuItem("All presets", "384", [=](Menu* menu) {
+				presetBrowser(menu, m);
 			}));
-			sub->addChild(createMenuItem("Cancel preview - restore sound", "", [=]() {
-				submit(m, {Edit::CancelPreview});
+			child->addChild(createSubmenuItem("Factory presets", "256", [=](Menu* menu) {
+				presetBrowser(menu, m, -1, false, 1);
 			}));
-		}
-		sub->addChild(createSubmenuItem("Recent presets", "", [=](Menu* child) {
+			child->addChild(createSubmenuItem("FX factory sounds", "12", [=](Menu* menu) {
+				for (int i = 0; i < 12; ++i)
+					menu->addChild(createMenuItem(fxFactorySound(i).name, "", [=]() { submit(m, {Edit::FxFactorySound, i}); }));
+			}));
+			child->addChild(createSubmenuItem("User presets", "128", [=](Menu* menu) {
+				presetBrowser(menu, m, -1, false, 2);
+			}));
+		}));
+		sub->addChild(createSubmenuItem("2 - Categories", "", [=](Menu* child) {
+			categoriesMenu(child, m);
+		}));
+		int fav = 0;
+		for (const auto& p:m->menuView.copyBank()) if (p.favorite) fav++;
+		sub->addChild(createSubmenuItem("3 - Favorites", std::to_string(fav), [=](Menu* child) {
+			presetBrowser(child, m, -1, true);
+		}));
+		sub->addChild(createSubmenuItem("4 - Recent presets", "", [=](Menu* child) {
 			auto bank = m->menuView.copyBank();
 			auto state = m->menuView.get();
 			bool any = false;
@@ -515,21 +525,27 @@
 			}
 			if (!any) child->addChild(createMenuLabel("No presets loaded yet"));
 		}));
-		sub->addChild(createSubmenuItem("Categories / favorites", "", [=](Menu* child) {
-			presetsMenu(child, m);
+		sub->addChild(createSubmenuItem("5 - Preview presets", "", [=](Menu* child) {
+			if (m->menuView.get().previewing) {
+				child->addChild(createMenuItem("Keep previewed sound", "", [=]() {
+					submit(m, {Edit::AcceptPreview});
+				}));
+				child->addChild(createMenuItem("Cancel preview - restore sound", "", [=]() {
+					submit(m, {Edit::CancelPreview});
+				}));
+				child->addChild(new MenuSeparator);
+			}
+			presetBrowser(child, m, -1, false, 0, true);
 		}));
-		sub->addChild(createSubmenuItem("Random preset", "", [=](Menu* child) {
+		sub->addChild(createSubmenuItem("6 - Random preset", "", [=](Menu* child) {
 			randomPresetsMenu(child, m);
 		}));
-		sub->addChild(createMenuItem("Initialize sound (INIT)", "", [=]() {
-			submit(m, {Edit::Initialize});
-		}));
-		sub->addChild(createSubmenuItem("Manage presets", "", [=](Menu* child) {
+		sub->addChild(new MenuSeparator);
+		sub->addChild(createSubmenuItem("7 - Manage presets", "", [=](Menu* child) {
 			managePresets(child, m);
 		}));
-		sub->addChild(new MenuSeparator);
-		sub->addChild(createMenuItem("Reset presets to factory...", "", [=]() {
-			if (osdialog_message(OSDIALOG_WARNING, OSDIALOG_YES_NO, "Reset all unlocked slots? Personal presets and edits in unlocked slots will be lost. Locked slots are preserved.")) submit(m, {Edit::Factory});
+		sub->addChild(createMenuItem("8 - Initialize sound (INIT)", "", [=]() {
+			submit(m, {Edit::Initialize});
 		}));
 	}
 	// Both the LCD and the Rack context menu use this same compact hierarchy.
@@ -569,10 +585,10 @@
 			wavMenu(sub, m);
 		}));
 		menu->addChild(new MenuSeparator);
-		menu->addChild(createSubmenuItem("12 - Echo", ECHO_MODE_NAMES[m->menuView.get().set.echoMode], [=](Menu* sub) {
+		menu->addChild(createSubmenuItem("12 - FX", ECHO_MODE_NAMES[m->menuView.get().set.echoMode], [=](Menu* sub) {
 			echoMenu(sub, m);
 		}));
 		menu->addChild(createMenuItem("13 - Quick guide...", "", []() {
-			osdialog_message(OSDIALOG_INFO, OSDIALOG_OK, "Click the LCD to open the numbered main menu. 1-5 select waveforms, JOIN, chords and MACRO routes. 6 browses, previews, randomly selects, initializes and manages presets. Preview: LOAD keeps the sound; press the encoder to cancel. Recent presets lists the last eight manual loads. An asterisk marks unsaved sound edits. 7 contains randomize, Undo/Redo and A/B. 8 changes the theme; 9 changes the display. 12 selects echo mode, time source and feedback. Turn/drag the encoder to edit the selected setting. Press the encoder for preset Save, Step, Morph and Load. Set MACRO routes from menu 5. A/B compares sounds, not cables or stored preset banks.");
+			osdialog_message(OSDIALOG_INFO, OSDIALOG_OK, "Click the LCD to open the numbered main menu. 1-5 select waveforms, JOIN, chords and MACRO routes. 6 browses, previews, randomly selects, initializes and manages presets. Preview: LOAD keeps the sound; press the encoder to cancel. Recent presets lists the last eight manual loads. An asterisk marks unsaved sound edits. 7 contains randomize, Undo/Redo and A/B. 8 changes the theme; 9 changes the display. 12 selects FX modes, delay and reverb settings. Turn/drag the encoder to edit the selected setting. Press the encoder for preset Save, Step, Morph and Load. Set MACRO routes from menu 5. A/B compares sounds, not cables or stored preset banks.");
 		}));
 	}

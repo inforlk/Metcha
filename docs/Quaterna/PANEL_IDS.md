@@ -1,4 +1,4 @@
-# QUATERNA 2.0.3 - Panel identifiers
+# QUATERNA 2.0.4 - Panel identifiers
 
 Numeric IDs used by Rack patches. For the arrays, `+ 0` to `+ 3` are LFOs 1 to 4. Plugin slug: Metcha; module slug: Quaterna. Earlier standalone releases used MetchaQuaterna; the numeric control IDs are unchanged.
 

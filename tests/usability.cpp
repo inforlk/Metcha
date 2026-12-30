@@ -210,12 +210,26 @@ int main() {
   auto* patch=m.dataToJson();m.set=old;m.dataFromJson(patch);json_decref(patch);
   assert(m.set.echoMode==copy.echoMode&&m.set.echoTiming==copy.echoTiming&&m.set.echoFeedback==copy.echoFeedback);
  }
+ // New FX settings roundtrip; a pre-2.0.4 preset restores defaults.
+ {
+  Settings old, fx;
+  fx.echoMode=FX_SHIMMER;fx.echo=55;fx.reverbSize=99;fx.reverbDecay=75;fx.reverbDamping=25;fx.reverbPredelay=120;
+  auto* json=m.settingsToJson(fx);
+  Settings copy;m.settingsFromJson(json,copy);json_decref(json);
+  assert(sameSettings(fx,copy));
+  json=m.settingsToJson(old);m.settingsFromJson(json,copy);json_decref(json);
+  assert(copy.echoMode==ECHO_CLASSIC&&copy.reverbSize==50&&copy.reverbDecay==50&&copy.reverbDamping==50&&copy.reverbPredelay==20);
+  auto original=m.presets[64];
+  assert(m.enqueue(M::Edit(M::Edit::FxFactorySound,10)));
+  m.flushEdits();
+  assert(m.set.echoMode==FX_SHIMMER&&samePresetSound(original,m.presets[64]));
+ }
  // Verify the exact menu that both entry points call, including submenu contents.
- mockPlugin.version="2.0.3";pluginInstance=&mockPlugin;
+ mockPlugin.version="2.0.4";pluginInstance=&mockPlugin;
  ui::Menu menu;MetchaGeminaWidget::quick(&menu,&m);
- auto* heading=dynamic_cast<ui::MenuLabel*>(menu.children.front());assert(heading && heading->text=="Gemina 2.0.3");pluginInstance=nullptr;
+ auto* heading=dynamic_cast<ui::MenuLabel*>(menu.children.front());assert(heading && heading->text=="Gemina 2.0.4");pluginInstance=nullptr;
  std::vector<std::string> labels;
- const std::string expected[]={"1 - OSC 1 Wavetable","2 - OSC 2 Wavetable","3 - JOIN mode","4 - Chord type","5 - MACRO destinations","6 - Presets","7 - Sound tools","8 - Panel Theme","9 - Display","10 - Audio quality","11 - WAV import / export","12 - Echo","13 - Quick guide..."};
+ const std::string expected[]={"1 - OSC 1 Wavetable","2 - OSC 2 Wavetable","3 - JOIN mode","4 - Chord type","5 - MACRO destinations","6 - Presets","7 - Sound tools","8 - Panel Theme","9 - Display","10 - Audio quality","11 - WAV import / export","12 - FX","13 - Quick guide..."};
  for(auto* child:menu.children)if(auto* item=dynamic_cast<ui::MenuItem*>(child)){
   labels.push_back(item->text);
   if(item->text=="8 - Panel Theme"){
@@ -228,11 +242,35 @@ int main() {
    assert(count==THEME_COUNT+1);
   }
   if(item->text=="6 - Presets"){
-   std::unique_ptr<ui::Menu> sub(item->createChildMenu());bool randomFound=false,initFound=false,previewFound=false,recentFound=false;
-   for(auto* row:sub->children)if(auto* action=dynamic_cast<ui::MenuItem*>(row)){
-    randomFound|=action->text=="Random preset";initFound|=action->text=="Initialize sound (INIT)";previewFound|=action->text=="Preview presets";recentFound|=action->text=="Recent presets";
-   }
-   assert(randomFound&&initFound&&previewFound&&recentFound);
+   std::unique_ptr<ui::Menu> sub(item->createChildMenu());
+   auto items=[](ui::Menu* menu){
+    std::vector<ui::MenuItem*> result;
+    for(auto* row:menu->children)if(auto* action=dynamic_cast<ui::MenuItem*>(row))result.push_back(action);
+    return result;
+   };
+   auto entries=items(sub.get());
+   const std::string expectedPresets[]={"1 - Browse / Search","2 - Categories","3 - Favorites","4 - Recent presets","5 - Preview presets","6 - Random preset","7 - Manage presets","8 - Initialize sound (INIT)"};
+   assert(entries.size()==8);
+   for(int i=0;i<8;i++)assert(entries[i]->text==expectedPresets[i]);
+   std::unique_ptr<ui::Menu> browse(entries[0]->createChildMenu());
+   auto browsers=items(browse.get());
+   const std::string expectedBrowsers[]={"All presets","Factory presets","FX factory sounds","User presets"};
+   assert(browsers.size()==4);
+   for(int i=0;i<4;i++)assert(browsers[i]->text==expectedBrowsers[i]);
+   std::unique_ptr<ui::Menu> fx(browsers[2]->createChildMenu());
+   assert(items(fx.get()).size()==12);
+   std::unique_ptr<ui::Menu> categories(entries[1]->createChildMenu());
+   auto categoryItems=items(categories.get());
+   const int categoryOrder[]={4,1,7,6,2,3,5,0};
+   assert(categoryItems.size()==8);
+   for(int i=0;i<8;i++)assert(categoryItems[i]->text==CATEGORIES[categoryOrder[i]]);
+   std::unique_ptr<ui::Menu> favorites(entries[2]->createChildMenu());
+   auto* search=dynamic_cast<MetchaGeminaWidget::SearchBox*>(favorites->children.front());
+   assert(search&&search->favorites);
+   std::unique_ptr<ui::Menu> manage(entries[6]->createChildMenu());
+   auto actions=items(manage.get());
+   assert(actions.size()==8&&actions.back()->text=="Reset presets to factory...");
+
   }
   if(item->text=="7 - Sound tools"){
    std::unique_ptr<ui::Menu> sub(item->createChildMenu());bool found=false;

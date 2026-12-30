@@ -2,6 +2,17 @@
 
 [English](../CHANGELOG.md)
 
+## 2.0.4 (private draft)
+
+- Gemina: menú de presets reorganizado en ocho apartados numerados, con exploración, categorías alfabéticas, favoritos, recientes, preescucha, selección aleatoria, gestión e INIT. La restauración de fábrica se encuentra en Manage presets; se conservan los datos y el funcionamiento.
+- Gemina: FX sustituye la etiqueta ECHO en los tres temas, conservando los identificadores y modos de eco.
+- Nuevas reverberaciones Room, Hall y Shimmer con mezcla, tamaño, caída, amortiguación y pre-retardo. Doce sonidos FX de fábrica independientes sin sobrescribir memorias.
+- Quaterna/Bina: Phase Spread, copiar velocidad/curva, reiniciar fases, Ping Pong, Smart Randomize con intensidad y cuatro curvas Motion.
+- Ocho memorias locales por tipo de módulo, importación/exportación JSON de presets y biblioteca común de curvas con lectura de archivos anteriores.
+- CI: omite cambios solo de documentación y utiliza ejecutores macOS de la arquitectura correspondiente; conserva la protección de publicaciones.
+- Actualizadas imágenes, manuales y metadatos de patches de ejemplo, sin cambiar los identificadores ni cables.
+- Optimizada la búsqueda de segmentos al recorrer curvas hacia atrás y precalculadas las posiciones fijas de la reverberación. La comparación de muestras conserva la salida del candidato.
+
 ## 2.0.3
 
 - Unificada la documentación: sustituidas las rayas largas por guiones cortos en todos los manuales y textos relacionados.

@@ -1,4 +1,4 @@
-# Metcha Gemina: Manual - 2.0.3
+# Metcha Gemina: Manual - 2.0.4
 
 **2.0.2 compatibility:** Parameter and input IDs have been reordered. Earlier patches may restore incorrect control settings or connections; use the updated Gemina Basic patch. Preset-bank format is unchanged.
 
@@ -27,16 +27,18 @@ Click the LCD or right-click the module to open the same menu:
 9. Display (text, oscilloscope, spectrum, animation, brightness)
 10. Audio quality
 11. WAV import / export
-12. Echo (mode, time source and feedback)
+12. FX (mode, time source and feedback)
 13. Quick guide
 
 There are 256 factory sounds and 128 personal slots (384 total). Factory slots are 1–64 and 129–320; user slots are 65–128 and 321–384. See the [factory preset catalogue](PRESETS.csv). Percussion requires a trigger at SYNC/TRIG. Search by name, number or category, mark favorites, rename and classify, or import/export banks. Save to a chosen slot with confirmation.
 
-Under **6 - Presets → Random preset**, choose a factory sound, a favorite or a category. Each preset browser also provides **Random matching preset**, respecting the current search and filters. When there is more than one candidate, it avoids immediately loading the current preset again. **Initialize sound (INIT)** starts with the default sound without overwriting any preset, changing the CV attenuators or disconnecting cables. It exits preset mode (STEP and MORPH no longer act until preset mode is entered again); Undo restores the previous sound.
+The **6 - Presets** menu is organized into eight numbered sections: **1 - Browse / Search** (All presets, Factory presets, FX factory sounds, User presets), **2 - Categories** (alphabetical), **3 - Favorites**, **4 - Recent presets**, **5 - Preview presets**, **6 - Random preset**, **7 - Manage presets** (including factory reset), and **8 - Initialize sound (INIT)**.
+
+Under **6 - Presets → 6 - Random preset**, choose a factory sound, a favorite or a category. Each preset browser also provides **Random matching preset**, respecting the current search and filters. When there is more than one candidate, it avoids immediately loading the current preset again. **Initialize sound (INIT)** starts with the default sound without overwriting any preset, changing the CV attenuators or disconnecting cables. It exits preset mode (STEP and MORPH no longer act until preset mode is entered again); Undo restores the previous sound.
 
 **Preview presets** (menu 6): choose a sound to audition, then turn the encoder to audition other slots. The LCD shows PREVIEW. Press CYCLE / LOAD or choose **Keep previewed sound** to commit the audition (including any main-knob edits); press the encoder or choose **Cancel preview - restore sound** to restore the previous unsaved sound. STEP and MORPH pause while auditioning; other sound/menu edits cancel the audition. Saving a patch during preview stores the original sound, without interrupting playback. **Recent presets** lists the eight most recent distinct manual loads (including accepted previews), saved in the patch; STEP and unaccepted previews do not enter this list.
 
-To protect a slot, select it and choose **6 - Presets → Manage presets → Lock selected preset**. Locked entries show [L] in the browser. Unlock before overwriting. Both SAVE paths, imported banks and factory reset skip protected slots; rename/category/favorite edits are still allowed. Locks are stored in patches and exported banks; older banks without the optional lock flag still import. Back up the shared custom WAV separately.
+To protect a slot, select it and choose **6 - Presets → 7 - Manage presets → Lock selected preset**. Locked entries show [L] in the browser. Unlock before overwriting. Both SAVE paths, imported banks and factory reset skip protected slots; rename/category/favorite edits are still allowed. Locks are stored in patches and exported banks; older banks without the optional lock flag still import. Back up the shared custom WAV separately.
 
 Under **7 - Sound tools → Smart randomize → Randomize amount**, select 25%, 50%, 75% or 100% (default), then **Generate new sound**. Lower amounts move continuous controls only partway towards a random target and reduce the chance of changing discrete modes; locked control groups remain unchanged. Hover the controls for native Rack tooltips. Under **9 - Display → Control tooltips**, toggle the extended descriptions (on by default, saved per module in the patch). Native names and values remain available according to Rack’s tooltip preference.
 
@@ -50,7 +52,7 @@ Use the explicit MACRO destinations menu to route modulation. Undo/Redo covers t
 4. Press **JOIN** and turn the encoder to hear how oscillator 2 changes MAIN.
    Move **RATIO** to change oscillator 2's pitch.
 
-Open `patches/Gemina Basic.vcv` from the 2.0.3 build for a ready-made example. The Audio module will use Rack’s default device; select your own driver and device there if needed.
+Open `patches/Gemina Basic.vcv` from the 2.0.4 build for a ready-made example. The Audio module will use Rack’s default device; select your own driver and device there if needed.
 
 ## 2. The display and the encoder
 
@@ -92,7 +94,7 @@ MAIN the carrier).
 |---|---|---|
 | JOIN | How the oscillators are joined | solo, mult, low, flip, weav, and, xor, bits, add, sub, max, or, nand, mrph, fold, phas |
 | TILT (DRIVE in chord mode) | Phase feedback of osc 1 / chord saturation | 0–99 |
-| ECHO | Echo amount (99 = freeze in Classic; fully wet in Clean / Ambient) | 0–99 |
+| FX | Echo amount (99 = freeze in Classic; fully wet in Clean / Ambient) | 0–99 |
 | DETUNE / DECAY | Detune of the chord voices / percussion decay | 0–99 |
 
 Press a right button to show its setting. Use **5 - MACRO destinations** in the LCD menu to enable or disable a route. With MACRO on, the display shows the base value and the MACRO offset, for
@@ -102,13 +104,13 @@ example `ti:03-00`, and the MACRO knob and CV move the value up and down.
 *flip* (positive half of osc 1, negative half of osc 2), *weav* (interleaved bits), *and*,
 *xor* (bitwise on 16-bit values), *bits* (a latching bit pattern that also bumps the phases).
 
-**Echo (menu 12)** works with or without CHORD. Press ECHO and turn the PRESET encoder to set the amount (0–99), or assign ECHO to MACRO from menu 5.
+**Echo (menu 12)** works with or without CHORD. Press FX and turn the PRESET encoder to set the amount (0–99), or assign FX to MACRO from menu 5.
 
 - **Classic** (default): original comb/resonator and echo mix, linked feedback and freeze at 99. Existing patches and factory presets retain their original sound.
 - **Clean**: one delay tap, independently adjustable feedback (0–95%, default 50%), with low-frequency and high-frequency damping in the feedback path. At 99 the signal is fully wet, not frozen.
 - **Ambient**: three taps at half, three quarters and the full delay time, with darker feedback for denser repeats. The output remains mono per polyphonic channel.
 
-In Clean and Ambient, the echo follows the chord drive and PERC envelope, so repetitions can continue after a percussion hit. Amount 0 is dry; feedback 0 gives one pass of the selected taps. Choose feedback in menu **12 - Echo → Feedback (Clean / Ambient)**.
+In Clean and Ambient, the echo follows the chord drive and PERC envelope, so repetitions can continue after a percussion hit. Amount 0 is dry; feedback 0 gives one pass of the selected taps. Choose feedback in menu **12 - FX → Feedback (Clean / Ambient)**.
 
 **Time source**: choose **OSC 2 period** (default, RATIO and V/OCT 2 set the delay, up to 8 seconds) or an external clock at **SYNC/TRIG** (first polyphonic channel). Choose Clock x 1/4, x 1/2, x 1, x 2 or x 4. Two rising edges, 20 ms to 8 s apart, establish the period; the delay is limited to 8 s. If the clock is disconnected, invalid or stopped for more than three measured periods, the delay returns to the oscillator period. Changes glide smoothly. For clock-only use, choose SYNC Off and STEP Off and leave PERC disabled unless triggering is desired. The input retains its normal sync, percussion and sequencing behavior.
 
@@ -176,3 +178,7 @@ All four outputs support up to 16 channels. The first SYNC/TRIG channel drives t
 Presets loads sounds directly. A fresh instance has factory sounds at slots 1–64 and 129–320, and user slots at 65–128 and 321–384. Manage presets supports names of up to eight ASCII characters, favorites and JSON bank exchange. Export a backup before importing or resetting slots. Smart randomize preserves tuning and sync.
 
 Wavetables loads a WAV into OSC 1. Choose a single cycle or 256, 512, 1024, 2048 or 4096 samples per frame. Use mono or stereo PCM16/24/32 or float32. Each import replaces the shared Custom table for both oscillators. Patches retain this table, JSON banks omit it. Export OSC 1 separately as eight 512-sample frames in PCM16.
+
+## FX: reverb (2.0.4)
+
+Menu 12 offers Classic, Clean, Ambient, Room, Hall and Shimmer. FX + encoder adjusts wet mix. Room, Hall and Shimmer offer Size, Decay, Damping and Pre-delay (0-200 ms). Reverb is mono per polyphonic MAIN voice and follows PERC. Menu 6 → 1 - Browse / Search → FX factory sounds includes 12 additional FX factory sounds; they do not overwrite any memory. Save them to a slot if desired. Existing echo fields and control IDs are preserved.

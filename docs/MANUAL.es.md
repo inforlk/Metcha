@@ -1,4 +1,4 @@
-# Metcha Gemina: Manual - 2.0.3
+# Metcha Gemina: Manual - 2.0.4
 
 **Compatibilidad 2.0.2:** Los identificadores de parámetros y entradas se han reordenado. Los patches anteriores pueden restaurar valores o conexiones incorrectas; utiliza Gemina Basic actualizado. El formato de bancos de presets no cambia.
 
@@ -27,16 +27,18 @@ Pulsa el LCD o haz clic derecho para abrir el mismo menú:
 9. Display (texto, osciloscopio, espectro, animación y brillo)
 10. Audio quality
 11. WAV import / export
-12. Echo (modo, fuente de tiempo y realimentación)
+12. FX (modo, fuente de tiempo y realimentación)
 13. Quick guide
 
 Dispone de 256 sonidos de fábrica y 128 memorias personales (384 en total). Fábrica: 1–64 y 129–320. Usuario: 65–128 y 321–384. Consulta el [catálogo de fábrica](PRESETS.csv). Los sonidos de percusión requieren un pulso en SYNC/TRIG. Busca por nombre, número o categoría; clasifica, renombra, marca favoritos e importa/exporta bancos. Guarda el sonido en la memoria elegida con confirmación.
 
-En **6 - Presets → Random preset**, elige un sonido de fábrica, un favorito o una categoría. Los buscadores también ofrecen **Random matching preset**, que respeta la búsqueda y los filtros activos. Si hay más de una opción, evita cargar inmediatamente el mismo preset. **Initialize sound (INIT)** inicia el sonido por defecto sin sobrescribir memorias, cambiar atenuadores CV ni desconectar cables. Sale del modo preset (STEP y MORPH dejan de actuar hasta volver a activarlo); Undo recupera el sonido anterior.
+El menú **6 - Presets** se organiza en ocho apartados numerados: **1 - Browse / Search** (All presets, Factory presets, FX factory sounds, User presets), **2 - Categories** (orden alfabético), **3 - Favorites**, **4 - Recent presets**, **5 - Preview presets**, **6 - Random preset**, **7 - Manage presets** (incluye la restauración de fábrica) y **8 - Initialize sound (INIT)**.
+
+En **6 - Presets → 6 - Random preset**, elige un sonido de fábrica, un favorito o una categoría. Los buscadores también ofrecen **Random matching preset**, que respeta la búsqueda y los filtros activos. Si hay más de una opción, evita cargar inmediatamente el mismo preset. **Initialize sound (INIT)** inicia el sonido por defecto sin sobrescribir memorias, cambiar atenuadores CV ni desconectar cables. Sale del modo preset (STEP y MORPH dejan de actuar hasta volver a activarlo); Undo recupera el sonido anterior.
 
 **Preview presets** (menú 6): selecciona un sonido para preescucharlo y gira el encoder para probar otras memorias. El LCD indica PREVIEW. Pulsa CYCLE / LOAD o elige **Keep previewed sound** para confirmar el sonido (incluidos los ajustes de los knobs principales); pulsa el encoder o elige **Cancel preview - restore sound** para recuperar el sonido anterior, aunque no estuviera guardado. STEP y MORPH se pausan durante la preescucha; otras ediciones del menú o botones cancelan la prueba. Si guardas el patch durante la preescucha se guarda el sonido original, sin interrumpir la reproducción. **Recent presets** muestra las ocho últimas memorias distintas cargadas manualmente (incluidas las preescuchas confirmadas), guardadas en el patch; no incluye STEP ni preescuchas descartadas.
 
-Para proteger una memoria, selecciónala y elige **6 - Presets → Manage presets → Lock selected preset**. Las memorias bloqueadas muestran [L] en el buscador. Desbloquéalas antes de sobrescribir. SAVE del panel y del menú, la importación de bancos y la restauración de fábrica respetan los bloqueos; puedes seguir cambiando nombre, categoría y favorito. Los bloqueos se guardan en patches y bancos exportados; los bancos antiguos sin el indicador opcional se siguen admitiendo. Exporta el WAV personalizado por separado.
+Para proteger una memoria, selecciónala y elige **6 - Presets → 7 - Manage presets → Lock selected preset**. Las memorias bloqueadas muestran [L] en el buscador. Desbloquéalas antes de sobrescribir. SAVE del panel y del menú, la importación de bancos y la restauración de fábrica respetan los bloqueos; puedes seguir cambiando nombre, categoría y favorito. Los bloqueos se guardan en patches y bancos exportados; los bancos antiguos sin el indicador opcional se siguen admitiendo. Exporta el WAV personalizado por separado.
 
 En **7 - Sound tools → Smart randomize → Randomize amount**, elige 25%, 50%, 75% o 100% (por defecto) y después **Generate new sound**. Una intensidad menor desplaza los controles continuos solo parcialmente hacia el objetivo aleatorio y reduce la probabilidad de cambiar modos discretos; se respetan los grupos bloqueados. Pasa el ratón por los controles para consultar sus tooltips nativos de Rack. En **9 - Display → Control tooltips**, activa o desactiva las descripciones ampliadas (activadas por defecto y guardadas por módulo en el patch). Los nombres y valores nativos siguen disponibles según la preferencia de tooltips de Rack.
 
@@ -50,7 +52,7 @@ Asigna la modulación en el menú **5 - MACRO destinations**. Undo/Redo recupera
 4. Pulsa **JOIN** y gira el encoder para oír cómo el oscilador 2 cambia MAIN.
    Mueve **RATIO** para cambiar la afinación del oscilador 2.
 
-Abre `patches/Gemina Basic.vcv` de la compilación 2.0.3 para tener un ejemplo listo. El módulo Audio utiliza el dispositivo predeterminado de Rack; selecciona tu propio controlador y dispositivo si es necesario.
+Abre `patches/Gemina Basic.vcv` de la compilación 2.0.4 para tener un ejemplo listo. El módulo Audio utiliza el dispositivo predeterminado de Rack; selecciona tu propio controlador y dispositivo si es necesario.
 
 ## 2. Pantalla y encoder
 
@@ -92,7 +94,7 @@ es la portadora).
 |---|---|---|
 | JOIN | Cómo se unen los osciladores | solo, mult, low, flip, weav, and, xor, bits, add, sub, max, or, nand, mrph, fold, phas |
 | TILT (CHORD DRIVE con acordes) | Realimentación de fase del osc 1 / saturación del acorde | 0–99 |
-| ECHO | Cantidad de eco (99 = congelación en Classic; solo efecto en Clean / Ambient) | 0–99 |
+| FX | Cantidad de eco (99 = congelación en Classic; solo efecto en Clean / Ambient) | 0–99 |
 | DETUNE / DECAY | Desafinación de las voces / caída de la percusión | 0–99 |
 
 Pulsa un botón de la derecha para ver su ajuste. Usa **5 - MACRO destinations** en el menú para activar o quitar una ruta. Con MACRO activo la pantalla muestra el valor base y el
@@ -103,13 +105,13 @@ dos), *flip* (mitad positiva del osc 1, negativa del osc 2), *weav* (bits interc
 *and*, *xor* (operaciones de bits en 16 bits), *bits* (un patrón de bits que además empuja
 las fases).
 
-**Eco (menú 12)** funciona con o sin CHORD. Pulsa ECHO y gira el encoder PRESET para ajustar la cantidad (0–99), o asigna ECHO a MACRO desde el menú 5.
+**Eco (menú 12)** funciona con o sin CHORD. Pulsa FX y gira el encoder PRESET para ajustar la cantidad (0–99), o asigna ECHO a MACRO desde el menú 5.
 
 - **Classic** (predeterminado): comb/resonador y mezcla originales, realimentación ligada a la cantidad de eco y congelación en 99. Los patches anteriores y los presets de fábrica conservan el sonido original.
 - **Clean**: una repetición, realimentación independiente (0–95%, 50% por defecto) con filtrado de graves y agudos en la realimentación. En 99 solo suena el efecto, sin congelación.
 - **Ambient**: tres retardos a la mitad, tres cuartos y el tiempo completo, con realimentación más oscura para obtener repeticiones más densas. La salida sigue siendo mono por canal polifónico.
 
-En Clean y Ambient, el eco se aplica después del drive de acordes y la envolvente PERC, por lo que las repeticiones pueden continuar tras un golpe de percusión. Cantidad 0 deja pasar el sonido directo; realimentación 0 produce una sola pasada de los retardos seleccionados. Ajusta la realimentación en **12 - Echo → Feedback (Clean / Ambient)**.
+En Clean y Ambient, el eco se aplica después del drive de acordes y la envolvente PERC, por lo que las repeticiones pueden continuar tras un golpe de percusión. Cantidad 0 deja pasar el sonido directo; realimentación 0 produce una sola pasada de los retardos seleccionados. Ajusta la realimentación en **12 - FX → Feedback (Clean / Ambient)**.
 
 **Fuente de tiempo**: selecciona **OSC 2 period** (predeterminado, RATIO y V/OCT 2 fijan el retardo, hasta 8 segundos) o un reloj externo en **SYNC/TRIG** (primer canal polifónico). Selecciona Clock x 1/4, x 1/2, x 1, x 2 o x 4. Dos flancos ascendentes separados entre 20 ms y 8 s establecen el periodo; el retardo se limita a 8 s. Si el reloj se desconecta, es inválido o se detiene durante más de tres periodos medidos, se vuelve al periodo del oscilador. Los cambios se suavizan. Para utilizar solo el reloj, selecciona SYNC Off y STEP Off, y desactiva PERC salvo que quieras disparar la percusión. La entrada conserva sus funciones habituales de sincronización, percusión y secuenciación.
 
@@ -176,3 +178,7 @@ Las cuatro salidas admiten hasta 16 canales. El primer canal de SYNC/TRIG contro
 Presets carga sonidos directamente. En una instancia nueva, las memorias 1–64 y 129–320 contienen sonidos de fábrica; 65–128 y 321–384 están disponibles para el usuario. Manage presets permite cambiar el nombre (ocho caracteres ASCII), marcar favoritos e intercambiar bancos JSON. Exporta una copia antes de importar o restablecer las memorias. Smart randomize conserva la afinación y la sincronización.
 
 Wavetables carga un WAV en OSC 1. Selecciona ciclo único o 256, 512, 1024, 2048 o 4096 muestras por forma. Se admiten PCM de 16, 24 o 32 bits y float de 32 bits, mono o estéreo. La tabla Custom compartida por los dos osciladores se guarda en el patch. Cada importación la sustituye. El banco JSON no incluye el WAV. Exporta OSC 1 por separado (ocho formas de 512 muestras, PCM16).
+
+## FX: reverberación (2.0.4)
+
+El menú 12 ofrece Classic, Clean, Ambient, Room, Hall y Shimmer. FX + encoder ajusta la mezcla. Room, Hall y Shimmer permiten ajustar Size, Decay, Damping y Pre-delay (0-200 ms). La reverberación es mono por voz polifónica de MAIN y se aplica después de PERC. En 6 - Presets → 1 - Browse / Search → FX factory sounds hay 12 sonidos FX de fábrica adicionales, sin sobrescribir memorias. Guárdalos en una memoria si lo deseas. Se conservan los campos de eco e identificadores anteriores.

@@ -1,5 +1,6 @@
 // Metcha Quaterna: cuatro LFO gráficos.
 #include "../plugin.hpp"
+#include <osdialog.h>
 #include "Engine.hpp"
 #include "Library.hpp"
 #include "layout.hpp"
@@ -34,7 +35,9 @@ struct Quaterna : Module {
 	int grid[4] = {8, 8, 8, 16};
 	int theme = library().defaultTheme;
 	bool snap = false;
-	std::atomic<bool> bipolar[4], bypassed[4];
+	std::atomic<bool> bipolar[4], bypassed[4], pingPong[4];
+	std::atomic<bool> resetRequested{false};
+	int randomIntensity = 50;
 	std::atomic<int> ppqn{1};
 	std::atomic<float> bpm{120};
 	std::atomic<float> shownPhase[4], shownHz[4];
@@ -117,6 +120,7 @@ struct Quaterna : Module {
 			configLight(SYNC_LIGHT + i, "Sync" + n);
 			bipolar[i] = false;
 			bypassed[i] = false;
+			pingPong[i] = false;
 			shownPhase[i] = 0;
 			shownHz[i] = 1;
 			shapes[i] = defaultShape(i);
@@ -146,6 +150,7 @@ struct Quaterna : Module {
 			setShape(i, defaultShape(i));
 			bipolar[i] = false;
 			bypassed[i] = false;
+			pingPong[i] = false;
 			grid[i] = grids[i];
 		}
 		snap = false;
@@ -167,12 +172,14 @@ struct Quaterna : Module {
 			json_object_set_new(j, "points", shapeToJson(shapes[i]));
 			json_object_set_new(j, "bipolar", json_boolean(bipolar[i].load()));
 			json_object_set_new(j, "bypassed", json_boolean(bypassed[i].load()));
+			json_object_set_new(j, "pingPong", json_boolean(pingPong[i].load()));
 			json_object_set_new(j, "grid", json_integer(grid[i]));
 			json_array_append_new(list, j);
 		}
 		json_object_set_new(root, "lfos", list);
 		json_object_set_new(root, "theme", json_integer(theme));
 		json_object_set_new(root, "snap", json_boolean(snap));
+		json_object_set_new(root, "randomIntensity", json_integer(randomIntensity));
 		json_object_set_new(root, "ppqn", json_integer(ppqn.load()));
 		json_object_set_new(root, "bpm", json_real(bpm.load()));
 		return root;
@@ -186,16 +193,70 @@ struct Quaterna : Module {
 			if (shapeFromJson(json_object_get(j, "points"), s)) setShape(i, s);
 			bipolar[i] = json_is_true(json_object_get(j, "bipolar"));
 			bypassed[i] = json_is_true(json_object_get(j, "bypassed"));
+			pingPong[i] = json_is_true(json_object_get(j, "pingPong"));
 			int g = json_integer_value(json_object_get(j, "grid"));
 			if (g >= 1 && g <= 32) grid[i] = g;
 		}
 		json_t* j = json_object_get(root, "theme");
 		if (j) theme = clamp((int) json_integer_value(j), 0, 2);
 		snap = json_is_true(json_object_get(root, "snap"));
+		auto* intensity = json_object_get(root, "randomIntensity");
+		randomIntensity = json_is_integer(intensity) ? clamp(int(json_integer_value(intensity)), 0, 100) : 50;
 		j = json_object_get(root, "ppqn");
 		if (j) ppqn = clamp((int) json_integer_value(j), 1, 96);
 		j = json_object_get(root, "bpm");
 		if (j) bpm = clamp((float) json_number_value(j), 20.f, 300.f);
+	}
+
+	bool presetFile(const std::string& path, bool save) {
+		if (save) {
+			json_t* root = json_object();
+			json_object_set_new(root, "format", json_integer(1));
+			json_object_set_new(root, "module", json_string("Quaterna"));
+			json_t* values = json_array();
+			for (int i = 0; i < PARAMS_LEN; ++i) json_array_append_new(values, json_real(params[i].getValue()));
+			json_object_set_new(root, "parameters", values);
+			json_object_set_new(root, "settings", dataToJson());
+			const std::string temp = path + ".tmp";
+			bool ok = json_dump_file(root, temp.c_str(), JSON_INDENT(2)) == 0;
+			json_decref(root);
+			if (ok && !system::rename(temp, path)) {
+				const std::string backup = path + ".bak";
+				if (system::isFile(path)) {
+					if (system::isFile(backup)) system::remove(backup);
+				}
+				if (system::isFile(path) && system::rename(path, backup)) {
+					ok = system::rename(temp, path);
+					if (!ok) system::rename(backup, path);
+				} else ok = false;
+			}
+			return ok;
+		}
+		json_t* root = json_load_file(path.c_str(), 0, nullptr);
+		if (!json_is_object(root)) { if (root) json_decref(root); return false; }
+		const char* model = json_string_value(json_object_get(root, "module"));
+		auto* values = json_object_get(root, "parameters");
+		auto* settings = json_object_get(root, "settings");
+		auto* curves = json_object_get(settings, "lfos");
+		bool ok = model && std::string(model) == "Quaterna" && json_integer_value(json_object_get(root, "format")) == 1 &&
+			json_array_size(values) == PARAMS_LEN && json_array_size(curves) == 4;
+		for (int i = 0; ok && i < PARAMS_LEN; ++i) {
+			auto* v = json_array_get(values, i);
+			ok = json_is_number(v) && std::isfinite(json_number_value(v));
+		}
+		for (int i = 0; ok && i < 4; ++i) {
+			Shape shape;
+			ok = shapeFromJson(json_object_get(json_array_get(curves, i), "points"), shape);
+		}
+		if (ok) {
+			for (int i = 0; i < PARAMS_LEN; ++i) {
+				auto* q = getParamQuantity(i);
+				q->setValue(float(json_number_value(json_array_get(values, i))));
+			}
+			dataFromJson(settings);
+		}
+		json_decref(root);
+		return ok;
 	}
 
 	// ---- hilo de audio
@@ -230,6 +291,7 @@ struct Quaterna : Module {
 			c.sync = params[SYNC_PARAM + i].getValue() > .5f;
 			readRate(i, dt, all);
 			c.offset = params[PHASE_PARAM + i].getValue();
+			c.pingPong = pingPong[i].load(std::memory_order_relaxed);
 			float rise = riseSeconds(knobWithCv(RISE_PARAM + i, RISE_INPUT + i));
 			c.riseStep = rise > dt ? dt / rise : 1;
 			// El mando marca lo que tarda en asentarse un salto (unas 5 constantes de tiempo).
@@ -260,6 +322,7 @@ struct Quaterna : Module {
 		if (++divider >= CONTROL_RATE) divider = 0;
 
 		bool reset = resetTrigger.process(inputs[RESET_INPUT].getVoltage(), .1f, 1.f);
+		reset = resetRequested.exchange(false, std::memory_order_relaxed) || reset;
 		bool pulse = clockTrigger.process(inputs[CLOCK_INPUT].getVoltage(), .1f, 1.f);
 		int pulsesPerBeat = ppqn.load(std::memory_order_relaxed);
 		clock.step(args.sampleTime, inputs[CLOCK_INPUT].isConnected(), pulse, pulsesPerBeat, bpm.load(std::memory_order_relaxed), reset);
@@ -673,6 +736,7 @@ struct Screen : widget::OpaqueWidget {
 	// Recorre los presets de fábrica y, a continuación, las curvas del usuario.
 	void stepShape(int steps) {
 		const auto& factory = factoryShapes();
+		library().refresh();
 		const auto& mine = library().entries;
 		int f = factory.size(), n = f + mine.size();
 		auto at = [&](int i) -> const Shape& { return i < f ? factory[i].shape : mine[i - f].shape; };
@@ -733,6 +797,20 @@ struct Screen : widget::OpaqueWidget {
 	};
 	void shapeMenu(Menu* menu) {
 		menu->addChild(createMenuLabel(string::f("LFO %d curve", index + 1)));
+		menu->addChild(createCheckMenuItem("Ping Pong", "", [=]() { return module->pingPong[index].load(); },
+			[=]() { module->pingPong[index] = !module->pingPong[index].load(); }));
+		menu->addChild(createSubmenuItem("Smart Randomize", "", [=](Menu* sub) {
+			for (int amount : {10, 25, 50, 75, 100})
+				sub->addChild(createCheckMenuItem(string::f("Intensity %d%%", amount), "", [=]() {
+					return module->randomIntensity == amount;
+				}, [=]() { module->randomIntensity = amount; }));
+			sub->addChild(createMenuItem("Randomize curve", "", [=]() {
+				change("smart randomize curve", [=](Shape& s) {
+					for (auto& p : s.p) p.y = clamp(p.y + (random::uniform() * 2.f - 1.f) * module->randomIntensity / 100.f, 0.f, 1.f);
+					return true;
+				});
+			}));
+		}));
 		const auto& all = factoryShapes();
 		std::string last;
 		for (const auto& f : all) {
@@ -749,6 +827,7 @@ struct Screen : widget::OpaqueWidget {
 			}));
 		}
 		menu->addChild(createSubmenuItem("My curves", "", [=](Menu* sub) {
+			library().refresh();
 			for (const auto& entry : library().entries) {
 				Shape s = entry.shape;
 				sub->addChild(createMenuItem(entry.name, "", [=]() { replace("load LFO shape", s); }));
@@ -770,6 +849,29 @@ struct Screen : widget::OpaqueWidget {
 			sub->addChild(field);
 		}));
 		menu->addChild(new MenuSeparator);
+		for (bool save : {false, true}) menu->addChild(createMenuItem(save ? "Export curve JSON..." : "Import curve JSON...", "", [=]() {
+			auto* filters = osdialog_filters_parse("JSON:json");
+			char* path = osdialog_file(save ? OSDIALOG_SAVE : OSDIALOG_OPEN, nullptr, save ? "MetchaCurve.json" : nullptr, filters);
+			osdialog_filters_free(filters);
+			if (!path) return;
+			bool ok = false;
+			if (save) {
+				json_t* root = json_object();
+				json_object_set_new(root, "format", json_integer(1));
+				json_object_set_new(root, "points", shapeToJson(shape()));
+				ok = json_dump_file(root, path, JSON_INDENT(2)) == 0;
+				json_decref(root);
+			} else {
+				json_t* root = json_load_file(path, 0, nullptr);
+				Shape imported;
+				ok = json_is_object(root) && json_integer_value(json_object_get(root, "format")) == 1 &&
+					shapeFromJson(json_object_get(root, "points"), imported);
+				if (ok) replace("import LFO curve", imported);
+				if (root) json_decref(root);
+			}
+			free(path);
+			if (!ok) osdialog_message(OSDIALOG_ERROR, OSDIALOG_OK, "Could not read or write curve.");
+		}));
 		menu->addChild(createMenuItem("Copy curve", "", [=]() { clipboard = shape(); clipboardFull = true; }));
 		menu->addChild(createMenuItem("Paste curve", "", [=]() { replace("paste LFO curve", clipboard); }, !clipboardFull));
 		menu->addChild(createMenuItem("Flip horizontally", "", [=]() { change("flip LFO curve", [](Shape& s) { s.flipHorizontal(); return true; }); }));
@@ -1021,10 +1123,62 @@ struct QuaternaWidget : ModuleWidget {
 		auto* m = static_cast<Quaterna*>(module);
 		if (!m) return;
 		menu->addChild(new MenuSeparator);
+		menu->addChild(createSubmenuItem("Global presets", "", [=](Menu* sub) {
+			for (bool save : {false, true}) {
+				sub->addChild(createSubmenuItem(save ? "Save slot" : "Load slot", "", [=](Menu* slots) {
+					for (int i = 1; i <= 8; ++i) {
+						std::string path = asset::user(string::f("MetchaQuaterna-Preset%d.json", i));
+						slots->addChild(createMenuItem(string::f("Slot %d", i), "", [=]() {
+							if (save && system::isFile(path) && !osdialog_message(OSDIALOG_WARNING, OSDIALOG_YES_NO, "Replace this preset?")) return;
+							if (!m->presetFile(path, save)) osdialog_message(OSDIALOG_ERROR, OSDIALOG_OK, "Could not read or write preset.");
+						}, !save && !system::isFile(path)));
+					}
+				}));
+				sub->addChild(createMenuItem(save ? "Export JSON..." : "Import JSON...", "", [=]() {
+					auto* filters = osdialog_filters_parse("JSON:json");
+					char* path = osdialog_file(save ? OSDIALOG_SAVE : OSDIALOG_OPEN, nullptr, save ? "Quaterna.json" : nullptr, filters);
+					osdialog_filters_free(filters);
+					if (!path) return;
+					bool ok = m->presetFile(path, save);
+					free(path);
+					if (!ok) osdialog_message(OSDIALOG_ERROR, OSDIALOG_OK, "Could not read or write preset.");
+				}));
+			}
+		}));
+		menu->addChild(createSubmenuItem("Phase spread", "", [=](Menu* sub) {
+			for (int deg : {0, 45, 90, 180}) sub->addChild(createMenuItem(string::f("%d degrees", deg), "", [=]() {
+				for (int i = 0; i < 4; ++i) m->params[Quaterna::PHASE_PARAM + i].setValue((i * deg % 360) / 360.f);
+			}));
+			sub->addChild(createSubmenuItem("Custom spread", "", [=](Menu* custom) {
+				for (int deg = 15; deg < 360; deg += 15)
+					custom->addChild(createMenuItem(string::f("%d degrees", deg), "", [=]() {
+						for (int i = 0; i < 4; ++i) m->params[Quaterna::PHASE_PARAM + i].setValue((i * deg % 360) / 360.f);
+					}));
+			}));
+		}));
+		menu->addChild(createSubmenuItem("Copy rate to all", "", [=](Menu* sub) {
+			for (int source = 0; source < 4; ++source)
+				sub->addChild(createMenuItem(string::f("LFO %d", source + 1), "", [=]() {
+					for (int i = 0; i < 4; ++i) {
+						m->params[Quaterna::RATE_PARAM + i].setValue(m->params[Quaterna::RATE_PARAM + source].getValue());
+						m->params[Quaterna::SYNC_PARAM + i].setValue(m->params[Quaterna::SYNC_PARAM + source].getValue());
+					}
+				}));
+		}));
+		menu->addChild(createSubmenuItem("Copy shape to all", "", [=](Menu* sub) {
+			for (int source = 0; source < 4; ++source)
+				sub->addChild(createMenuItem(string::f("LFO %d", source + 1), "", [=]() {
+					const Shape shape = m->shapes[source];
+					for (int i = 0; i < 4; ++i) m->setShape(i, shape);
+				}));
+		}));
+		menu->addChild(createMenuItem("Reset phases", "", [=]() { m->resetRequested = true; }));
+
 		menu->addChild(createSubmenuItem("Panel theme", THEME_NAMES[m->theme], [=](Menu* sub) {
 			for (int t = 0; t < 3; t++) sub->addChild(createCheckMenuItem(THEME_NAMES[t], "", [=]() { return m->theme == t; }, [=]() { m->theme = t; }));
 			sub->addChild(new MenuSeparator);
 			sub->addChild(createMenuItem("Use for new modules", "", [=]() {
+				library().refresh();
 				int previous = library().defaultTheme;
 				library().defaultTheme = m->theme;
 				if (!library().write()) library().defaultTheme = previous;

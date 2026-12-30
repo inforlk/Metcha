@@ -3,6 +3,7 @@
 // percusión, sincronía y plegador. Los osciladores corren a 2x, 4x u 8x y se diezman.
 #pragma once
 #include "GeminaTables.hpp"
+#include "GeminaReverb.hpp"
 #include <algorithm>
 #include <cmath>
 #include <cstdint>
@@ -11,10 +12,10 @@ namespace gemina {
 
 static const float C4 = 261.6256f;
 enum Quality { ECO, NORMAL, ULTRA };
-enum EchoMode { ECHO_CLASSIC, ECHO_CLEAN, ECHO_AMBIENT, ECHO_MODES };
+enum EchoMode { ECHO_CLASSIC, ECHO_CLEAN, ECHO_AMBIENT, FX_ROOM, FX_HALL, FX_SHIMMER, ECHO_MODES };
 enum EchoTiming { ECHO_OSC2, ECHO_CLOCK_QUARTER, ECHO_CLOCK_HALF, ECHO_CLOCK_ONE,
 				  ECHO_CLOCK_TWO, ECHO_CLOCK_FOUR, ECHO_TIMINGS };
-static const char* ECHO_MODE_NAMES[ECHO_MODES] = {"Classic", "Clean", "Ambient"};
+static const char* ECHO_MODE_NAMES[ECHO_MODES] = {"Classic", "Clean", "Ambient", "Room", "Hall", "Shimmer"};
 static const char* ECHO_TIMING_NAMES[ECHO_TIMINGS] = {
 	"OSC 2 period", "Clock x 1/4", "Clock x 1/2", "Clock x 1", "Clock x 2", "Clock x 4"
 };
@@ -131,6 +132,7 @@ struct Settings {
 	int lfo = LFO_OFF;
 	int echoMode = ECHO_CLASSIC, echoTiming = ECHO_OSC2;
 	int echoFeedback = ECHO_FEEDBACK_DEFAULT;
+	int reverbSize = 50, reverbDecay = 50, reverbDamping = 50, reverbPredelay = 20;
 };
 
 // Controles ya combinados con sus CV (los calcula el módulo)
@@ -223,6 +225,7 @@ struct Engine {
 	std::vector<float> dl; int dw = 0; float dTime = 100;
 	// Clean/Ambient reuse the original ring. Only a few filter states and
 	// coefficients are added per voice; no extra buffer or audio-thread allocation.
+	Reverb reverb;
 	int lastEchoMode = ECHO_CLASSIC;
 	float echoMix = 0.f, echoFeedbackNow = 0.f;
 	float echoLow = 0.f, echoTone = 0.f;
@@ -230,6 +233,7 @@ struct Engine {
 
 	void resetModernEcho(int mode = ECHO_CLASSIC) {
 		lastEchoMode = mode;
+		reverb.reset();
 		echoMix = echoFeedbackNow = echoLow = echoTone = 0.f;
 	}
 
@@ -298,6 +302,7 @@ struct Engine {
 		dl.assign((size_t) (s * 8) + 4, 0.f);   // eco de hasta ~8 s
 		dw = 0;
 		dTime = 100.f;
+		reverb.init(s);
 		resetModernEcho();
 		echoMixSlew = 1.f - std::exp(-1.f / (0.008f * sr));
 		echoLowK = 1.f - std::exp(-2.f * float(M_PI) * 45.f / sr);
@@ -678,7 +683,13 @@ struct Engine {
 		}
 		// Clean and Ambient delay the enveloped/driven sound instead of
 		// gating the wet tail with PERC. This makes discrete repeats audible.
-		if (s.echoMode != ECHO_CLASSIC) x = modernEcho(x, echo, s);
+		if (s.echoMode >= FX_ROOM) {
+			// Keep the delay's dry history current when changing back from reverb.
+			dl[dw] = x;
+			if (++dw == int(dl.size())) dw = 0;
+			x = reverb.process(x, echo, s.echoMode, s.reverbSize, s.reverbDecay, s.reverbDamping, s.reverbPredelay);
+		}
+		else if (s.echoMode != ECHO_CLASSIC) x = modernEcho(x, echo, s);
 		if (std::fabs(x) > 1.f) x = (x > 0 ? 1.f : -1.f) * (1.f + 0.3f * std::tanh((std::fabs(x) - 1.f) / 0.3f));
 		o.out1 = x * 6.f;
 		o.out2 = std::min(std::max(out2, -1.3f), 1.3f) * 6.f;

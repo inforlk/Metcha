@@ -149,7 +149,7 @@
 			const auto& s = snapshot.set;
 			std::string targets;
 			const bool flags[] = {s.comboB, s.tiltB, s.driveB, s.echoB, s.detuneB, s.decayB};
-			const char* labels[] = {"JOIN", "TILT", "DRIVE", "ECHO", "DETUNE", "DECAY"};
+			const char* labels[] = {"JOIN", "TILT", "DRIVE", "FX", "DETUNE", "DECAY"};
 			for (int i = 0; i<6; i++) if (flags[i]) {
 				if (!targets.empty()) targets += " ";
 				targets += labels[i];

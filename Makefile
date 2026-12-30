@@ -32,6 +32,8 @@ test:
 	./build/quaterna_engine
 	$(CXX) -std=c++11 -O2 -Wall -Wextra -D_GLIBCXX_ASSERTIONS -fsanitize=address,undefined -no-pie tests/bina/engine.cpp -o build/bina_engine
 	./build/bina_engine
+	$(CXX) -std=c++11 -O2 -Wall -Wextra -Wno-unused-variable -fsanitize=address,undefined -no-pie tests/fx204.cpp -o build/fx204
+	./build/fx204
 
 # Ejemplos de audio (WAV) y medida de CPU del motor sin abrir Rack: make demo
 demo: tests/render.cpp tests/quaterna/render.cpp tests/bina/render.cpp

@@ -57,3 +57,7 @@ SHAPE contiene ondas, parábolas y curvas, ritmos y escalones. En **My curves** 
 ## Menú del módulo
 
 Tema (Pure, Mono, Grid), tipo de pulso de CLOCK, tempo interno y ajuste a la rejilla.
+
+## Herramientas de modulación (2.0.4)
+
+Menú contextual del módulo: Phase spread distribuye los desfases desde LFO 1, con valores personalizados en pasos de 15 grados. Copy rate (incluida la sincronía), Copy shape y Reset phases actúan sobre todos los canales. Global presets guarda o carga ocho memorias locales y permite intercambiar JSON; no incluye cables. En el menú de cada curva, Ping Pong recorre la curva hacia delante y atrás en un ciclo completo; END se dispara al terminar. Smart Randomize varía la altura de los puntos con intensidad ajustable. My curves es común a ambos módulos y conserva los archivos anteriores.

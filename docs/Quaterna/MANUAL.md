@@ -57,3 +57,7 @@ SHAPE holds waves, parabolas and curves, rhythms and steps. **My curves** saves 
 ## Module menu
 
 Theme (Pure, Mono, Grid), CLOCK pulse type, internal tempo and snap to grid.
+
+## Modulation tools (2.0.4)
+
+Right-click the module: Phase spread sets progressive offsets from LFO 1; custom values use 15-degree increments. Copy rate (including clock sync), Copy shape and Reset phases operate on all channels. Global presets save or load eight local slots and exchange JSON files; cables are not included. In each curve menu, Ping Pong traverses the curve forward and backward in one complete cycle; END fires at the end of that cycle. Smart Randomize varies the vertical points with adjustable intensity. My curves is shared between both modules and retains legacy files.

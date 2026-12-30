@@ -8,9 +8,9 @@ root=Path(__file__).resolve().parents[1]
 out=Path(sys.argv[1]) if len(sys.argv)>1 else root/'preview'
 out.mkdir(parents=True,exist_ok=True)
 panels=[('Pure','MetchaGemina'),('Mono','Mono'),('Grid','Grid')]
-led_rgb=re.search(r'THEME_LED_RGB\[\]=\{([^}]+)\}',(root/'src/Usability.hpp').read_text())[1]
+led_rgb=re.search(r'THEME_LED_RGB\[\]\s*=\s*\{([^}]+)\}',(root/'src/Usability.hpp').read_text())[1]
 led_colors=[f'#{int(v,16):06x}' for v in led_rgb.split(',')]
-lcd_rgb=re.search(r'THEME_LCD_RGB\[\]=\{([^}]+)\}',(root/'src/Usability.hpp').read_text())[1]
+lcd_rgb=re.search(r'THEME_LCD_RGB\[\]\s*=\s*\{([^}]+)\}',(root/'src/Usability.hpp').read_text())[1]
 lcd_colors=[f'#{int(v,16):06x}' for v in lcd_rgb.split(',')]
 def mix(a,b,x):
  return '#'+''.join(f'{round(int(a[i:i+2],16)*(1-x)+int(b[i:i+2],16)*x):02x}' for i in (1,3,5))

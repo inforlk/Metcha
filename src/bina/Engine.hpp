@@ -131,6 +131,7 @@ struct Lfo {
 	struct Controls {
 		int mode = FREE;
 		bool sync = false;
+		bool pingPong = false;
 		double increment = 0;  // ciclos por muestra (sin sync)
 		double cycleBeats = 1; // negras por ciclo (con sync)
 		float offset = 0;      // fase, en ciclos
@@ -139,7 +140,21 @@ struct Lfo {
 	};
 
 	float read(float x) {
-		if (segment > shape.n - 2 || x < shape.p[segment].x) segment = 0;
+		if (segment > shape.n - 2) segment = 0;
+		if (x < shape.p[segment].x) {
+			// Reverse playback usually moves only one segment at a time.
+			// For large phase jumps, find the last point <= x in logarithmic time.
+			if (segment > 0 && x >= shape.p[segment - 1].x) --segment;
+			else {
+				int lo = 0, hi = segment;
+				while (lo + 1 < hi) {
+					int mid = lo + (hi - lo) / 2;
+					if (shape.p[mid].x <= x) lo = mid;
+					else hi = mid;
+				}
+				segment = lo;
+			}
+		}
 		while (segment < shape.n - 2 && x >= shape.p[segment + 1].x) segment++;
 		return segmentValue(shape.p[segment], shape.p[segment + 1], x);
 	}
@@ -182,6 +197,7 @@ struct Lfo {
 		double at = phase + c.offset;
 		if (c.mode == ONE_SHOT) at = std::max(0.0, std::min(1.0, at));
 		else at -= std::floor(at);
+		if (c.pingPong) at = 1.0 - std::abs(2.0 * at - 1.0);
 		float x = clampf(float(at), 0, 1);
 		float v = read(x);
 		shownPhase = x;

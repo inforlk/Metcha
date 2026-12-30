@@ -2,6 +2,17 @@
 
 [Español](docs/CHANGELOG.es.md)
 
+## 2.0.4 (private draft)
+
+- Gemina: reorganized the preset menu into eight numbered sections, with separate browsing, alphabetical categories, favorites, recent sounds, preview, random selection, management and INIT. Factory reset is in Manage presets; all preset data and behavior are preserved.
+- Gemina: FX replaces the ECHO panel label on all three themes, retaining existing control IDs and delay modes.
+- Added Room, Hall and Shimmer reverb with mix, size, decay, damping and pre-delay. Added 12 separate FX factory sounds without replacing existing memories.
+- Quaterna/Bina: added phase spread, copy rate/shape, reset phases, per-curve Ping Pong, adjustable Smart Randomize and four Motion curves.
+- Added eight local module preset slots per module type, JSON preset import/export and a shared user-curve store with legacy read migration.
+- CI: skip documentation-only pushes/PRs; use platform-matching macOS runners and retain the release guard.
+- Updated previews, manuals and demo patch metadata; unchanged cable/control IDs.
+- Optimized reverse curve segment lookup and cached fixed reverb delay taps. DSP sample comparisons preserve the candidate output.
+
 ## 2.0.3
 
 - Standardized the documentation by replacing em dashes with short hyphens across all manuals and related text.

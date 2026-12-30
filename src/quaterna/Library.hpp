@@ -11,11 +11,14 @@ inline json_t* shapeToJson(const Shape& s) {
 	return list;
 }
 inline bool shapeFromJson(json_t* list, Shape& s) {
-	if (!json_is_array(list) || json_array_size(list) < 2) return false;
+	if (!json_is_array(list) || json_array_size(list) < 2 || json_array_size(list) > MAX_POINTS) return false;
 	std::vector<Point> p;
 	size_t i;
 	json_t* q;
 	json_array_foreach(list, i, q) {
+		if (!json_is_array(q) || json_array_size(q) != 4 ||
+			!json_is_number(json_array_get(q, 0)) || !json_is_number(json_array_get(q, 1)) ||
+			!json_is_number(json_array_get(q, 2)) || !json_is_integer(json_array_get(q, 3))) return false;
 		p.push_back(Point(json_number_value(json_array_get(q, 0)), json_number_value(json_array_get(q, 1)),
 			json_number_value(json_array_get(q, 2)), json_integer_value(json_array_get(q, 3))));
 	}
@@ -28,30 +31,73 @@ struct Library {
 	std::vector<Entry> entries;
 	int defaultTheme = 0;
 
-	static std::string path() { return asset::user("MetchaQuaterna.json"); }
-	Library() {
-		json_t* root = json_load_file(path().c_str(), 0, nullptr);
-		if (!json_is_object(root)) {
-			if (root) json_decref(root);
-			root = json_load_file((path() + ".bak").c_str(), 0, nullptr);
-			if (!json_is_object(root)) {
-				if (root) json_decref(root);
-				return;
-			}
-		}
-		defaultTheme = clamp((int) json_integer_value(json_object_get(root, "defaultTheme")), 0, 2);
+	static std::string path() { return asset::user("MetchaCurves.json"); }
+	static const char* themeKey() { return "themeQuaterna"; }
+	void readShapes(json_t* root, const std::string& suffix = "") {
 		size_t i;
 		json_t* e;
 		json_array_foreach(json_object_get(root, "shapes"), i, e) {
 			const char* name = json_string_value(json_object_get(e, "name"));
 			Shape s;
-			if (name && shapeFromJson(json_object_get(e, "points"), s)) entries.push_back({name, s});
+			if (!name || !shapeFromJson(json_object_get(e, "points"), s)) continue;
+			std::string unique = name;
+			auto exists = [&](const std::string& n) {
+				for (const auto& entry : entries) if (entry.name == n) return true;
+				return false;
+			};
+			if (exists(unique)) {
+				unique += suffix.empty() ? " (copy)" : suffix;
+				const std::string base = unique;
+				for (int n = 2; exists(unique); ++n) unique = base + " " + std::to_string(n);
+			}
+			entries.push_back({unique, s});
 		}
-		json_decref(root);
+	}
+	Library() { refresh(); }
+	void refresh() {
+		entries.clear();
+		json_t* root = json_load_file(path().c_str(), 0, nullptr);
+		if (!json_is_object(root)) {
+			if (root) json_decref(root);
+			root = json_load_file((path() + ".bak").c_str(), 0, nullptr);
+		}
+		if (json_is_object(root)) {
+			defaultTheme = clamp((int) json_integer_value(json_object_get(root, themeKey())), 0, 2);
+			readShapes(root);
+			json_decref(root);
+			return;
+		}
+		if (root) json_decref(root);
+		// Read both legacy stores without modifying or removing them.
+		for (const char* module : {"Quaterna", "Bina"}) {
+			std::string source = asset::user(std::string("Metcha") + module + ".json");
+			json_t* old = json_load_file(source.c_str(), 0, nullptr);
+			if (!json_is_object(old)) {
+				if (old) json_decref(old);
+				old = json_load_file((source + ".bak").c_str(), 0, nullptr);
+			}
+			if (json_is_object(old)) {
+				readShapes(old, std::string(" (") + module + ")");
+				if (std::string(themeKey()) == std::string("theme") + module)
+					defaultTheme = clamp((int) json_integer_value(json_object_get(old, "defaultTheme")), 0, 2);
+			}
+			if (old) json_decref(old);
+		}
 	}
 	bool write() const {
 		json_t* root = json_object();
-		json_object_set_new(root, "defaultTheme", json_integer(defaultTheme));
+		json_t* previous = json_load_file(path().c_str(), 0, nullptr);
+		for (const char* key : {"themeQuaterna", "themeBina"}) {
+			int value = int(json_integer_value(json_object_get(previous, key)));
+			if (!json_is_object(previous)) {
+				std::string oldPath = asset::user(std::string("Metcha") + (key[4] == 'Q' ? "Quaterna" : "Bina") + ".json");
+				json_t* old = json_load_file(oldPath.c_str(), 0, nullptr);
+				value = int(json_integer_value(json_object_get(old, "defaultTheme")));
+				if (old) json_decref(old);
+			}
+			json_object_set_new(root, key, json_integer(std::string(key) == themeKey() ? defaultTheme : clamp(value, 0, 2)));
+		}
+		if (previous) json_decref(previous);
 		json_t* list = json_array();
 		for (const auto& e : entries) {
 			json_t* j = json_object();
@@ -91,6 +137,7 @@ struct Library {
 		return ok;
 	}
 	bool save(const std::string& name, const Shape& s) {
+		refresh();
 		for (auto& e : entries) if (e.name == name) {
 			Shape previous = e.shape;
 			e.shape = s;
@@ -104,6 +151,7 @@ struct Library {
 		return false;
 	}
 	bool erase(const std::string& name) {
+		refresh();
 		for (size_t i = 0; i < entries.size(); i++) if (entries[i].name == name) {
 			Entry previous = entries[i];
 			entries.erase(entries.begin() + i);

@@ -1,6 +1,6 @@
 # Metcha - Bina
 
-**Two graphical LFOs for VCV Rack 2 · Version 2.0.3 · GPL-3.0-or-later**
+**Two graphical LFOs for VCV Rack 2 · Version 2.0.4 · GPL-3.0-or-later**
 
 [Download](https://github.com/inforlk/Metcha/releases) · [English manual](MANUAL.md) · [Manual en español](MANUAL.es.md) · [Factory shapes](PRESETS.csv) · [Example patch](../../patches/Bina%20Basic.vcv)
 
@@ -38,10 +38,10 @@ Right-click the panel to choose the theme.
 
 | Platform | Package |
 |---|---|
-| Windows x64 | `Metcha-2.0.3-win-x64.vcvplugin` |
-| Linux x64 | `Metcha-2.0.3-lin-x64.vcvplugin` |
-| macOS Intel | `Metcha-2.0.3-mac-x64.vcvplugin` |
-| macOS Apple Silicon | `Metcha-2.0.3-mac-arm64.vcvplugin` |
+| Windows x64 | `Metcha-2.0.4-win-x64.vcvplugin` |
+| Linux x64 | `Metcha-2.0.4-lin-x64.vcvplugin` |
+| macOS Intel | `Metcha-2.0.4-mac-x64.vcvplugin` |
+| macOS Apple Silicon | `Metcha-2.0.4-mac-arm64.vcvplugin` |
 
 ## Controls and menu
 

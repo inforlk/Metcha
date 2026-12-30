@@ -29,7 +29,9 @@ static bool sameSettings(const Settings& a, const Settings& b) {
 		a.multi[0] == b.multi[0] && a.multi[1] == b.multi[1] && a.sync == b.sync&&
 		a.pulse == b.pulse && a.modA == b.modA && a.combo == b.combo && a.tilt == b.tilt&&
 		a.drive == b.drive && a.echo == b.echo && a.chordType == b.chordType&&
-		a.echoMode == b.echoMode && a.echoTiming == b.echoTiming && a.echoFeedback == b.echoFeedback&&
+		a.echoMode == b.echoMode && a.echoTiming == b.echoTiming && a.echoFeedback == b.echoFeedback &&
+		a.reverbSize == b.reverbSize && a.reverbDecay == b.reverbDecay &&
+		a.reverbDamping == b.reverbDamping && a.reverbPredelay == b.reverbPredelay &&
 		a.detune == b.detune && a.decay == b.decay && a.comboB == b.comboB&&
 		a.tiltB == b.tiltB && a.driveB == b.driveB && a.echoB == b.echoB&&
 		a.detuneB == b.detuneB && a.decayB == b.decayB && a.quant == b.quant&&
@@ -95,6 +97,28 @@ static std::vector<Preset> factoryPresets() {
 	for(int i = 0; i<LEGACY_FACTORY; i++) v[i].category = factoryCategory(i);
 	appendFactoryPresets(v);
 	return v;
+}
+
+// Additional factory sounds are a separate bank: no user slot is overwritten.
+static Preset fxFactorySound(int i) {
+	static const char* names[] = {"RoomBell","RoomPlk","RoomBass","RoomKeys","HallPad","HallVox","HallAir","HallLead","ShimPad","ShimBell","ShimVox","ShimAir"};
+	Preset p;
+	i = clamp(i, 0, 11);
+	std::snprintf(p.name, 9, "%s", names[i]);
+	p.category = i < 4 ? 6 : 4;
+	p.s.echoMode = FX_ROOM + i / 4;
+	p.s.echo = 30 + (i / 4) * 12;
+	p.s.reverbSize = 35 + (i % 4) * 15;
+	p.s.reverbDecay = 35 + (i / 4) * 22;
+	p.s.reverbDamping = 45;
+	p.s.reverbPredelay = 10 + (i % 4) * 10;
+	p.s.bank[0] = (i * 11) % NB;
+	p.s.bank[1] = (i * 7 + 4) % NB;
+	p.s.combo = i % 4 == 1 ? CB_RING : CB_OSC1;
+	p.s.chord = i >= 4 && i % 4 == 0;
+	p.knob[0] = i == 2 ? -2.f : 0.f;
+	p.knob[4] = .2f + .12f * (i % 4);
+	return p;
 }
 
 struct MetchaGemina : Module {
@@ -401,6 +425,11 @@ struct MetchaGemina : Module {
 		a.s.echoMode = previous.s.echoMode;
 		a.s.echoTiming = previous.s.echoTiming;
 		a.s.echoFeedback = previous.s.echoFeedback;
+		a.s.reverbSize = previous.s.reverbSize;
+		a.s.reverbDecay = previous.s.reverbDecay;
+		a.s.reverbDamping = previous.s.reverbDamping;
+		a.s.reverbPredelay = previous.s.reverbPredelay;
+
 		if (randomLocks&LOCK_PITCH) {
 			a.knob[0] = previous.knob[0];
 			a.knob[1] = previous.knob[1];
@@ -504,7 +533,7 @@ struct MetchaGemina : Module {
 		configButton<DescribedQuantity<engine::SwitchQuantity>>(TILT_PARAM, "Tilt / Chord drive");
 		configButton<DescribedQuantity<engine::SwitchQuantity>>(AUX_PARAM, "Aux / Morph");
 		configButton<DescribedQuantity<engine::SwitchQuantity>>(CYCLE_PARAM, "Cycle / Load / Chord type");
-		configButton<DescribedQuantity<engine::SwitchQuantity>>(ECHO_PARAM, "Echo");
+		configButton<DescribedQuantity<engine::SwitchQuantity>>(ECHO_PARAM, "FX");
 		configButton<DescribedQuantity<engine::SwitchQuantity>>(DETUNE_PARAM, "Chord detune / Perc. decay");
 		configParam<DescribedQuantity<engine::ParamQuantity>>(PITCH_PARAM, -4.f, 4.f, 0.f, "Pitch (coarse)", " oct");
 		configParam<DescribedQuantity<engine::ParamQuantity>>(FINE_PARAM, -1.f, 1.f, 0.f, "Fine", " semitones");
@@ -553,7 +582,7 @@ struct MetchaGemina : Module {
 		describe(TILT_PARAM, "Adjust spectral tilt, or drive in chord mode.");
 		describe(AUX_PARAM, "Choose the AUX modulation destination; in preset mode, toggle MORPH.");
 		describe(CYCLE_PARAM, "Select oscillator cycles / chord type. In preset mode, LOAD confirms the selected or previewed sound.");
-		describe(ECHO_PARAM, "Adjust echo amount with the encoder. Menu 12 selects Classic, Clean, Ambient, time and feedback.");
+		describe(ECHO_PARAM, "Adjust FX mix with the encoder. Menu 12 selects delay or reverb and their parameters.");
 		describe(DETUNE_PARAM, "Adjust chord detune or percussion decay with the encoder.");
 		describe(PITCH_PARAM, "Coarse pitch in octaves, applied to both oscillators.");
 		describe(FINE_PARAM, "Fine tuning in semitones.");
@@ -773,13 +802,19 @@ struct MetchaGemina : Module {
 				s.tilt = li(set.tilt, p.s.tilt); s.drive = li(set.drive, p.s.drive); s.echo = li(set.echo, p.s.echo);
 				s.detune = li(set.detune, p.s.detune); s.decay = li(set.decay, p.s.decay);
 				s.echoFeedback = li(set.echoFeedback, p.s.echoFeedback);
+				s.reverbSize = li(set.reverbSize, p.s.reverbSize);
+				s.reverbDecay = li(set.reverbDecay, p.s.reverbDecay);
+				s.reverbDamping = li(set.reverbDamping, p.s.reverbDamping);
+				s.reverbPredelay = li(set.reverbPredelay, p.s.reverbPredelay);
 				if (t > 0.5f) {
 					bool keepSync = s.intSync, keepPerc = s.perc;
 					int tl = s.tilt, dr = s.drive, ec = s.echo, dt = s.detune, dc = s.decay;
 					int ef = s.echoFeedback;
+					int rs = s.reverbSize, rd = s.reverbDecay, rp = s.reverbPredelay, rf = s.reverbDamping;
 					s = p.s; s.intSync = keepSync; s.perc = keepPerc;
 					s.tilt = tl; s.drive = dr; s.echo = ec; s.detune = dt; s.decay = dc;
 					s.echoFeedback = ef;
+					s.reverbSize = rs; s.reverbDecay = rd; s.reverbPredelay = rp; s.reverbDamping = rf;
 				}
 			}
 
@@ -880,7 +915,7 @@ struct MetchaGemina : Module {
 				case F_COMBO: p(l2, "jn: %s", COMBO_NAMES[set.comboB ? comboNow : set.combo]); break;
 				case F_TILT: bm("tilt", "ti", set.tilt, set.tiltB); break;
 				case F_DRIVE: bm(" drv", "dr", set.drive, set.driveB); break;
-				case F_ECHO: bm("echo", "ec", set.echo, set.echoB); break;
+				case F_ECHO: bm("FX", "fx", set.echo, set.echoB); break;
 				case F_DETUNE: bm("detu", "dt", set.detune, set.detuneB); break;
 				case F_DECAY: bm("decy", "dy", set.decay, set.decayB); break;
 				}
@@ -952,6 +987,10 @@ struct MetchaGemina : Module {
 		if (s.echoMode != ECHO_CLASSIC) I("echoMode", s.echoMode);
 		if (s.echoTiming != ECHO_OSC2) I("echoTiming", s.echoTiming);
 		if (s.echoFeedback != ECHO_FEEDBACK_DEFAULT) I("echoFeedback", s.echoFeedback);
+		if (s.reverbSize != 50) I("reverbSize", s.reverbSize);
+		if (s.reverbDecay != 50) I("reverbDecay", s.reverbDecay);
+		if (s.reverbDamping != 50) I("reverbDamping", s.reverbDamping);
+		if (s.reverbPredelay != 20) I("reverbPredelay", s.reverbPredelay);
 		return j;
 	}
 	void settingsFromJson(json_t* j, Settings& s) {
@@ -972,6 +1011,10 @@ struct MetchaGemina : Module {
 		s.echoMode = echoOption("echoMode", ECHO_CLASSIC, ECHO_MODES - 1);
 		s.echoTiming = echoOption("echoTiming", ECHO_OSC2, ECHO_TIMINGS - 1);
 		s.echoFeedback = echoOption("echoFeedback", ECHO_FEEDBACK_DEFAULT, ECHO_FEEDBACK_MAX);
+		s.reverbPredelay = echoOption("reverbPredelay", 20, 200);
+		s.reverbDamping = echoOption("reverbDamping", 50, 99);
+		s.reverbDecay = echoOption("reverbDecay", 50, 99);
+		s.reverbSize = echoOption("reverbSize", 50, 99);
 	}
 	json_t* dataToJson() override {
 		json_t* root = json_object();

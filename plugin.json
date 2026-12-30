@@ -1,7 +1,7 @@
 {
   "slug": "Metcha",
   "name": "Metcha",
-  "version": "2.0.3",
+  "version": "2.0.4",
   "license": "GPL-3.0-or-later",
   "brand": "Metcha",
   "author": "Pablo",
@@ -16,7 +16,7 @@
     {
       "slug": "Gemina",
       "name": "Gemina",
-      "description": "Dual digital wavetable oscillator with display, join modes, chords, percussion, echo, vocoder, wavefolder and presets",
+      "description": "Dual digital wavetable oscillator with display, join modes, chords, percussion, delay and reverb, vocoder, wavefolder and presets",
       "tags": [
         "Oscillator",
         "Digital",

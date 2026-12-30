@@ -86,7 +86,8 @@ struct Edit {
 		Load, Bank, Join, Chord, MacroRoute, Randomize, RandomLockBit,
 		LoadWave, Import, Save, Rename, Category, Favorite, Undo, Redo,
 		Compare, Factory, Initialize, StartCompare, Preview, AcceptPreview, CancelPreview, RandomAmount, LockPreset,
-		EchoModeChoice, EchoTimingChoice, EchoFeedbackChoice
+		EchoModeChoice, EchoTimingChoice, EchoFeedbackChoice,
+		ReverbSizeChoice, ReverbDecayChoice, ReverbDampingChoice, ReverbPredelayChoice, FxMixChoice, FxFactorySound
 	};
 	Kind kind;
 	int index, value;
@@ -156,11 +157,23 @@ void applyEdit(Edit& e) {
 		break;
 	case Edit::EchoModeChoice:
 	case Edit::EchoTimingChoice:
-	case Edit::EchoFeedbackChoice: {
+	case Edit::EchoFeedbackChoice:
+	case Edit::ReverbSizeChoice:
+	case Edit::ReverbDecayChoice:
+	case Edit::ReverbDampingChoice:
+	case Edit::ReverbPredelayChoice:
+	case Edit::FxMixChoice: {
 		int* setting = e.kind == Edit::EchoModeChoice ? &set.echoMode :
-			e.kind == Edit::EchoTimingChoice ? &set.echoTiming : &set.echoFeedback;
+			e.kind == Edit::EchoTimingChoice ? &set.echoTiming :
+			e.kind == Edit::EchoFeedbackChoice ? &set.echoFeedback :
+			e.kind == Edit::ReverbSizeChoice ? &set.reverbSize :
+			e.kind == Edit::ReverbDecayChoice ? &set.reverbDecay :
+			e.kind == Edit::ReverbDampingChoice ? &set.reverbDamping :
+			e.kind == Edit::ReverbPredelayChoice ? &set.reverbPredelay : &set.echo;
 		const int maxValue = e.kind == Edit::EchoModeChoice ? ECHO_MODES - 1 :
-			e.kind == Edit::EchoTimingChoice ? ECHO_TIMINGS - 1 : ECHO_FEEDBACK_MAX;
+			e.kind == Edit::EchoTimingChoice ? ECHO_TIMINGS - 1 :
+			e.kind == Edit::EchoFeedbackChoice ? ECHO_FEEDBACK_MAX :
+			e.kind == Edit::ReverbPredelayChoice ? 200 : 99;
 		if (i < 0 || i > maxValue || *setting == i) break;
 		remember();
 		*setting = i;
@@ -199,6 +212,17 @@ void applyEdit(Edit& e) {
 	case Edit::Compare: switchAB(); break;
 	case Edit::StartCompare: startAB(); break;
 	case Edit::Initialize: initializeSound(); break;
+	case Edit::FxFactorySound:
+		if (i >= 0 && i < 12) {
+			remember();
+			Preset p = fxFactorySound(i);
+			apply(p);
+			loadedSlot = -1;
+			presetMode = morph = false;
+			focus = normalFocus = F_ECHO;
+			message(p.name);
+		}
+		break;
 	case Edit::Factory: resetBank(); break;
 	case Edit::Preview: previewPreset(i); break;
 	case Edit::AcceptPreview: acceptPreview(); break;

@@ -5,7 +5,17 @@ on:
   push:
     branches: [main, "develop/**"]
     tags: ["v*"]
+    paths-ignore:
+      - "README.md"
+      - "CHANGELOG.md"
+      - "docs/**"
+      - "demos/**"
   pull_request:
+    paths-ignore:
+      - "README.md"
+      - "CHANGELOG.md"
+      - "docs/**"
+      - "demos/**"
   workflow_dispatch:
     inputs:
       platform:
@@ -126,11 +136,15 @@ jobs:
     needs: test
     timeout-minutes: 30
     name: mac-${{ matrix.platform }}
-    runs-on: macos-15-intel
+    runs-on: ${{ matrix.runner }}
     strategy:
       fail-fast: false
       matrix:
-        platform: [x64, arm64]
+        include:
+          - platform: x64
+            runner: macos-15-intel
+          - platform: arm64
+            runner: macos-15
     steps:
       - uses: actions/checkout@v5
       - name: Get Rack-SDK

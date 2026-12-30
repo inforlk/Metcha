@@ -245,6 +245,11 @@ inline const std::vector<ShapePreset>& factoryShapes() {
 		{S, "Stairs down 8", steps({1, 6/7.f, 5/7.f, 4/7.f, 3/7.f, 2/7.f, 1/7.f, 0})},
 		{S, "Up and down", steps({0, .25f, .5f, .75f, 1, .75f, .5f, .25f})},
 		{S, "Zigzag 8", steps({1, .35f, .75f, .1f, .9f, .5f, .65f, .2f})},
+		{"Motion", "Slow bloom", Shape({P(0,0,.2f), P(.7f,1,.75f), P(1,0)})},
+		{"Motion", "Twin peaks", Shape({P(0,0), P(.2f,1), P(.5f,.2f), P(.72f,.8f), P(1,0)})},
+		{"Motion", "Ripple", steps({.1f,.4f,.9f,.5f,.2f,.7f,1,.3f})},
+		{"Motion", "Soft orbit", Shape({P(0,.5f,.5f,SMOOTH), P(.25f,1,.5f,SMOOTH), P(.75f,0,.5f,SMOOTH), P(1,.5f)})},
+
 	};
 	return list;
 }
