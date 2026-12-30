@@ -17,12 +17,11 @@ Four modules in one plugin, with matching Pure, Mono and Grid panel themes.
 - **Gemina** combines two wavetable oscillators with 16 JOIN modes, up to 16 polyphonic channels, 96 chord voicings and 384 preset memories.
 - **Quaterna** provides four independently editable graphical LFOs with drawable curves, presets, clock sync, trigger and one-shot modes.
 - **Bina** provides two graphical LFOs with the same curve editing and modulation workflow in a smaller panel.
-
-- **Plexa** is a 28 HP stereo multi-effect with six slots, two interwoven paths, twelve effects and an external insert, drawable curves and a 32-step sequencer.
+- **Plexa** is a 28 HP stereo multi-effect with six slots, two interwoven paths, twelve effects and an external insert, four independent drawable modulation curves per effect and slot, drag-and-drop effect ordering and a 32-step sequencer.
 
 ## Installation
 
-Version 2.0.4 is in private testing. Gemina adds Room, Hall and Shimmer FX; Quaterna and Bina add new modulation tools, and Plexa joins the collection. The public release remains 2.0.3 until 2.0.4 is approved. For automatic updates use the [VCV Library](https://library.vcvrack.com/Metcha).
+Version 2.0.4 is available on GitHub for manual installation. Gemina adds Room, Hall and Shimmer FX; Quaterna and Bina add new modulation tools, and Plexa joins the collection. The [VCV Library](https://library.vcvrack.com/Metcha) may offer an earlier version until its next update.
 
 1. Download one installer for your platform.
 2. In VCV Rack, select **Help → Open user folder**, then close Rack.
@@ -31,12 +30,12 @@ Version 2.0.4 is in private testing. Gemina adds Room, Hall and Shimmer FX; Quat
 
 | Platform | Package |
 | --- | --- |
-| Windows x64 | `Metcha-2.0.4-win-x64.vcvplugin` |
-| Linux x64 | `Metcha-2.0.4-lin-x64.vcvplugin` |
-| macOS Intel | `Metcha-2.0.4-mac-x64.vcvplugin` |
-| macOS Apple Silicon | `Metcha-2.0.4-mac-arm64.vcvplugin` |
+| Windows x64 | [Metcha-2.0.4-win-x64.vcvplugin](https://github.com/inforlk/Metcha/releases/download/v2.0.4/Metcha-2.0.4-win-x64.vcvplugin) |
+| Linux x64 | [Metcha-2.0.4-lin-x64.vcvplugin](https://github.com/inforlk/Metcha/releases/download/v2.0.4/Metcha-2.0.4-lin-x64.vcvplugin) |
+| macOS Intel | [Metcha-2.0.4-mac-x64.vcvplugin](https://github.com/inforlk/Metcha/releases/download/v2.0.4/Metcha-2.0.4-mac-x64.vcvplugin) |
+| macOS Apple Silicon | [Metcha-2.0.4-mac-arm64.vcvplugin](https://github.com/inforlk/Metcha/releases/download/v2.0.4/Metcha-2.0.4-mac-arm64.vcvplugin) |
 
-All module identifiers and control IDs are unchanged from 2.0.2. Gemina 2.0.1 and earlier patches may need controls and cables reassigned due to the prior panel-ID reordering. See [Gemina's panel IDs](docs/PANEL_IDS.md).
+Existing Gemina, Quaterna and Bina module identifiers and control IDs are unchanged from 2.0.2. Plexa retains its panel control IDs and migrates previously saved single-curve data. Gemina 2.0.1 and earlier patches may need controls and cables reassigned due to the prior panel-ID reordering. See [Gemina's panel IDs](docs/PANEL_IDS.md).
 
 ## Manuals and example patches
 

@@ -2,7 +2,7 @@
 
 [English](../CHANGELOG.md)
 
-## 2.0.4 (private draft)
+## 2.0.4
 
 - Plexa: curvas dibujables y profundidades independientes para los cuatro destinos de cada efecto y ranura; modulación simultánea, guardado en patches y migración de patches anteriores. Arrastra los nombres de los efectos horizontalmente para insertarlos en cualquier posición, moviendo sus ajustes, camino, bancos de curvas y filas del secuenciador, con deshacer/rehacer. Identificadores y panel sin cambios.
 

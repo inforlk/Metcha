@@ -2,7 +2,7 @@
 
 [Español](docs/CHANGELOG.es.md)
 
-## 2.0.4 (private draft)
+## 2.0.4
 
 - Plexa: independent drawable curves and depths for all four targets of every effect in each slot; simultaneous modulation, patch persistence and legacy migration. Drag effect names horizontally to insert them anywhere in the chain, moving settings, path, curve banks and sequencer rows together with undo/redo. Existing IDs and panel artwork unchanged.
 
