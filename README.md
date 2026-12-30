@@ -4,11 +4,12 @@
 
 [VCV Library](https://library.vcvrack.com/Metcha) · [Downloads](https://github.com/inforlk/Metcha/releases) · [English manuals](docs/INDEX.md) · [Manuales en español](docs/INDEX.es.md) · [Changelog](CHANGELOG.md)
 
+![Metcha - Gemina, Quaterna, Bina and Plexa](docs/images/metcha-cover.png)
+
 Four modules in one plugin, with matching Pure, Mono and Grid panel themes.
 
 | Gemina · 28 HP | Quaterna · 32 HP | Bina · 16 HP | Plexa · 28 HP |
 | :---: | :---: | :---: | :---: |
-| <img src="res/preview.png" alt="Gemina Pure panel" height="250"> | <img src="res/Quaterna/preview.png" alt="Quaterna Pure panel" height="250"> | <img src="res/Bina/preview.png" alt="Bina Pure panel" height="250"> | <img src="res/Plexa/preview.png" alt="Plexa Pure panel" height="250"> |
 | Dual wavetable oscillator | Four graphical LFOs | Two graphical LFOs | Stereo multi-effect |
 | [Overview](docs/GEMINA.md) | [Overview](docs/Quaterna/OVERVIEW.md) | [Overview](docs/Bina/OVERVIEW.md) | [Overview](docs/Plexa/OVERVIEW.md) |
 
