@@ -31,7 +31,7 @@ Un clic actúa y arrastrar arriba o abajo cambia el valor directamente:
 | GRID | Menú | Cambia las divisiones |
 | SHAPE | Menú de formas | Recorre los presets y tus curvas |
 
-SHAPE contiene ondas, parábolas y curvas, ritmos y escalones. En **My curves** se guarda la curva actual: se escribe un nombre y se pulsa Intro. Estas curvas quedan en `MetchaQuaterna.json`, en la carpeta de usuario de Rack, y sirven en todos los patches.
+SHAPE contiene ondas, parábolas y curvas, ritmos y escalones. En **My curves** se guarda la curva actual: se escribe un nombre y se pulsa Intro. Estas curvas se guardan en el archivo común `MetchaCurves.json`, en la carpeta de usuario de Rack, y están disponibles en todos los patches de Quaterna y Bina. Los archivos de curvas antiguos se leen por compatibilidad y se conservan intactos.
 
 ## Controles de cada LFO
 

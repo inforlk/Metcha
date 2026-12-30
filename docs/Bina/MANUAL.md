@@ -31,7 +31,7 @@ Click to act, or drag up and down to change the value directly:
 | GRID | Menu | Changes the divisions |
 | SHAPE | Shape menu | Steps through the presets and your curves |
 
-SHAPE holds waves, parabolas and curves, rhythms and steps. **My curves** saves the current curve: type a name and press Enter. They are stored in `MetchaBina.json` in the Rack user folder and are available in every patch. Bina and Quaterna keep separate lists.
+SHAPE holds waves, parabolas and curves, rhythms and steps. **My curves** saves the current curve: type a name and press Enter. They are stored in the shared `MetchaCurves.json` in the Rack user folder and are available in every patch in both Quaterna and Bina. Older curve files are read for compatibility and kept intact.
 
 ## Controls of each LFO
 
